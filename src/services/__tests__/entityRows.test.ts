@@ -6,6 +6,7 @@ import {
   CREATE_DEFAULTS,
   denseRow,
   ITEM_DONE_COLUMN,
+  JOURNAL_ENTRY_COLUMNS,
   nightsBetween,
   patchRow,
   STOP_COLUMNS,
@@ -178,6 +179,48 @@ describe('todo columns', () => {
     expect(patchRow([TODO_DONE_COLUMN], { done: true })).toEqual({ is_done: true });
     expect(patchRow([TODO_DONE_COLUMN], { done: false })).toEqual({ is_done: false });
     expect(patchRow([TODO_DONE_COLUMN], {})).toEqual({});
+  });
+});
+
+describe('journal entry columns', () => {
+  it('denseRow maps the camelCase keys to columns, date to occurred_on and time to occurred_time', () => {
+    expect(
+      denseRow(JOURNAL_ENTRY_COLUMNS, {
+        title: 'Drone show',
+        date: '2026-12-12',
+        time: '20:15',
+        durationMinutes: 40,
+        note: 'Over the river',
+        placeName: 'Hongyadong',
+        lat: 29.56,
+        lng: 106.57,
+        stopId: 'chongqing',
+      })
+    ).toEqual({
+      title: 'Drone show',
+      note: 'Over the river',
+      occurred_on: '2026-12-12',
+      occurred_time: '20:15',
+      duration_minutes: 40,
+      place_name: 'Hongyadong',
+      lat: 29.56,
+      lng: 106.57,
+      stop_id: 'chongqing',
+    });
+  });
+
+  it('denseRow clears every column the input leaves out', () => {
+    expect(denseRow(JOURNAL_ENTRY_COLUMNS, { title: 'Drone show', date: '2026-12-12' })).toEqual({
+      title: 'Drone show',
+      note: null,
+      occurred_on: '2026-12-12',
+      occurred_time: null,
+      duration_minutes: null,
+      place_name: null,
+      lat: null,
+      lng: null,
+      stop_id: null,
+    });
   });
 });
 
