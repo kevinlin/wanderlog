@@ -69,37 +69,45 @@
   <rect class="bnd" x="100" y="216" width="1060" height="112" rx="10" stroke="#0e7490" stroke-dasharray="6 4"/>
   <text class="bl" x="114" y="236" fill="#0e7490">Component modules — src/components</text>
   <g>
-    <rect class="ui" x="120" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="175" y="272">Map</text>
-    <text class="s" x="175" y="290">MapContainer, POI</text>
+    <rect class="ui" x="120" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="167" y="272">Map</text>
+    <text class="s" x="167" y="290">markers, POI</text>
 
-    <rect class="ui" x="249" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="304" y="272">Timeline</text>
-    <text class="s" x="304" y="290">stop navigation</text>
+    <rect class="ui" x="223" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="270" y="272">Timeline</text>
+    <text class="s" x="270" y="290">stop navigation</text>
 
-    <rect class="ui" x="378" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="433" y="272">Activities</text>
-    <text class="s" x="433" y="290">dnd-kit reorder</text>
+    <rect class="ui" x="326" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="373" y="272">Activities</text>
+    <text class="s" x="373" y="290">Plan / Journal tabs</text>
 
-    <rect class="ui" x="507" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="562" y="272">Cards</text>
-    <text class="s" x="562" y="290">activity, stay, weather</text>
+    <rect class="ui" x="429" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="476" y="272">Journal</text>
+    <text class="s" x="476" y="290">rail, media viewer</text>
 
-    <rect class="ui" x="636" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="691" y="272">TripLibrary</text>
-    <text class="s" x="691" y="290">grid + import panel</text>
+    <rect class="ui" x="532" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="579" y="272">Cards</text>
+    <text class="s" x="579" y="290">activity, weather</text>
 
-    <rect class="ui" x="765" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="820" y="272">Editing</text>
-    <text class="s" x="820" y="290">form modals</text>
+    <rect class="ui" x="635" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="682" y="272">Todos</text>
+    <text class="s" x="682" y="290">booking tasks</text>
 
-    <rect class="llm" x="894" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="949" y="272">Agent</text>
-    <text class="s" x="949" y="290">button + modal</text>
+    <rect class="ui" x="738" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="785" y="272">TripLibrary</text>
+    <text class="s" x="785" y="290">grid + import</text>
 
-    <rect class="ui" x="1023" y="248" width="111" height="58" rx="7"/>
-    <text class="n" x="1078" y="272">Auth / Layout</text>
-    <text class="s" x="1078" y="290">guard, toast, errors</text>
+    <rect class="ui" x="841" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="888" y="272">Editing</text>
+    <text class="s" x="888" y="290">form modals</text>
+
+    <rect class="llm" x="944" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="991" y="272">Agent</text>
+    <text class="s" x="991" y="290">button + modal</text>
+
+    <rect class="ui" x="1047" y="248" width="94" height="58" rx="7"/>
+    <text class="n" x="1094" y="272">Auth / Layout</text>
+    <text class="s" x="1094" y="290">guard, toasts</text>
   </g>
 
   <!-- Band C: state -->
@@ -108,13 +116,13 @@
   <g>
     <rect class="out" x="120" y="378" width="313" height="76" rx="8"/>
     <text class="nb" x="276" y="404">TanStack Query</text>
-    <text class="s" x="276" y="422">server state: trips, weather</text>
+    <text class="s" x="276" y="422">server state: trips + journal, weather, media URLs</text>
     <text class="s" x="276" y="440">source of truth, never copied into useState</text>
 
     <rect class="out" x="473" y="378" width="313" height="76" rx="8"/>
     <text class="nb" x="629" y="404">AppStateContext</text>
     <text class="s" x="629" y="422">UI state only, via reducer</text>
-    <text class="s" x="629" y="440">current stop, selection, POI modal + search</text>
+    <text class="s" x="629" y="440">stop, selected item or journal entry, POI modal</text>
 
     <rect class="out" x="826" y="378" width="313" height="76" rx="8"/>
     <text class="nb" x="982" y="404">AuthContext</text>
@@ -127,102 +135,110 @@
   <text class="bl" x="114" y="514" fill="#15803d">Data hooks — src/hooks</text>
   <g>
     <rect class="svc" x="120" y="526" width="153" height="58" rx="7"/>
-    <text class="n" x="196" y="550">useTrips</text>
-    <text class="s" x="196" y="568">library list</text>
+    <text class="n" x="196.5" y="550">useTrips</text>
+    <text class="s" x="196.5" y="568">library list</text>
 
     <rect class="svc" x="293" y="526" width="153" height="58" rx="7"/>
-    <text class="n" x="369" y="550">useTripData</text>
-    <text class="s" x="369" y="568">one whole trip tree</text>
+    <text class="n" x="369.5" y="550">useTripData</text>
+    <text class="s" x="369.5" y="568">trip tree + journal rows</text>
 
     <rect class="svc" x="466" y="526" width="153" height="58" rx="7"/>
-    <text class="n" x="542" y="550">useWeather</text>
-    <text class="s" x="542" y="568">forecast per stop</text>
+    <text class="n" x="542.5" y="550">useWeather</text>
+    <text class="s" x="542.5" y="568">forecast per stop</text>
 
     <rect class="svc" x="639" y="526" width="153" height="58" rx="7"/>
-    <text class="n" x="715" y="550">useTripCacheMutation</text>
-    <text class="s" x="715" y="568">the optimistic pattern</text>
+    <text class="n" x="715.5" y="550">useSignedMediaUrls</text>
+    <text class="s" x="715.5" y="568">1 h links, never persisted</text>
 
     <rect class="svc" x="812" y="526" width="153" height="58" rx="7"/>
-    <text class="n" x="888" y="550">useTripMutations</text>
-    <text class="s" x="888" y="568">itinerary CRUD</text>
+    <text class="n" x="888.5" y="550">useTripCacheMutation</text>
+    <text class="s" x="888.5" y="568">the optimistic pattern</text>
 
     <rect class="svc" x="985" y="526" width="153" height="58" rx="7"/>
-    <text class="n" x="1061" y="550">useTripLibraryMutations</text>
-    <text class="s" x="1061" y="568">create / delete trip</text>
+    <text class="n" x="1061.5" y="550">use…Mutations</text>
+    <text class="s" x="1061.5" y="568">trip · library · todo · journal</text>
   </g>
 
   <!-- Band E: services -->
   <rect class="bnd" x="100" y="624" width="1060" height="112" rx="10" stroke="#15803d" stroke-dasharray="6 4"/>
   <text class="bl" x="114" y="644" fill="#15803d">Services &amp; config — src/services, src/config</text>
   <g>
-    <rect class="svc" x="120" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="184" y="680">supabaseService</text>
-    <text class="s" x="184" y="698">data-access entry</text>
+    <rect class="svc" x="120" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="178.5" y="680">supabaseService</text>
+    <text class="s" x="178.5" y="698">db + Storage entry</text>
 
-    <rect class="svc" x="268" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="332" y="680">supabaseMappers</text>
-    <text class="s" x="332" y="698">row ↔ domain</text>
+    <rect class="svc" x="249" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="307.5" y="680">supabaseMappers</text>
+    <text class="s" x="307.5" y="698">row ↔ domain</text>
 
-    <rect class="svc" x="416" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="480" y="680">tripWrites</text>
-    <text class="s" x="480" y="698">+ entityRows · shared</text>
+    <rect class="svc" x="378" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="436.5" y="680">journalRead</text>
+    <text class="s" x="436.5" y="698">paged journal rows</text>
 
-    <rect class="svc" x="564" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="628" y="680">tripBundleInsert</text>
-    <text class="s" x="628" y="698">one insert pipeline</text>
+    <rect class="svc" x="507" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="565.5" y="680">tripWrites</text>
+    <text class="s" x="565.5" y="698">+ entityRows · shared</text>
 
-    <rect class="svc" x="712" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="776" y="680">tripImportService</text>
-    <text class="s" x="776" y="698">Wanderlog / TripIt</text>
+    <rect class="svc" x="636" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="694.5" y="680">tripBundleInsert</text>
+    <text class="s" x="694.5" y="698">one insert pipeline</text>
 
-    <rect class="llm" x="860" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="924" y="680">agentService</text>
-    <text class="s" x="924" y="698">NDJSON reader</text>
+    <rect class="svc" x="765" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="823.5" y="680">tripImportService</text>
+    <text class="s" x="823.5" y="698">Wanderlog / TripIt</text>
 
-    <rect class="ext" x="1008" y="656" width="128" height="58" rx="7"/>
-    <text class="n" x="1072" y="680">weather / places</text>
-    <text class="s" x="1072" y="698">Open-Meteo, Google</text>
+    <rect class="llm" x="894" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="952.5" y="680">agentService</text>
+    <text class="s" x="952.5" y="698">NDJSON reader</text>
+
+    <rect class="ext" x="1023" y="656" width="117" height="58" rx="7"/>
+    <text class="n" x="1081.5" y="680">weather / places</text>
+    <text class="s" x="1081.5" y="698">Open-Meteo, Google</text>
   </g>
 
   <!-- Band F: cross-cutting + domain types -->
-  <rect class="bnd" x="100" y="754" width="540" height="112" rx="10" stroke="#64748b" stroke-dasharray="10 5"/>
+  <rect class="bnd" x="100" y="754" width="474" height="112" rx="10" stroke="#64748b" stroke-dasharray="10 5"/>
   <text class="bl" x="114" y="774" fill="#64748b">Cross-cutting</text>
   <g>
-    <rect class="ext" x="120" y="786" width="114" height="58" rx="7"/>
-    <text class="n" x="177" y="810">Auth gate</text>
-    <text class="s" x="177" y="828">ProtectedRoute</text>
+    <rect class="ext" x="120" y="786" width="104" height="58" rx="7"/>
+    <text class="n" x="172" y="810">Auth gate</text>
+    <text class="s" x="172" y="828">ProtectedRoute</text>
 
-    <rect class="ext" x="248" y="786" width="114" height="58" rx="7"/>
-    <text class="n" x="305" y="810">Offline reads</text>
-    <text class="s" x="305" y="828">persisted cache</text>
+    <rect class="ext" x="230" y="786" width="104" height="58" rx="7"/>
+    <text class="n" x="282" y="810">Offline reads</text>
+    <text class="s" x="282" y="828">persisted cache</text>
 
-    <rect class="ext" x="376" y="786" width="114" height="58" rx="7"/>
-    <text class="n" x="433" y="810">Rollback</text>
-    <text class="s" x="433" y="828">snapshot + retry toast</text>
+    <rect class="ext" x="340" y="786" width="104" height="58" rx="7"/>
+    <text class="n" x="392" y="810">Rollback</text>
+    <text class="s" x="392" y="828">snapshot, retry toast</text>
 
-    <rect class="ext" x="504" y="786" width="114" height="58" rx="7"/>
-    <text class="n" x="561" y="810">Error surface</text>
-    <text class="s" x="561" y="828">ErrorBoundary, Toast</text>
+    <rect class="ext" x="450" y="786" width="104" height="58" rx="7"/>
+    <text class="n" x="502" y="810">Error surface</text>
+    <text class="s" x="502" y="828">ErrorBoundary, Toast</text>
   </g>
 
-  <rect class="bnd" x="660" y="754" width="500" height="112" rx="10" stroke="#7c3aed" stroke-dasharray="6 4"/>
-  <text class="bl" x="674" y="774" fill="#7c3aed">Domain types — src/types/trip.ts</text>
+  <rect class="bnd" x="594" y="754" width="566" height="112" rx="10" stroke="#7c3aed" stroke-dasharray="6 4"/>
+  <text class="bl" x="608" y="774" fill="#7c3aed">Domain types — src/types/trip.ts</text>
   <g>
-    <rect class="ext" x="680" y="786" width="106" height="58" rx="7"/>
-    <text class="n" x="733" y="810">TripData</text>
-    <text class="s" x="733" y="828">→ stops[]</text>
+    <rect class="ext" x="612" y="786" width="108" height="58" rx="7"/>
+    <text class="n" x="666" y="810">TripData</text>
+    <text class="s" x="666" y="828">stops, todos, journal</text>
 
-    <rect class="ext" x="798" y="786" width="106" height="58" rx="7"/>
-    <text class="n" x="851" y="810">TripBase</text>
-    <text class="s" x="851" y="828">one stop</text>
+    <rect class="ext" x="729" y="786" width="96" height="58" rx="7"/>
+    <text class="n" x="777" y="810">TripBase</text>
+    <text class="s" x="777" y="828">one stop</text>
 
-    <rect class="ext" x="916" y="786" width="106" height="58" rx="7"/>
-    <text class="n" x="969" y="810">Activity</text>
-    <text class="s" x="969" y="828">+ ScenicWaypoint</text>
+    <rect class="ext" x="834" y="786" width="96" height="58" rx="7"/>
+    <text class="n" x="882" y="810">Activity</text>
+    <text class="s" x="882" y="828">+ ScenicWaypoint</text>
 
-    <rect class="ext" x="1034" y="786" width="106" height="58" rx="7"/>
-    <text class="n" x="1087" y="810">TripSummary</text>
-    <text class="s" x="1087" y="828">library row</text>
+    <rect class="ext" x="939" y="786" width="96" height="58" rx="7"/>
+    <text class="n" x="987" y="810">JournalEntry</text>
+    <text class="s" x="987" y="828">+ JournalMedia</text>
+
+    <rect class="ext" x="1044" y="786" width="96" height="58" rx="7"/>
+    <text class="n" x="1092" y="810">TripSummary</text>
+    <text class="s" x="1092" y="828">library row</text>
   </g>
 
   <!-- footer -->

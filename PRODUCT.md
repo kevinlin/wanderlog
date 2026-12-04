@@ -14,7 +14,7 @@ web
 
 Wanderlog is used by a family traveling together: the trip's owner plus a few relatives who share one plan. Everyone sees the same itinerary; done-status, visit records, ordering and todos are canonical and shared, not private per person. It is not an open, public product with unrelated strangers each in their own silo. The design can assume a handful of people who trust each other and care about the same trip.
 
-A second audience never sees the UI: agents acting as a family member. The in-app agent edits the plan from a natural-language prompt, and the owner's personal agent (Hermes) reads and writes todos over Supabase's REST API and sends WhatsApp reminders. Both work under a family member's login and row-level security, so they can do nothing that person couldn't.
+A second audience never sees the UI: agents acting as a family member. The in-app agent edits the plan from a natural-language prompt. The owner's personal agent (Hermes) reads and writes todos, records the journal (entries, photos, videos) over Supabase's REST and Storage APIs, and sends WhatsApp reminders. Both work under a family member's login and row-level security, so they can do nothing that person couldn't.
 
 Their context spans two moments. Before the trip they plan at a desk on a larger screen, adding stops, activities, and accommodation. During the trip they pull it up on a phone, on the go, to check what's next and mark things done. Both moments are first-class; there is no "planning mode" versus "travel mode" to switch between, just one plan that has to work at arm's length and in the hand.
 
@@ -51,7 +51,8 @@ Taken together: the trip should always look like a trip — a map, a timeline, r
 - Editing in the app: add, reorder, edit and delete, with optimistic updates that roll back with a retry prompt on failure.
 - Trip import from a Wanderlog export or TripIt file. Agent-created and imported trips are structurally identical.
 - In-app agent: one prompt per request, no stored conversation, no undo. Creates and updates run immediately; item deletes only on explicit request; it cannot delete a trip. After a run the app shows the list of changes.
-- Visit records: ticking stays instant. Time, duration and a note are opt-in, offered only on ticked items, and the form works offline. Time is auto-stamped only when today falls inside the trip's dates. Visited items move to their own section, sorted by when they happened.
+- Visit records: ticking stays instant. Time, duration and a note are opt-in, offered only on ticked items, and the form works offline. Time is auto-stamped only when today falls inside the trip's dates. Visited items move to the Journal tab, sorted by when they happened.
+- Journal: each stop's days as a timeline of what happened: the family's ticks and Hermes's off-plan entries, photos and videos. The family can tidy it in the app but not add to it. Hermes captures everything; at the end the journal exports as an asset pack for the trip video.
 - Trip todos: booking tasks with optional "from" and "by" dates and optional stop/activity links. A todo counts as active once it can be acted on, and the active count shows wherever you land. Wanderlog never sends reminders; Hermes does. Todos of ended trips stop counting.
 - Signed-in only. Everything except sign-in and password reset sits behind auth.
 - No push notifications, no service worker, no per-user state.

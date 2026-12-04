@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 870" role="img" aria-label="Wanderlog system context diagram">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 870" role="img" aria-label="Wanderlog system context diagram">
   <title>Wanderlog — System Context</title>
   <defs>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -18,6 +18,7 @@
       .el    { font-size: 8.5px; fill: #64748b; }
       .la    { text-anchor: start; }
       .ui  { fill: #cdeff7; stroke: #0e7490; stroke-width: 1.5; }
+      .svc { fill: #d6f0e0; stroke: #15803d; stroke-width: 1.5; }
       .sto { fill: #ebe1fb; stroke: #7c3aed; stroke-width: 1.5; }
       .llm { fill: #ffe6d1; stroke: #c2410c; stroke-width: 1.5; }
       .ext { fill: #eef1f5; stroke: #64748b; stroke-width: 1.5; }
@@ -33,78 +34,111 @@
   <text class="sub" x="40" y="64">Who uses the system, what it depends on, and which credential crosses each boundary.</text>
 
   <!-- boundaries -->
-  <rect class="bnd" x="40" y="88" width="1060" height="112" rx="12" stroke="#64748b" stroke-dasharray="10 5"/>
+  <rect class="bnd" x="40" y="88" width="1320" height="112" rx="12" stroke="#64748b" stroke-dasharray="10 5"/>
   <text class="bl" x="54" y="108" fill="#64748b">People — one family, one shared set of trips</text>
 
-  <rect class="bnd" x="40" y="254" width="1060" height="134" rx="12" stroke="#2563eb" stroke-dasharray="6 4"/>
+  <rect class="bnd" x="40" y="254" width="880" height="134" rx="12" stroke="#2563eb" stroke-dasharray="6 4"/>
   <text class="bl" x="54" y="274" fill="#2563eb">Wanderlog — this system · hosted on Vercel</text>
 
-  <rect class="bnd" x="290" y="430" width="560" height="134" rx="12" stroke="#7c3aed" stroke-dasharray="6 4"/>
-  <text class="bl" x="304" y="450" fill="#7c3aed">System of record — Supabase (managed)</text>
+  <rect class="bnd" x="960" y="254" width="400" height="134" rx="12" stroke="#c2410c" stroke-dasharray="6 4"/>
+  <text class="bl" x="974" y="274" fill="#c2410c">Called from the function only — server keys</text>
+
+  <rect class="bnd" x="330" y="430" width="770" height="134" rx="12" stroke="#7c3aed" stroke-dasharray="6 4"/>
+  <text class="bl" x="344" y="450" fill="#7c3aed">System of record — Supabase (managed, Pro plan)</text>
+
+  <rect class="bnd" x="1140" y="430" width="220" height="134" rx="12" stroke="#64748b" stroke-dasharray="10 5"/>
+  <text class="bl" x="1154" y="450" fill="#64748b">Outside Wanderlog</text>
 
   <rect class="bnd" x="40" y="610" width="520" height="136" rx="12" stroke="#64748b" stroke-dasharray="10 5"/>
   <text class="bl" x="54" y="630" fill="#64748b">Called from the browser — public keys</text>
 
-  <rect class="bnd" x="600" y="610" width="500" height="136" rx="12" stroke="#c2410c" stroke-dasharray="6 4"/>
-  <text class="bl" x="614" y="630" fill="#c2410c">Called from the function only — server keys</text>
+  <rect class="bnd" x="600" y="610" width="760" height="136" rx="12" stroke="#15803d" stroke-dasharray="6 4"/>
+  <text class="bl" x="614" y="630" fill="#15803d">Trip end — repo scripts on the owner's machine, signed in as a member</text>
 
   <!-- edges: people to SPA -->
-  <path class="edge" stroke="#0e7490" d="M220,184 V206 H320 V286" marker-end="url(#a-cyan)"/>
-  <path class="edge" stroke="#0e7490" d="M570,184 V220 H380 V286" marker-end="url(#a-cyan)"/>
-  <path class="edge" stroke="#0e7490" d="M920,184 V234 H440 V286" marker-end="url(#a-cyan)"/>
+  <path class="edge" stroke="#0e7490" d="M260,184 V212 H320 V286" marker-end="url(#a-cyan)"/>
+  <path class="edge" stroke="#0e7490" d="M700,184 V224 H370 V286" marker-end="url(#a-cyan)"/>
+  <path class="edge" stroke="#0e7490" d="M1140,184 V236 H420 V286" marker-end="url(#a-cyan)"/>
 
-  <!-- edges: SPA to agent, SPA/agent to Supabase -->
-  <path class="edge" stroke="#c2410c" d="M520,326 H612" marker-end="url(#a-orange)"/>
-  <path class="edge" stroke="#7c3aed" d="M240,366 V499 H302" marker-end="url(#a-violet)"/>
-  <path class="edge" stroke="#7c3aed" d="M440,366 V410 H700 V456" marker-end="url(#a-violet)"/>
-  <path class="edge" stroke="#7c3aed" d="M860,366 V424 H760 V456" marker-end="url(#a-violet)"/>
+  <!-- edges: SPA to agent, agent to its providers -->
+  <path class="edge" stroke="#c2410c" d="M450,326 H528" marker-end="url(#a-orange)"/>
+  <path class="edge" stroke="#c2410c" d="M900,326 H954" marker-end="url(#a-orange)"/>
 
-  <!-- edges: out to external groups -->
-  <path class="edge" stroke="#0e7490" d="M167,366 V604" marker-end="url(#a-cyan)"/>
-  <path class="edge" stroke="#c2410c" d="M973,366 V604" marker-end="url(#a-orange)"/>
+  <!-- edges: into Supabase -->
+  <path class="edge" stroke="#7c3aed" d="M250,366 V499 H348" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M400,366 V410 H620 V456" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M700,366 V456" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M170,366 V588 H900 V542" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M1300,456 V420 H780 V456" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M1155,499 H1042" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M1070,646 V570" marker-end="url(#a-violet)"/>
+
+  <!-- edges: browser providers, export hand-off -->
+  <path class="edge" stroke="#0e7490" d="M100,366 V604" marker-end="url(#a-cyan)"/>
+  <path class="edge" stroke="#15803d" d="M1020,684 H882" marker-end="url(#a-green)"/>
 
   <!-- people -->
   <g>
-    <rect class="ui" x="60" y="122" width="320" height="62" rx="8"/>
-    <text class="n" x="220" y="148">Family Traveler</text>
-    <text class="s" x="220" y="166">follows the plan on a phone, ticks things off</text>
+    <rect class="ui" x="60" y="122" width="400" height="62" rx="8"/>
+    <text class="n" x="260" y="148">Family Traveler</text>
+    <text class="s" x="260" y="166">follows the plan on a phone, ticks things off, messages Hermes</text>
 
-    <rect class="ui" x="410" y="122" width="320" height="62" rx="8"/>
-    <text class="n" x="570" y="148">Trip Planner</text>
-    <text class="s" x="570" y="166">builds itineraries, imports Wanderlog / TripIt files</text>
+    <rect class="ui" x="500" y="122" width="400" height="62" rx="8"/>
+    <text class="n" x="700" y="148">Trip Planner</text>
+    <text class="s" x="700" y="166">builds itineraries, imports Wanderlog / TripIt files</text>
 
-    <rect class="ui" x="760" y="122" width="320" height="62" rx="8"/>
-    <text class="n" x="920" y="148">Agent User</text>
-    <text class="s" x="920" y="166">asks questions, instructs edits in plain language</text>
+    <rect class="ui" x="940" y="122" width="400" height="62" rx="8"/>
+    <text class="n" x="1140" y="148">Agent User</text>
+    <text class="s" x="1140" y="166">asks questions, instructs edits in plain language</text>
   </g>
 
   <!-- system -->
   <g>
-    <rect class="ui" x="60" y="286" width="460" height="80" rx="8"/>
-    <text class="n" x="290" y="312">React SPA</text>
-    <text class="s" x="290" y="330">map · timeline · activities · trip library · editing</text>
-    <text class="s" x="290" y="348">TanStack Query cache, persisted for offline reads</text>
+    <rect class="ui" x="60" y="286" width="390" height="80" rx="8"/>
+    <text class="n" x="255" y="312">React SPA</text>
+    <text class="s" x="255" y="330">map · timeline · activities · journal · todos · library</text>
+    <text class="s" x="255" y="348">TanStack Query cache, persisted for offline reads</text>
 
-    <rect class="llm" x="620" y="286" width="460" height="80" rx="8"/>
-    <text class="n" x="850" y="312">Agent Endpoint — /api/agent</text>
-    <text class="s" x="850" y="330">Anthropic tool-use loop over trip data</text>
-    <text class="s" x="850" y="348">16 tools · NDJSON event stream · no undo</text>
+    <rect class="llm" x="530" y="286" width="370" height="80" rx="8"/>
+    <text class="n" x="715" y="312">Agent Endpoint — /api/agent</text>
+    <text class="s" x="715" y="330">Anthropic tool-use loop over trip data</text>
+    <text class="s" x="715" y="348">16 tools · NDJSON event stream · no undo</text>
+
+    <rect class="llm" x="980" y="286" width="180" height="80" rx="8"/>
+    <text class="n" x="1070" y="312">Anthropic API</text>
+    <text class="s" x="1070" y="330">Claude — reasoning + tools</text>
+    <text class="s" x="1070" y="348">ANTHROPIC_API_KEY</text>
+
+    <rect class="ext" x="1180" y="286" width="160" height="80" rx="8"/>
+    <text class="n" x="1260" y="312">Google Geocoding</text>
+    <text class="s" x="1260" y="330">address → lat / lng</text>
+    <text class="s" x="1260" y="348">separate server key</text>
   </g>
 
   <!-- data -->
   <g>
-    <rect class="sto" x="310" y="456" width="245" height="86" rx="8"/>
-    <text class="n" x="432" y="482">Supabase Auth</text>
-    <text class="s" x="432" y="500">email + password, Google OAuth (PKCE)</text>
-    <text class="s" x="432" y="518">issues the JWT every call runs under</text>
+    <rect class="sto" x="350" y="456" width="200" height="86" rx="8"/>
+    <text class="n" x="450" y="482">Supabase Auth</text>
+    <text class="s" x="450" y="500">email + password, Google OAuth</text>
+    <text class="s" x="450" y="518">issues the JWT every call runs under</text>
 
-    <rect class="sto" x="585" y="456" width="245" height="86" rx="8"/>
-    <text class="n" x="707" y="482">Supabase Postgres</text>
-    <text class="s" x="707" y="500">5 tables, cascade deletes, RLS on</text>
-    <text class="s" x="707" y="518">authenticated = full access, anon = none</text>
+    <rect class="sto" x="580" y="456" width="240" height="86" rx="8"/>
+    <text class="n" x="700" y="482">Supabase Postgres</text>
+    <text class="s" x="700" y="500">8 tables + active_todos view, RLS on</text>
+    <text class="s" x="700" y="518">authenticated = full access, anon = none</text>
+
+    <rect class="sto" x="850" y="456" width="190" height="86" rx="8"/>
+    <text class="n" x="945" y="482">Supabase Storage</text>
+    <text class="s" x="945" y="500">private journal bucket</text>
+    <text class="s" x="945" y="518">photos + videos, 1 h signed URLs</text>
+
+    <rect class="llm" x="1155" y="456" width="190" height="86" rx="8"/>
+    <text class="n" x="1250" y="482">Hermes</text>
+    <text class="s" x="1250" y="500">family assistant: chat, email</text>
+    <text class="s" x="1250" y="518">records moments, todos, photos</text>
   </g>
 
-  <!-- externals -->
+  <!-- externals and trip end -->
   <g>
     <rect class="ext" x="60" y="646" width="225" height="76" rx="8"/>
     <text class="n" x="172" y="672">Google Maps + Places</text>
@@ -116,44 +150,51 @@
     <text class="s" x="427" y="690">per-stop weather forecast</text>
     <text class="s" x="427" y="708">keyless</text>
 
-    <rect class="llm" x="620" y="646" width="215" height="76" rx="8"/>
-    <text class="n" x="727" y="672">Anthropic API</text>
-    <text class="s" x="727" y="690">Claude — reasoning + tool choice</text>
-    <text class="s" x="727" y="708">ANTHROPIC_API_KEY</text>
+    <rect class="ext" x="620" y="646" width="260" height="76" rx="8"/>
+    <text class="n" x="750" y="672">Trip video workflow</text>
+    <text class="s" x="750" y="690">external animation / editing tool</text>
+    <text class="s" x="750" y="708">reads the export folder</text>
 
-    <rect class="ext" x="865" y="646" width="215" height="76" rx="8"/>
-    <text class="n" x="972" y="672">Google Geocoding</text>
-    <text class="s" x="972" y="690">address → lat / lng</text>
-    <text class="s" x="972" y="708">separate server-side key</text>
+    <rect class="svc" x="1020" y="646" width="320" height="76" rx="8"/>
+    <text class="n" x="1180" y="672">export + sweep scripts</text>
+    <text class="s" x="1180" y="690">pnpm export:journal · pnpm sweep:journal</text>
+    <text class="s" x="1180" y="708">manifest.json in rail order + every original</text>
   </g>
 
   <!-- edge labels -->
   <g class="el">
-    <rect x="522" y="306" width="88" height="13" fill="#ffffff"/>
-    <text x="566" y="316">Bearer JWT</text>
-    <text class="la" x="176" y="450">sign in /</text>
-    <text class="la" x="176" y="464">refresh session</text>
-    <rect x="448" y="392" width="204" height="13" fill="#ffffff"/>
-    <text x="550" y="402">supabase-js · anon key + user JWT</text>
-    <rect x="770" y="408" width="150" height="13" fill="#ffffff"/>
-    <text x="845" y="418">same JWT, RLS-scoped</text>
-    <text class="la" x="177" y="556">browser talks straight</text>
-    <text class="la" x="177" y="570">to the provider</text>
-    <text class="la" x="983" y="500">keys never reach</text>
-    <text class="la" x="983" y="514">the client bundle</text>
+    <rect x="454" y="306" width="72" height="13" fill="#ffffff"/>
+    <text x="490" y="316">Bearer JWT</text>
+    <text class="la" x="258" y="440">sign in /</text>
+    <text class="la" x="258" y="454">refresh session</text>
+    <rect x="424" y="394" width="172" height="13" fill="#ffffff"/>
+    <text x="510" y="404">supabase-js · anon key + user JWT</text>
+    <rect x="704" y="392" width="96" height="13" fill="#ffffff"/>
+    <text class="la" x="708" y="402">same JWT, RLS-scoped</text>
+    <rect x="938" y="414" width="154" height="13" fill="#ffffff"/>
+    <text x="1015" y="424">rows over REST · Hermes's JWT</text>
+    <rect x="1074" y="481" width="54" height="13" fill="#ffffff"/>
+    <text x="1101" y="491">files, TUS</text>
+    <rect x="436" y="582" width="188" height="13" fill="#ffffff"/>
+    <text x="530" y="592">photos and videos through signed URLs</text>
+    <text class="la" x="1078" y="596">rows + original files</text>
+    <rect x="904" y="666" width="100" height="13" fill="#ffffff"/>
+    <text x="954" y="676">manifest + originals</text>
   </g>
 
   <!-- legend -->
-  <rect x="40" y="776" width="1060" height="64" rx="8" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1"/>
+  <rect x="40" y="776" width="1320" height="64" rx="8" fill="#f5f7fa" stroke="#cbd5e1" stroke-width="1"/>
   <g class="s">
     <rect x="60" y="798" width="14" height="14" rx="3" class="ui"/>
     <text class="la" x="82" y="809">Client / user-facing</text>
-    <rect x="230" y="798" width="14" height="14" rx="3" class="llm"/>
-    <text class="la" x="252" y="809">AI / server function</text>
-    <rect x="400" y="798" width="14" height="14" rx="3" class="sto"/>
-    <text class="la" x="422" y="809">Managed data + auth</text>
-    <rect x="580" y="798" width="14" height="14" rx="3" class="ext"/>
-    <text class="la" x="602" y="809">External provider</text>
-    <text class="la" x="740" y="809">Dashed outline = trust boundary · arrow label = the credential that crosses it</text>
+    <rect x="220" y="798" width="14" height="14" rx="3" class="llm"/>
+    <text class="la" x="242" y="809">AI / agent</text>
+    <rect x="350" y="798" width="14" height="14" rx="3" class="sto"/>
+    <text class="la" x="372" y="809">Managed data, auth, files</text>
+    <rect x="540" y="798" width="14" height="14" rx="3" class="svc"/>
+    <text class="la" x="562" y="809">Repo script</text>
+    <rect x="670" y="798" width="14" height="14" rx="3" class="ext"/>
+    <text class="la" x="692" y="809">External</text>
+    <text class="la" x="790" y="809">Dashed outline = trust boundary · arrow label = what crosses it, under which credential</text>
   </g>
 </svg>

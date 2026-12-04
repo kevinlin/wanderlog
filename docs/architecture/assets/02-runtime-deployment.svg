@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1140 942" role="img" aria-label="Wanderlog runtime and deployment topology">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1380 942" role="img" aria-label="Wanderlog runtime and deployment topology">
   <title>Wanderlog — Runtime &amp; Deployment</title>
   <defs>
     <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
@@ -31,7 +31,7 @@
   <rect width="100%" height="100%" fill="url(#grid)"/>
 
   <text class="title" x="40" y="42">Wanderlog — Runtime &amp; Deployment Topology</text>
-  <text class="sub" x="40" y="64">Three runtime tiers. Everything the user installs is a static bundle; the only server-side code is one function.</text>
+  <text class="sub" x="40" y="64">Three runtime tiers. The app is a static bundle plus one function; Hermes and the trip-end scripts call Supabase directly.</text>
 
   <!-- tier boundaries -->
   <rect class="bnd" x="110" y="88" width="990" height="136" rx="12" stroke="#0e7490" stroke-dasharray="6 4"/>
@@ -41,7 +41,10 @@
   <text class="bl" x="124" y="298" fill="#b45309">Vercel — CDN hosting, one serverless function, CI-driven deploys</text>
 
   <rect class="bnd" x="110" y="498" width="990" height="150" rx="12" stroke="#7c3aed" stroke-dasharray="6 4"/>
-  <text class="bl" x="124" y="518" fill="#7c3aed">Supabase — managed Postgres, Auth, migrations</text>
+  <text class="bl" x="124" y="518" fill="#7c3aed">Supabase — managed Postgres, Auth, Storage, migrations</text>
+
+  <rect class="bnd" x="1130" y="498" width="220" height="150" rx="12" stroke="#64748b" stroke-dasharray="10 5"/>
+  <text class="bl" x="1144" y="518" fill="#64748b">Direct clients — outside Vercel</text>
 
   <rect class="bnd" x="110" y="700" width="990" height="120" rx="12" stroke="#64748b" stroke-dasharray="10 5"/>
   <text class="bl" x="124" y="720" fill="#64748b">Third-party APIs — the sublabel says which tier is allowed to call them</text>
@@ -49,9 +52,11 @@
   <!-- edges -->
   <path class="edge" stroke="#15803d" d="M276,312 V270 H237 V208" marker-end="url(#a-green)"/>
   <path class="edge" stroke="#c2410c" d="M300,202 V244 H604 V306" marker-end="url(#a-orange)"/>
-  <path class="edge" stroke="#7c3aed" d="M604,406 V526" marker-end="url(#a-violet)"/>
+  <path class="edge" stroke="#7c3aed" d="M700,406 V526" marker-end="url(#a-violet)"/>
   <path class="edge" stroke="#0e7490" d="M130,180 H60 V579 H124" marker-end="url(#a-cyan)"/>
-  <path class="edge" stroke="#15803d" d="M786,579 H756" marker-end="url(#a-green)"/>
+  <path class="edge" stroke="#15803d" d="M865,579 H841" marker-end="url(#a-green)"/>
+  <path class="edge" stroke="#c2410c" d="M1150,549 H1106" marker-end="url(#a-orange)"/>
+  <path class="edge" stroke="#15803d" d="M1150,609 H1106" marker-end="url(#a-green)"/>
 
   <!-- browser tier -->
   <g>
@@ -99,23 +104,40 @@
 
   <!-- supabase tier -->
   <g>
-    <rect class="sto" x="130" y="532" width="292" height="94" rx="8"/>
-    <text class="n" x="276" y="558">Auth (GoTrue)</text>
-    <text class="s" x="276" y="576">JWT sessions, PKCE flow</text>
-    <text class="s" x="276" y="594">email + password, Google OAuth</text>
-    <text class="s" x="276" y="612">sign-out purges the local cache</text>
+    <rect class="sto" x="130" y="532" width="215" height="94" rx="8"/>
+    <text class="n" x="237" y="558">Auth (GoTrue)</text>
+    <text class="s" x="237" y="576">JWT sessions, PKCE flow</text>
+    <text class="s" x="237" y="594">email + password, Google OAuth</text>
+    <text class="s" x="237" y="612">sign-out purges the local cache</text>
 
-    <rect class="sto" x="458" y="532" width="292" height="94" rx="8"/>
-    <text class="n" x="604" y="558">Postgres + RLS</text>
-    <text class="s" x="604" y="576">5 tables, FK cascade deletes</text>
-    <text class="s" x="604" y="594">moddatetime keeps updated_at</text>
-    <text class="s" x="604" y="612">anon role gets no table grant</text>
+    <rect class="sto" x="375" y="532" width="215" height="94" rx="8"/>
+    <text class="n" x="482" y="558">Storage</text>
+    <text class="s" x="482" y="576">private journal bucket, 5 GiB files</text>
+    <text class="s" x="482" y="594">originals, display copies, previews</text>
+    <text class="s" x="482" y="612">browser reads 1 h signed URLs</text>
 
-    <rect class="svc" x="786" y="532" width="292" height="94" rx="8"/>
-    <text class="n" x="932" y="558">Migrations</text>
-    <text class="s" x="932" y="576">supabase/migrations/*.sql</text>
-    <text class="s" x="932" y="594">schema, RLS policies, grants</text>
-    <text class="s" x="932" y="612">applied with the Supabase CLI</text>
+    <rect class="sto" x="620" y="532" width="215" height="94" rx="8"/>
+    <text class="n" x="727" y="558">Postgres + RLS</text>
+    <text class="s" x="727" y="576">8 tables, FK cascade deletes</text>
+    <text class="s" x="727" y="594">same-trip triggers, moddatetime</text>
+    <text class="s" x="727" y="612">anon role gets no table grant</text>
+
+    <rect class="svc" x="865" y="532" width="215" height="94" rx="8"/>
+    <text class="n" x="972" y="558">Migrations</text>
+    <text class="s" x="972" y="576">supabase/migrations/*.sql</text>
+    <text class="s" x="972" y="594">schema, RLS, grants, the bucket</text>
+    <text class="s" x="972" y="612">applied with the Supabase CLI</text>
+  </g>
+
+  <!-- direct clients outside Vercel -->
+  <g>
+    <rect class="llm" x="1150" y="524" width="180" height="50" rx="8"/>
+    <text class="n" x="1240" y="545">Hermes</text>
+    <text class="s" x="1240" y="562">own host · REST + TUS uploads</text>
+
+    <rect class="svc" x="1150" y="584" width="180" height="50" rx="8"/>
+    <text class="n" x="1240" y="605">export + sweep scripts</text>
+    <text class="s" x="1240" y="622">owner's machine, member sign-in</text>
   </g>
 
   <!-- third-party tier -->
@@ -143,8 +165,8 @@
     <text x="227" y="272">static bundle</text>
     <rect x="612" y="238" width="132" height="13" fill="#ffffff"/>
     <text class="la" x="616" y="248">prompt + Bearer JWT</text>
-    <rect x="614" y="460" width="146" height="13" fill="#ffffff"/>
-    <text class="la" x="618" y="470">same JWT, RLS-scoped</text>
+    <rect x="704" y="460" width="104" height="13" fill="#ffffff"/>
+    <text class="la" x="708" y="470">same JWT, RLS-scoped</text>
     <text transform="rotate(-90 48 400)" class="la" x="48" y="400">browser → Supabase directly (anon key + user JWT)</text>
   </g>
 
@@ -154,9 +176,9 @@
     <rect x="130" y="870" width="14" height="14" rx="3" class="ui"/>
     <text class="la" x="152" y="881">Client runtime</text>
     <rect x="280" y="870" width="14" height="14" rx="3" class="svc"/>
-    <text class="la" x="302" y="881">Platform / build</text>
-    <rect x="435" y="870" width="14" height="14" rx="3" class="llm"/>
-    <text class="la" x="457" y="881">Server function / AI</text>
+    <text class="la" x="302" y="881">Platform, build, scripts</text>
+    <rect x="455" y="870" width="14" height="14" rx="3" class="llm"/>
+    <text class="la" x="477" y="881">Server function / AI</text>
     <rect x="615" y="870" width="14" height="14" rx="3" class="sto"/>
     <text class="la" x="637" y="881">Persistence</text>
     <rect x="760" y="870" width="14" height="14" rx="3" class="ext"/>
