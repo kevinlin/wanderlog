@@ -50,7 +50,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 
 1. An entry belongs to exactly one trip. It has a date (a calendar date in the trip's timezone) and a title with at least one non-whitespace character.
 2. Optional fields: a time of day (`HH:mm`, trip-local), a duration in minutes (0 or more), a note, a place name, coordinates (latitude and longitude together or not at all), a stop link, and a source label (for example "Hermes").
-3. The database rejects a blank title, a malformed time, a negative duration, coordinates out of range, and a single coordinate without its partner. A bad write from Hermes comes back as an error.
+3. The database rejects a blank title, a malformed time, a negative duration, coordinates out of range, a single coordinate without its partner, and a stop link into another trip. A bad write from Hermes comes back as an error.
 4. Deleting a trip deletes its entries. Deleting a linked stop keeps the entry and drops the link.
 5. Entries are shared. Everyone on the trip sees the same ones.
 
@@ -59,10 +59,10 @@ These were settled during brainstorming, and changing any of them reopens the sp
 **User Story:** As a traveller, I want the day's photos and videos kept with what they show, so the journal is worth scrolling back through and can feed the trip video.
 
 1. A media item belongs to exactly one trip and is either a photo or a video. It always has a day. It can also belong to at most one of an entry, an activity or a waypoint. With none of those, it's a day photo.
-2. Each media item points to its original and its display copy in a private storage bucket. A video also points to its preview. All its files live under the trip's folder, and the database rejects a path outside it.
+2. Each media item points to its original and its display copy in a private storage bucket. A video also points to its preview. Its files live in a folder of their own under the trip's folder, so no two items share a file, and the database rejects any other path. An item's files and trip never change after it's created.
 3. Optional fields: the time it was taken (`YYYY-MM-DD HH:mm`, trip-local), a caption, coordinates, width and height, duration in seconds, byte size, a stop link, and a source label. The MIME type is required.
 4. Deleting the entry, activity or waypoint a media item belongs to keeps the item as a day photo on its own day. Media is deleted only when someone deletes it directly or when its whole trip is deleted.
-5. Files are private. Only signed-in family members, Hermes included, can read or write them, and no public URL exists.
+5. Files are private. Only signed-in family members, Hermes included, can read, sign or write them, and no public URL exists. The app shows files through signed URLs, which work for anyone holding one until they expire, so they last at most an hour and are never stored. Only family accounts can sign in: new-user sign-up (email and Google alike) and anonymous sign-ins stay disabled on the hosted project.
 6. Originals of up to 5 GB each are accepted.
 
 ### 3. Visits on the Rail
@@ -70,7 +70,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 **User Story:** As a traveller, I want what I tick to show up in the journal on its own, so I never record the same thing twice.
 
 1. A ticked activity or waypoint appears on the rail on its visit date, with its visit time, visit duration, note (`remarks`), place and type. Nothing is copied.
-2. Hermes can tick an activity or waypoint and set its visit fields over REST. The database rejects a malformed visit time and a negative visit duration, from any writer.
+2. Hermes can tick an activity or waypoint and set its visit fields over REST. The database rejects a malformed or impossible visit time (such as 30 February) and a negative visit duration, from any writer.
 3. A ticked item with no visit time goes in a "No date" group at the end of its stop's journal, as it does in Visited today.
 
 ### 4. Journal Tab
@@ -78,15 +78,15 @@ These were settled during brainstorming, and changing any of them reopens the sp
 **User Story:** As a traveller, I want to see what we did at each stop, day by day, without losing the map.
 
 1. The activities panel has two tabs, Plan and Journal, on phone and desktop. Plan keeps everything it shows today except the Visited section, which is removed.
-2. Journal shows the stop picked on the timeline strip, with one section per day that has something in it, oldest first, then the "No date" group. A day shared by two stops (the transfer day) appears under both. An entry or day photo linked to a stop appears only under that stop. One dated outside every stop goes to the nearest stop, so nothing is left where the family can't see it.
+2. Journal shows the stop picked on the timeline strip, with one section per day that has something in it, oldest first, then the "No date" group. A day shared by two stops (the transfer day) appears under both. An entry or day photo linked to a stop appears only under that stop. One dated outside every stop goes to the nearest stop (the earlier one when the date falls between two stops), so nothing is left where the family can't see it.
 3. Within a day, events that have a time come first in time order, followed by events without one. Visits and entries share one order. The day's photos that aren't attached to anything come after the events, under "More from the day".
 4. Each event shows its title, plus its time and duration when known. Its note appears in full, in the writer's words, and then its place. Entries carry a source label such as "from Hermes". Thumbnails of the event's media come from the display copies. Ticked items keep their done check. Video thumbnails show a play marker and the length.
 5. Tapping a thumbnail opens a viewer. A photo shows its display copy and a video plays its preview, with the caption alongside. The viewer steps backwards and forwards through the media of the same event, or of the day's loose photos.
 6. Tapping a visit selects it on the map, as the Plan tab does. Tapping an entry with coordinates pans the map there and shows one marker for it.
 7. The Journal tab's label shows how many events the stop has. Ticking an item in Plan bumps that count visibly, which replaces the Visited arrival cue, and announces "Moved to Journal" to screen readers.
 8. Opening the Journal on the stop that contains today scrolls to today.
-9. A stop with nothing in its journal shows a short empty state in the app's voice.
-10. What Hermes writes appears on the next refetch: refocusing the tab, or a reload. There is no live push.
+9. A stop with no events and no loose photos shows a short empty state in the app's voice. If the journal hasn't loaded yet (an offline first open after the update), the tab says so instead of looking empty.
+10. What Hermes writes appears on the next refetch: refocusing or reloading the tab once the trip data is more than five minutes old. There is no live push.
 
 ### 5. Tidying in the App
 
@@ -96,7 +96,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 2. Media: edit the caption. Move an item to another entry, to a visit, or to a day with no parent. Delete with a confirmation, which removes the row and its files.
 3. Visits keep the controls they had in Visited: untick, visit details, edit and delete.
 4. Edits are optimistic, and a failed one rolls back and offers a retry. They need a connection. Offline, the controls are disabled and a write is never queued, as with todos.
-5. Deleting a trip also removes its stored files.
+5. Deleting a trip or a media item also removes its stored files. Removal is best effort in the browser. A sweep script (`pnpm sweep:journal`) removes any files left without a row, so none stay behind for good.
 
 ### 6. Hermes API
 
@@ -114,10 +114,11 @@ These were settled during brainstorming, and changing any of them reopens the sp
 **User Story:** As the owner, after the trip I want every record and original file in one folder, so a video workflow outside the app can build the trip film from it.
 
 1. A repo script (`pnpm export:journal <tripId> [outDir]`) signs in as a family member and writes a folder holding `manifest.json` and the original media files.
-2. The manifest lists the trip (name, dates, timezone), its stops in order (name, dates, coordinates, timeline colour, initials), and for each date the events in rail order, each with its media, plus that day's loose photos. The rail rules decide the order. An event carries kind, title, time, duration, note, place and source, plus the activity type for visits. A media item carries its file path in the pack, kind, MIME type, time taken, caption, coordinates, dimensions, duration and size.
+2. The manifest lists the trip (name, dates, timezone), its stops in order (name, dates, coordinates, timeline colour, initials), and for each date the events in rail order, each with its media, plus that day's loose photos. The rail rules decide the order. An event carries kind, title, time, duration, note, place and source, plus the activity type for visits. A media item carries its file path in the pack, kind, MIME type, time taken, caption, coordinates, dimensions, duration and size. Event ids say which kind of record they come from.
 3. Only originals are downloaded.
-4. Running the script again skips files already downloaded at the right size, so an interrupted download picks up where it stopped.
+4. Running the script again skips only files it can confirm are complete and still the same stored object, so an interrupted download picks up where it stopped, and a pack never mixes in files from another trip or run. The manifest is written last, after every file is verified.
 5. The manifest carries a version number, and its shape is documented in the design doc.
+6. Every event and media item in the manifest names the stops whose journal shows it.
 
 ### 8. Privacy and Offline
 
@@ -130,7 +131,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 1. The app version becomes 4.0.0, and `CHANGELOG.md` records the release.
 2. Before the first deploy: the project is on Pro, its global file size limit is at least 5 GB, the existing visit data passes the new visit checks, and the migration is applied to the hosted database. Previews count as deploys.
 3. The migration goes to the hosted database before the trip starts, even if the journal UI ships later, so Hermes captures from the first day. The migration is additive, so the deployed app keeps working.
-4. The app ships as soon as it's verified: before the trip if possible, otherwise during it. The Journal tab and the tidy controls reach production together, and a deploy never discards offline ticks that are waiting to sync.
+4. The app ships as soon as it's verified: before the trip if possible, otherwise during it. Everything in this phase, export script included, reaches production together as 4.0.0, and a deploy never discards offline ticks that are waiting to sync. Every push to `main` deploys to production, so merging needs the owner's go-ahead.
 
 ## Out of Scope
 
@@ -144,10 +145,11 @@ These were settled during brainstorming, and changing any of them reopens the sp
 - Making the video.
 - Hermes's own pipeline: message parsing, ffmpeg, the resumable upload client. Wanderlog specifies the contract, and Hermes implements it.
 - Journal counts on library cards.
+- A journal for trips with no stops. Those trips don't show the activities panel today, and Hermes captures only into trips with stops. If a trip loses its last stop, its journal rows stay, the export still includes them, and they show again once a stop is added.
 
 ## Milestones
 
-1. **M1 - Data, storage and Hermes contract.** Migration (tables, visit checks, bucket, storage policies), domain types, mappers, the paged journal fetch, shared write functions. *Verify: a Hermes-style curl session against a local stack uploads a photo and a 50 MB+ video (resumable), inserts their rows and an entry, ticks an activity, has bad rows rejected, and is refused without a token.* **Apply to the hosted database before the trip.**
+1. **M1 - Data, storage and Hermes contract.** Migration (tables, visit checks, bucket, storage policies), domain types, mappers, the paged journal fetch, shared write functions. *Verify: a Hermes-style session against a local stack uploads a photo and a 50 MB+ video (resumable, interrupted and resumed), inserts their rows and an entry, retries an insert without duplicating it, ticks an activity and a waypoint, has bad rows rejected (impossible dates and cross-trip links included), is refused without a token, and a second family account can tidy what Hermes uploaded.* **Apply to the hosted database before the trip.**
 2. **M2 - Journal tab.** Tabs, Visited removed, rail assembly, thumbnails with signed URLs, the viewer, the count bump, tap-to-map. *Verify: seeded journal data renders correctly at phone and desktop widths. A transfer day appears under both stops. Offline shows text with placeholders.*
 3. **M3 - Tidying.** Entry edit and delete, media caption, move and delete, file cleanup on media and trip delete. *Verify: each edit rolls back on a forced failure, a deleted entry's photos become day photos, and a deleted trip's files are gone from the bucket.*
-4. **M4 - Export and release.** Export script and manifest, docs, version 4.0.0, changelog. *Verify: an export of the seeded trip produces a manifest that matches the rail, and a second run downloads nothing.*
+4. **M4 - Export and release.** Export script and manifest, docs, version 4.0.0, changelog. *Verify: an export of the seeded trip produces a manifest that matches the rail, a second run downloads nothing, an interrupted run recovers, and a tampered or foreign file is fetched again.*

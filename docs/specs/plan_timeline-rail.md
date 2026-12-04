@@ -13,7 +13,7 @@
 ## Global Constraints
 
 - The CLAUDE.md invariants hold. `TRIP_SELECT`, `TRIP_SUMMARY_SELECT`, `TRIP_DETAIL_SELECT` and `TRIP_LIBRARY_SELECT` stay byte-identical. Nothing under `api/` changes, and every `api/` test passes untouched.
-- Modules reachable from `api/` or `scripts/` follow invariant 5: value imports are relative with a `.js` extension, and `@/` imports are type-only. The new modules under this rule are `journalRead.ts`, `journalUtils.ts`, `journalManifest.ts`, plus the edited `supabaseMappers.ts`, `entityRows.ts` and `tripWrites.ts`. `.claude/hooks/check-shared-esm.sh` enforces the rule for the `api/` set.
+- Modules reachable from `api/` or `scripts/` follow invariant 5: value imports are relative with a `.js` extension, and `@/` imports are type-only. The new modules under this rule are `journalRead.ts`, `journalUtils.ts`, `journalManifest.ts`, plus the edited `supabaseMappers.ts`, `entityRows.ts` and `tripWrites.ts`. `.claude/hooks/check-shared-esm.sh` enforces the rule on edit, and T9 checks it directly, because Vitest resolves `@/` and `tsc -b` doesn't cover `scripts/`.
 - The persist buster stays `phase5-v1`. Every reader and every optimistic patch treats a missing `journal_entries` or `journal_media` as `[]`.
 - Tidy writes use `networkMode: 'always'` and `scope: { id: \`journal:${tripId}\` }`. They are never persisted or queued.
 - Signed URLs use the `journal` bucket and expire after 3,600 s. `mediaKeys` queries are never dehydrated.
@@ -25,8 +25,8 @@
 
 These are the conditions the spec implies but the obvious tests skip, most likely first. Each one has a test in the task that owns it.
 
-1. **A display copy that fails to load** (an expired URL after the laptop sleeps for an hour, or a file Hermes never uploaded). Expected: one refresh of the signed-URL query, then a neutral placeholder. It must never show a broken-image icon, and it must never retry in a loop. Owned by T4.
-2. **A restored cache from 3.2.1, with no journal arrays.** Expected: the Journal tab shows its empty state, Plan works, and a tidy patch over `?? []` doesn't throw. Owned by T2 (rail rule) and T3 (patches).
+1. **A display copy that fails to load or never got a URL** (an expired URL after the laptop sleeps for an hour, a file Hermes never uploaded, a partial signing result). Expected: one refresh of the signed-URL query shared by the whole strip, then a neutral placeholder. It must never show a broken-image icon, and it must never retry in a loop. Owned by T4.
+2. **A restored cache from 3.2.1, with no journal arrays.** Expected: the Journal tab shows its visits and the "not loaded yet" line (never the empty state), Plan works, a tidy patch over `?? []` doesn't throw, and queued offline ticks replay on reconnect. Owned by T2 (rail rule, replay), T3 (patches) and T4 (copy).
 3. **A trip timezone that differs from the device's** (a Shanghai trip on a Zurich laptop at 23:30 Zurich time). Expected: "today", scroll-to-today and day membership all use trip-local dates, and nothing parses a date string into device-local time for grouping. Owned by T2 (rule) and T4 (scroll).
 4. **A move whose target disappeared**, because Hermes or another family member deleted the entry in the meantime. Expected: the FK error rolls the move back and shows the retry toast, and the photo stays where it was. Owned by T3.
 5. **A video stepped past or closed while playing.** Expected: playback stops. The next item never plays the previous audio, and nothing autoplays with sound. Owned by T4.
@@ -39,7 +39,7 @@ These are the conditions the spec implies but the obvious tests skip, most likel
 | M1 - Data, storage, contract | T1, T1h, T2, T3 | Not started | Design M1 gate on the local stack. **T1h (hosted migration) before 11 Dec 2026** |
 | M2 - Journal tab | T4, T5 | Not started | Browser gate (design M2/M3) at 375×812 and 1440×900 |
 | M3 - Tidying | T6 | Not started | Same browser gate, plus forced-failure rollbacks |
-| M4 - Export and release | T7, T8, T9 | Not started | Export of the seeded trip matches the rail. Invariant audit clean. Release order followed |
+| M4 - Export and release | T7, T8, T9 | Not started | Export of the seeded trip matches the rail and recovers from interruption. Invariant audit clean. One 4.0.0 merge with the owner's go-ahead |
 
 T2 depends on T1's schema. T3 and T4 depend on T2; they touch different files, so they can run side by side. T5 depends on T4. T6 depends on T3 and T4. T7 depends on T2. T1h needs only T1 and the owner's go-ahead.
 
@@ -47,9 +47,10 @@ T2 depends on T1's schema. T3 and T4 depend on T2; they touch different files, s
 
 ### T0 - Spec review (deep_reasoner)
 
-The reviewer reads both spec docs and this plan against the code and reports blocking issues: invariants, persistence and cache semantics, SQL, storage RLS, the Hermes contract and the ordering rule. The driver folds accepted findings into the design (adding a Changelog line) and the plan before T2 starts.
+The reviewer reads both spec docs and this plan against the code and reports blocking issues: invariants, persistence and cache semantics, SQL, storage RLS, the Hermes contract and the ordering rule. The driver folds accepted findings into the design (adding a Changelog line) and the plan before T1 is committed.
 
-- [ ] Dispatch the review, then triage each finding as accepted (edit the doc), rejected (one line why) or deferred.
+- [ ] Dispatch the review, then record each finding in `.handoff/goal.md` as accepted (doc edited), declined (one line why) or deferred.
+- [ ] Re-review until no finding is blocking (sign-off: the reviewer reports zero `blocking` items, or the driver records an arbitration). At most 2 rounds.
 - [ ] Commit the doc changes: `specs: Revise Timeline Rail after spec review`.
 
 ### T1 - Migration and local-stack gate (driver)
@@ -57,77 +58,87 @@ The reviewer reads both spec docs and this plan against the code and reports blo
 **Files:**
 - Create: `supabase/migrations/20261205120000_timeline_rail.sql`, with the design's Data Model SQL verbatim.
 - Modify: `supabase/config.toml`, setting `[storage] file_size_limit = "5GiB"`.
+- Modify: `.claude/hooks/check-shared-esm.sh`, adding `src/services/journalRead.ts`, `src/utils/journalUtils.ts`, `src/utils/journalManifest.ts` and `src/utils/stopPalette.ts` to the shared set, since `scripts/` imports them under `tsx`.
 
 **Produces:** the schema, the `journal` bucket and the storage policies. T2, T3 and T1h depend on them.
 
 - [ ] Write the migration. Then run `supabase start` and `supabase db reset`. Expected: both finish with no SQL errors. (Rancher Desktop and `DOCKER_HOST` are described in the local-dev memory.)
-- [ ] Run the design's M1 gate from a throwaway script in the scratchpad, never committed. The script uses `supabase-js` and asserts every expected result itself:
-  - a photo uploaded with standard upload, and a video over 50 MB with TUS (`tus-js-client` in the scratchpad), plus their rows
-  - an entry with coordinates, and an activity PATCHed to done with `visited_at`
-  - rejections: a malformed `visited_at`, a video without a preview, two parents, a path in another trip's folder, a single coordinate, a whitespace-only title
-  - set-null on deleting the activity and on deleting the entry
-  - no token: no rows, and the download fails
-  - 1,003 media rows inserted in bulk for the paging check in T2
+- [ ] Run the design's M1 gate from a throwaway script in the scratchpad, never committed. The script uses `supabase-js` and `fetch`, creates two users through the auth admin API, and asserts every expected result itself:
+  - a photo uploaded with standard upload, and a video over 50 MB with TUS, interrupted after the first 6 MiB chunk and resumed from the stored upload URL (TUS `HEAD` for the offset, then `PATCH`), plus their rows
+  - an entry with coordinates, and an activity and a waypoint PATCHed to done with `visited_at`
+  - a repeated insert with the same id and `resolution=ignore-duplicates` returns success and leaves one row
+  - re-uploading a finished file returns a 4xx, and the object's info then reports the expected size
+  - every rejection in the design's M1 list, including `2026-02-30 09:40` on both item tables and on `taken_at`, an `infinity` date and a year-10000 date, a path with an extra segment, links to another trip's stop, entry and activity, a `trip_id` or path change, and moving an activity or a stop across trips; moving an activity between stops of one trip still succeeds
+  - with media attached to the entry, deleting the entry leaves it with `entry_id` null; deleting the activity leaves its media with `activity_id` null; deleting a stop leaves its activities' media as day photos
+  - no token: no rows, an unsigned download fails, and `createSignedUrl` is refused
+  - the second user reads, captions, moves and deletes media the first user uploaded
+  - `storage.buckets.file_size_limit` for `journal` reads 5368709120
+  - a separate trip with 1,003 media rows inserted in bulk, read back in full by a keyset-paged REST loop (`order=id`, `id=gt.<last>`, ending on an empty page)
+- [ ] Seed the retained fixture trip from a second scratchpad script and keep it: two stops sharing a transfer day around today, ticks with `visited_at`, an undated tick, entries (one stop-linked, one with coordinates), real display JPEGs and H.264 previews made with `ffmpeg` (`testsrc`), photos on an entry, on a visit and loose. Record its trip id in `.handoff/goal.md` for T7 and T9.
 - [ ] Commit: `feat(db): Add journal tables, visit checks and journal bucket`.
 
 ### T1h - Hosted migration (driver, owner go-ahead, before 11 Dec)
 
 These are steps 1-4 of the design's release order.
 
-- [ ] Ask the owner to confirm the Pro plan and a global file size limit of at least 5 GB, and to approve the push.
-- [ ] Run the `visited_at` and `visit_duration_minutes` pre-check queries on the hosted database. Expected: 0 rows.
-- [ ] Run `supabase db push`. Then, as Hermes on production, create a disposable trip, run the upload, insert and tick checks against it, delete it, and remove its files.
+- [ ] Ask the owner to confirm the Pro plan, a global file size limit of at least 5 GiB (5368709120 bytes), project-wide "Allow new users to sign up" off and anonymous sign-ins off, and a user list of only family accounts and Hermes, and to approve the push. Then confirm by script that `signUp` with a new email and `signInAnonymously` against the hosted project are both refused.
+- [ ] Run the design's pre-check queries on the hosted database. Expected: 0 rows.
+- [ ] Run `supabase db push`. Then, as Hermes on production, create a disposable trip, run the upload, insert and tick checks against it, delete it, and remove its files by their exact keys with storage `remove`.
+- [ ] Until this task is done, don't push the branch or open a PR: a preview build reads the hosted database.
 - [ ] Record the result in this plan's Changelog. Don't deploy the app here.
 
 ### T2 - Read path and rail rule (fast_worker)
 
 **Files:**
-- Modify: `src/types/trip.ts`, `src/services/supabaseMappers.ts`, `src/services/supabaseService.ts`, `src/lib/queryClient.ts`, `src/main.tsx`, `src/utils/tripUtils.ts`.
+- Modify: `src/types/trip.ts`, `src/services/supabaseMappers.ts`, `src/services/supabaseService.ts`, `src/lib/queryClient.ts`, `src/main.tsx`.
 - Create: `src/services/journalRead.ts`, `src/utils/journalUtils.ts`, `src/hooks/useSignedMediaUrls.ts`.
-- Test: `src/services/__tests__/journalRead.test.ts`, `src/services/__tests__/supabaseMappers.test.ts`, `src/services/__tests__/supabaseService.test.ts`, `src/utils/__tests__/journalUtils.test.ts`, `src/utils/__tests__/tripUtils.test.ts`, `src/hooks/__tests__/useSignedMediaUrls.test.tsx`, `src/lib/__tests__/queryClient.test.ts`.
+- Test: `src/services/__tests__/journalRead.test.ts`, `src/services/__tests__/supabaseMappers.test.ts`, `src/services/__tests__/supabaseService.test.ts`, `src/utils/__tests__/journalUtils.test.ts`, `src/hooks/__tests__/useSignedMediaUrls.test.tsx`, `src/lib/__tests__/queryClient.test.ts`, `src/lib/__tests__/visitQueueDurability.test.ts` (extend).
 
 **Interfaces (produces):**
 - `JournalEntry` and `JournalMedia`, exactly as in the design's Domain Types. `TripData` gains `journal_entries?: JournalEntry[]` and `journal_media?: JournalMedia[]`.
 - `JournalEntryRow`, `JournalMediaRow` (snake_case, one field per SQL column), `toJournalEntry(row: JournalEntryRow): JournalEntry`, `toJournalMedia(row: JournalMediaRow): JournalMedia`, all in `supabaseMappers.ts`. The mapping is `occurred_on`→`date`, `occurred_time`→`time`, `taken_on`→`date`, `id`→`entry_id`/`media_id`, and `place_name`/`lat`/`lng`→`place` (`place` absent when all three are null).
-- `fetchJournalRows(client: SupabaseClient, tripId: string): Promise<{ entries: JournalEntryRow[]; media: JournalMediaRow[] }>` and `JOURNAL_PAGE_SIZE = 1000`, in `journalRead.ts`.
-- `fetchTripById(tripId)`: same signature. It runs the tree read and `fetchJournalRows` in parallel and returns `{ ...toTripData(row), journal_entries, journal_media }`, or `null`.
+- `fetchJournalRows(client: SupabaseClient, tripId: string): Promise<{ entries: JournalEntryRow[]; media: JournalMediaRow[] }>` and `JOURNAL_PAGE_SIZE = 1000`, in `journalRead.ts`. Keyset paging per table: `.order('id').gt('id', last).limit(JOURNAL_PAGE_SIZE)`, the first page without `gt`, stopping at the first empty page.
+- `fetchTripById(tripId)`: same signature. It runs the tree read and `fetchJournalRows` in parallel and returns `{ ...toTripData(row), journal_entries, journal_media }`, or `null` for a missing trip. A journal read error rejects the whole call.
 - `signMediaPaths(paths: string[], expiresIn = 3600): Promise<Record<string, string>>` in `supabaseService.ts`. It maps each path to its signed URL and leaves out paths that failed.
-- `mediaKeys = { all: ['media-urls'] as const, signed: (paths: string[]) => ['media-urls', ...paths] as const }` and `shouldPersistQuery(query: Query): boolean`, in `queryClient.ts`. `main.tsx` passes the latter as `dehydrateOptions.shouldDehydrateQuery`.
-- `useSignedMediaUrls(paths: string[]): { urls: Record<string, string>; refresh: () => void }`, with `staleTime` 50 min, `gcTime` 60 min, `refetchOnWindowFocus: false`, and `enabled: paths.length > 0`.
-- `RailEvent`, `JournalDay`, `buildJournalDays(trip: TripData, scope: { stopId: string } | 'trip'): JournalDay[]` and `countStopEvents(trip: TripData, stopId: string): number`, in `journalUtils.ts`, with the types and rules from the design's Rail Assembly.
-- `partitionByVisit` returns `{ planned, plannedWaypoints }` only. `VisitedGroup`, `VisitedItem` and `visitedGroups` are removed once T4 deletes `VisitedSection`. Until then, T2 leaves them in place.
+- `mediaKeys = { all: ['media-urls'] as const, signed: (paths: string[]) => ['media-urls', ...paths] as const }` and `shouldPersistQuery(query: Query): boolean`, in `queryClient.ts`. `main.tsx` passes the latter as `dehydrateOptions.shouldDehydrateQuery`. It returns false for any `mediaKeys` query; otherwise true for `success`, and also true for `error` when `query.state.data` is defined (a trip whose journal refetch failed keeps its last good data in the next snapshot).
+- `useSignedMediaUrls(paths: string[]): { urls: Record<string, string>; reportFailure: () => void; exhausted: boolean }`, with `staleTime` 50 min, `gcTime` 60 min, `refetchOnWindowFocus: false`, `refetchOnReconnect: 'always'`, and `enabled: paths.length > 0`. `reportFailure` refetches at most once per key until a refetch it didn't trigger (reconnect, new paths) succeeds; calls while that refresh is in flight are ignored. `exhausted` is true once the one refresh has run, and callers then show placeholders for paths still missing or failing.
+- `RailEvent`, `JournalDay`, `buildJournalDays(trip: TripData, scope: { stopId: string } | 'trip'): JournalDay[]` and `countStopEvents(trip: TripData, stopId: string): number`, in `journalUtils.ts`, with the types and rules from the design's Rail Assembly, including `eventKey(event: RailEvent): string` returning `activity:<id>`, `waypoint:<id>` or `entry:<id>`.
+- `partitionByVisit` is untouched here. T4 removes `visitedGroups` together with `VisitedSection`.
+- `journalUtils.ts` value-imports only from the invariant-5 set (`../types/*`, `./stopPalette.js`, `../services/*` shared modules), because `scripts/` loads it under `tsx`. A helper it needs from `tripUtils` (such as `compareVisited`) moves into `journalUtils`, and `tripUtils` imports it back.
 
 Steps:
 
 - [ ] **Failing tests first.**
-  - `journalUtils.test.ts` uses one fixture table with a two-stop trip sharing 2026-12-15. It asserts:
-    - an unlinked entry on 2026-12-15 appears under both stops
+  - `journalUtils.test.ts` uses two fixtures: a two-stop trip sharing 2026-12-15, and a three-stop trip with a gap (stop B ends 2026-12-14, stop C starts 2026-12-17). It asserts:
+    - an unlinked entry on 2026-12-15 appears under both stops of the first fixture
     - a stop-linked entry on 2026-12-15 appears under its stop only
-    - an entry on 2026-12-09 (before the first stop) goes to the first stop, one after the last stop goes to the last stop, and one in a gap goes to the earlier stop
-    - within a day: timed before untimed; a visit before an entry at the same minute; untimed entries in `created_at` order
+    - in the gap fixture, an entry on 2026-12-15 goes to stop B; one before the first stop goes to the first stop; one after the last stop goes to the last stop
+    - within a day: timed before untimed; a visit before an entry at the same minute; an activity before a waypoint with the same `order` and time; untimed entries in `created_at` order
+    - an activity and a waypoint sharing the id `x1` produce distinct `eventKey`s
     - a done activity with no `visited_at` lands in the `date: null` group, last
     - media whose `activity_id` is unticked, missing, or in another trip go to `loose`
     - media ordered by `taken_at` with nulls last, then `created_at`
     - `'trip'` scope lists every event and media item exactly once, and `stopIds` holds both stops for 2026-12-15
     - `countStopEvents` matches the number of events
-    - a `TripData` with no journal arrays returns only visit days and no throw (Review Focus 2)
+    - a `TripData` with no journal arrays returns only visit days and doesn't throw (Review Focus 2)
     - day membership for a 23:30 `visited_at` uses the string's own date, so it doesn't change with `process.env.TZ` (Review Focus 3)
-  - `journalRead.test.ts`: a fake client serves 1,003 media rows and 2 entries. Expect 2 `.range` calls for media (0-999, 1000-1999) and 1 for entries, with 1,003 rows returned.
+  - `journalRead.test.ts`: a fake client serves 1,003 media rows and 2 entries. Expect media pages of 1000, 3 and 0 (three calls, the second with `gt('id', <1000th id>)`) and entries pages of 2 and 0, with 1,003 rows returned. A fake that caps every page at 500 still returns all 1,003. An empty trip makes one call per table.
   - Mapper tests: null to absent, and `place` absent when all its fields are null. Every existing `toTripData` test passes unchanged.
-  - `supabaseService.test.ts`: `fetchTripById` merges the journal, and still returns `null` for a missing trip.
-  - `queryClient.test.ts`: `shouldPersistQuery` is false for a successful `mediaKeys` query and true for a successful `tripKeys.detail` query.
-  - `useSignedMediaUrls.test.tsx`: one `signMediaPaths` call for a list of paths, none for an empty list, and `refresh` refetches.
+  - `supabaseService.test.ts`: `fetchTripById` merges the journal, still returns `null` for a missing trip, and rejects when `fetchJournalRows` fails.
+  - `queryClient.test.ts`: `shouldPersistQuery` is false for a successful `mediaKeys` query, true for a successful `tripKeys.detail` query, true for a `tripKeys.detail` query in `error` with data, and false for one in `error` without data. A dehydrate/hydrate round trip of the error-with-data query restores the trip.
+  - `useSignedMediaUrls.test.tsx`: one `signMediaPaths` call for a list of paths, none for an empty list; a partial result plus two `reportFailure` calls triggers exactly one refetch, after which `exhausted` is true and further calls do nothing; a reconnect refetches even while the partial result is still fresh, and restores the budget.
+  - `visitQueueDurability.test.ts`, upgrade replay: a persisted client in 3.2.1's shape (buster `phase5-v1`, a trip detail with no journal arrays, two paused visit writes) restores with the Phase 6 `dehydrateOptions` while offline, the trip reads with `journal_entries` undefined, and on reconnect both writes run in order.
 - [ ] Run `pnpm vitest run src/utils/__tests__/journalUtils.test.ts src/services/__tests__/journalRead.test.ts`. Expected: FAIL, because the modules don't exist yet.
 - [ ] Implement the interfaces above.
-- [ ] Run `pnpm test:run && pnpm build && pnpm lint`. Expected: all pass. `git diff main -- api/ src/services/supabaseMappers.ts | grep -E "TRIP_(DETAIL_|LIBRARY_|SUMMARY_)?SELECT ="` should print nothing.
+- [ ] Run `pnpm test:run && pnpm build && pnpm lint`. Expected: all pass. `git diff main -- api/ src/services/supabaseMappers.ts | grep -E "TRIP_(DETAIL_|LIBRARY_|SUMMARY_)?SELECT ="` prints nothing, and `git diff --quiet main -- api/` exits 0.
 - [ ] Commit: `feat(journal): Read journal rows in pages and assemble the rail`.
 
 ### T3 - Tidy write path (fast_worker, after T2)
 
 **Files:**
-- Modify: `src/services/entityRows.ts`, `src/services/tripWrites.ts`, `src/services/supabaseService.ts`.
+- Modify: `src/services/entityRows.ts`, `src/services/tripWrites.ts`, `src/services/supabaseService.ts`, `src/hooks/useTripCacheMutation.ts`.
 - Create: `src/hooks/useJournalMutations.ts`.
-- Test: `src/services/__tests__/entityRows.test.ts`, `tripWrites.test.ts`, `supabaseService.test.ts`, and `src/hooks/__tests__/useJournalMutations.test.tsx`.
+- Test: `src/services/__tests__/entityRows.test.ts`, `tripWrites.test.ts`, `supabaseService.test.ts`, `src/hooks/__tests__/useTripCacheMutation.test.tsx`, and `src/hooks/__tests__/useJournalMutations.test.tsx`.
 
 **Interfaces:**
 - Consumes: the `JournalEntry` and `JournalMedia` types and `fetchJournalRows` (T2).
@@ -138,27 +149,35 @@ Steps:
   - `updateJournalEntry(client, id, input: JournalEntryInput): Promise<void>`, a dense write through `denseRow`.
   - `updateMediaCaption(client, id, caption: string | undefined): Promise<void>`.
   - `moveMedia(client, id, move: MediaMove): Promise<void>`. It writes `entry_id`, `activity_id`, `waypoint_id` (null when absent), `taken_on`, and `stop_id: null`.
-  - Browser bindings in `supabaseService.ts`: `updateJournalEntry(id, input)`, `deleteJournalEntry(id)`, `updateMediaCaption(id, caption)`, `moveMedia(id, move)`, and `deleteMedia(media: Pick<JournalMedia, 'media_id' | 'path' | 'display_path' | 'preview_path'>)`. `deleteMedia` deletes the row, then calls `removeMediaFiles`.
+  - Browser bindings in `supabaseService.ts`: `updateJournalEntry(id, input)`, `deleteJournalEntry(id)`, `updateMediaCaption(id, caption)`, `moveMedia(id, move)`, and `deleteMedia(media: Pick<JournalMedia, 'media_id' | 'path' | 'display_path' | 'preview_path'>)`. `deleteMedia` deletes the row, then calls `removeMediaFiles` with the three canonical paths.
   - `removeMediaFiles(paths: string[]): Promise<void>`. Chunks of 100, `console.warn` on failure, never throws.
-  - `deleteTrip(tripId)`, same signature. It collects paths through `fetchJournalRows` before deleting the row, and removes them only after the row delete succeeds.
+  - `deleteTrip(tripId)`, same signature. It reads the committed media rows through `fetchJournalRows` before deleting the row, and removes their files only after the row delete succeeds.
+  - `useTripCacheMutation` option `rollback?: (current: TripData, previous: TripData, vars: TVars) => TripData`. When set, `onError` writes `rollback(currentCache, context.previous, vars)` instead of `context.previous`. Unset, behaviour is unchanged.
+  - `useTripCacheMutation` with a `scope`: `onSettled` skips the invalidation while `queryClient.isMutating({ predicate: (m) => m.options.scope?.id === scope.id })` counts more than this mutation.
+  - `revertPatchedFields<T extends object>(current: T, previous: T, patched: T): T` in `useJournalMutations.ts`: for each key where `patched` differs from `previous`, take `previous[key]` if `current[key]` still deep-equals `patched[key]`, otherwise keep `current[key]`.
   - `useUpdateJournalEntry(tripId)` with vars `{ entryId: string; input: JournalEntryInput }`.
   - `useDeleteJournalEntry(tripId)` with vars `{ entryId: string }`. Its patch also clears `entry_id` on that entry's media.
   - `useUpdateMediaCaption(tripId)` with vars `{ mediaId: string; caption?: string }`.
   - `useMoveMedia(tripId)` with vars `{ mediaId: string; move: MediaMove }`. Its patch sets the parents, `date`, and clears `stop_id`.
   - `useDeleteMedia(tripId)` with vars `{ media: JournalMedia }`.
-  - All five use `useTripCacheMutation` with `networkMode: 'always'`, `scope: { id: \`journal:${tripId}\` }`, and patches over `?? []`. Error copy: "Could not save the entry", "Could not delete the entry", "Could not save the caption", "Could not move the photo", "Could not delete the photo".
+  - All five use `useTripCacheMutation` with `networkMode: 'always'`, `scope: { id: \`journal:${tripId}\` }`, patches over `?? []`, and a `rollback` built on `revertPatchedFields` for the touched entry (and its media's `entry_id`) or the touched media item, re-inserting it from `previous` if the patch removed it. Error copy: "Could not save the entry", "Could not delete the entry", "Could not save the caption", "Could not move the photo", "Could not delete the photo".
 
 Steps:
 
 - [ ] **Failing tests first.**
   - `entityRows` covers the column mapping and a dense update clearing absent columns.
   - `moveMedia` with `{ activityId: 'a1', takenOn: '2026-12-12' }` writes `{ entry_id: null, activity_id: 'a1', waypoint_id: null, taken_on: '2026-12-12', stop_id: null }`.
-  - `deleteMedia` calls delete before `remove`. A `remove` rejection still resolves.
-  - `deleteTrip`: paths are collected, then the row is deleted, then the files are removed. A row-delete failure throws and removes nothing.
-  - Each hook gets an optimistic patch and a rollback with a retry toast. `useDeleteJournalEntry` leaves the entry's media in the cache without `entry_id`. A `useDeleteMedia` file-removal failure doesn't roll back.
+  - `deleteMedia` calls delete before `remove`, with exactly the three canonical paths (two for a photo). A `remove` rejection still resolves.
+  - `deleteTrip`: rows are read, then the trip row is deleted, then the files are removed. A row-delete failure throws and removes nothing.
+  - `useTripCacheMutation`: without `rollback`, an error restores the snapshot as today. With `rollback`, write A fails after write B patched the cache, and B's change is still in the cache.
+  - Each hook gets an optimistic patch and a rollback with a retry toast. `useDeleteJournalEntry` leaves the entry's media in the cache without `entry_id`, and its rollback restores both. A `useDeleteMedia` file-removal failure doesn't roll back.
+  - A caption write fails while a visit tick (a `setQueryData` on the same trip) landed in between: the tick survives the rollback.
+  - A move of media `m1` is queued behind a caption edit of `m1`; the caption edit fails: `m1` keeps the move and loses only the caption.
+  - With two writes in one scope, the first's settle doesn't invalidate the trip query, and the second's does.
+  - A disconnect while one write is in flight: the waiting write runs after it, fails, rolls back, and `mutationCache.getAll()` holds no paused mutation.
   - A `useMoveMedia` rejection with an FK error restores the previous parent (Review Focus 4).
   - A cache with no journal arrays patches without throwing (Review Focus 2).
-  - Offline (`onlineManager.setOnline(false)`): the function runs, the write rolls back, and no paused mutation is left. Two writes in one scope run in order. `shouldPersistMutation` is false for a waiting journal write.
+  - Offline (`onlineManager.setOnline(false)`): the function runs, the write rolls back, and no paused mutation is left. Two writes in one scope run in order, and the first failing doesn't erase the second. `shouldPersistMutation` is false for a waiting journal write.
 - [ ] Run `pnpm vitest run src/hooks/__tests__/useJournalMutations.test.tsx`. Expected: FAIL.
 - [ ] Implement the interfaces above.
 - [ ] Run `pnpm test:run && pnpm build && pnpm lint`. Expected: all pass.
@@ -168,17 +187,17 @@ Steps:
 
 **Files:**
 - Create: `src/components/Journal/` with `JournalTab.tsx` (renders `buildJournalDays(trip, { stopId })`), `JournalDaySection.tsx`, `JournalEntryCard.tsx`, `MediaStrip.tsx`, `MediaViewer.tsx` and `index.ts`, plus tests under `src/components/Journal/__tests__/`.
-- Modify: `src/components/Activities/ActivitiesPanel.tsx` (tablist, Plan without Visited, count bump and live region), `src/utils/tripUtils.ts` (drop the visited exports), and `src/index.css` (rename `visited-arrive` and `visited-count-tick` to journal names only if the classes move).
+- Modify: `src/components/Activities/ActivitiesPanel.tsx` (tablist, Plan without Visited, count bump and live region), `src/utils/tripUtils.ts` (drop `visitedGroups`, `VisitedGroup`, `VisitedItem`; move `compareVisited` into `journalUtils` only if reused), and `src/index.css` (rename `visited-arrive` and `visited-count-tick` to journal names only if the classes move).
 - Delete: `src/components/Activities/VisitedSection.tsx` and its references and tests.
 - Test: `src/components/Activities/__tests__/ActivitiesPanel.test.tsx` (update), and the new Journal tests.
 
 **Interfaces:**
-- Consumes (from T2): `buildJournalDays`, `countStopEvents`, `useSignedMediaUrls`, `signMediaPaths`, and `JournalDay`/`RailEvent`.
-- Consumes (existing): `ActivityListItem` and `WaypointListItem` for visit events, `useTripToday`, `formatVisitDay`, `formatMinutes`, `useOnlineStatus`, `SELECT_ACTIVITY`.
+- Consumes (from T2): `buildJournalDays`, `countStopEvents`, `eventKey`, `useSignedMediaUrls`, `signMediaPaths`, and `JournalDay`/`RailEvent`.
+- Consumes (existing): `ActivityListItem` and `WaypointListItem` for visit events, with the same props `VisitedSection` passes them today; `useTripToday`, `formatVisitDay`, `formatMinutes`, `useOnlineStatus`, `SELECT_ACTIVITY`.
 - Produces:
   - `MediaViewer` props `{ items: JournalMedia[]; startIndex: number; title: string; urls: Record<string, string>; onClose: () => void; renderActions?: (media: JournalMedia) => React.ReactNode }`. `renderActions` is the slot T6 fills.
   - `JournalEntryCard` props include `actions?: React.ReactNode`, for T6.
-  - `JournalTab` props `{ trip: TripData; stopId: string; selectedActivityId?: string | null; onSelectActivity: (id: string) => void; onSelectEntry: (id: string) => void; onItemDone: (id: string) => void; renderEntryActions?: (entry: JournalEntry) => React.ReactNode; renderMediaActions?: (media: JournalMedia) => React.ReactNode }`.
+  - `JournalTab` props: every prop `ActivitiesPanel` passes to `VisitedSection` today (`accommodation`, `todoByActivity`, `onEditActivity`, `onDeleteActivity`, `onEditWaypoint`, `onDeleteWaypoint`, `onItemDone`, `onSelect`, `selectedActivityId`, `trip`, `tripId`), plus `stopId: string`, `onSelectEntry?: (id: string) => void`, `renderEntryActions?: (entry: JournalEntry) => React.ReactNode` and `renderMediaActions?: (media: JournalMedia) => React.ReactNode`. With no `onSelectEntry`, entries aren't buttons.
 
 Steps:
 
@@ -186,15 +205,18 @@ Steps:
   - The tablist has `role="tablist"`, arrow keys move between tabs, and the Journal tab's name is "Journal (n)".
   - Plan has no Visited section.
   - Ticking an item in Plan sets the live region to "Moved to Journal, n so far", and the Journal count increments.
+  - Visit parity: a done activity and a done waypoint in the Journal show the same edit, delete and untick controls they showed in Visited, a linked activity shows its todo chip (waypoints have none today), and edit and delete are absent offline.
   - The rail renders the day headings, the event order from the fixture, "from Hermes", the note in full, and "More from the day" for loose media.
   - Thumbnail names: the caption, or "Photo 2 of Drone show over the river". A video thumbnail is labelled with its length as `m:ss`.
-  - A thumbnail `onError` calls `refresh` once, and a second error shows the placeholder (Review Focus 1). Offline with no URLs, placeholders show.
+  - Signed URLs (Review Focus 1): a path missing from the result and a thumbnail `onError` each call `reportFailure`; with `exhausted` true, the placeholder shows and no further call happens. Offline with no URLs, placeholders show.
   - The viewer:
     - prev and next with arrow keys and buttons, Escape closing, and focus returning to the thumbnail
     - a video `src` equal to the preview's signed URL, with `playsinline` and no `autoplay`
     - pressing next pauses the video, and closing unmounts it (Review Focus 5)
+    - a preview `error` after opening re-signs once and restores `currentTime`
   - Opening the Journal on the stop containing trip-local today calls `scrollIntoView` on today's heading. The test uses a fake clock at `2026-12-12T16:30:00Z`, trip zone `Asia/Shanghai`, and `TZ=Europe/Zurich`, so today is 2026-12-13 (Review Focus 3).
-  - A stop with no events shows the empty state.
+  - Empty state only with no events and no loose media. A stop with only loose media renders "More from the day".
+  - A trip whose `journal_entries` is undefined shows its visits and the "not loaded yet" line, never the empty state (Review Focus 2).
 - [ ] Run `pnpm vitest run src/components/Journal src/components/Activities`. Expected: FAIL.
 - [ ] Implement it, following the design's Journal Tab section and DESIGN.md:
   - rail nodes: an emerald filled node with a check for a visit, a teal ring for an entry
@@ -207,7 +229,7 @@ Steps:
 ### T5 - Entry on the map (fast_worker, after T4)
 
 **Files:**
-- Modify: `src/contexts/AppStateContext.tsx`, `src/components/Map/MapContainer.tsx`, `src/components/Map/MarkerFaces.tsx`, `src/assets/styles/map-markers.css`, and `src/pages/TripPage.tsx` (wiring `onSelectEntry`).
+- Modify: `src/contexts/AppStateContext.tsx`, `src/components/Map/MapContainer.tsx`, `src/components/Map/MarkerFaces.tsx`, `src/assets/styles/map-markers.css`, and `src/components/Activities/ActivitiesPanel.tsx` (passing `onSelectEntry` to `JournalTab`).
 - Test: the existing `AppStateContext` and Map tests, extended.
 
 **Interfaces:**
@@ -221,6 +243,7 @@ Steps:
   - `MapContainer` with `selectedJournalEntry` set to an entry that has coordinates renders one `JournalFace` and pans to it
   - an entry without coordinates renders nothing
   - a base change removes the marker
+  - tapping an entry with coordinates in `JournalTab` dispatches `SELECT_JOURNAL_ENTRY`
 - [ ] Implement, then run `pnpm test:run && pnpm build && pnpm lint`. Expected: all pass.
 - [ ] Commit: `feat(journal): Show a selected journal entry on the map`.
 
@@ -232,61 +255,63 @@ Steps:
 
 **Interfaces:**
 - Consumes: the T3 hooks and `JournalEntryInput`/`MediaMove`, the T4 action slots, `buildJournalDays(trip, 'trip')`, `ItemModalShell`, `DurationInput`, `ConfirmDialog` and `useOnlineStatus`.
-- Produces: `buildMoveOptions(trip: TripData, media: JournalMedia): Array<{ date: string; label: string; options: Array<{ value: string; label: string; move: MediaMove }> }>`. It returns one group for each date from `trip.start_date` to `trip.end_date`, falling back to the first and last stop dates. Each group lists that day's entries and visits plus "Just this day". A visit with no date keeps `takenOn = media.date`. The media's current parent is excluded.
+- Produces: `buildMoveOptions(trip: TripData, media: JournalMedia): Array<{ date: string | null; label: string; options: Array<{ value: string; label: string; move: MediaMove }> }>`. Groups are every group of `buildJournalDays(trip, 'trip')` (out-of-range days and the `null` "No date" group included) merged with every date from `trip.start_date` to `trip.end_date` (falling back to the first and last stop dates), ascending, with "No date" last. A dated group lists that day's entries and visits plus "Just this day". The "No date" group lists its visits only, each with `takenOn = media.date`. The media's current parent is excluded.
 
 Steps:
 
 - [ ] **Failing tests first.**
   - The entry form: a blank or whitespace-only title is rejected inline. "Clear place" clears `placeName`, `lat` and `lng`. The save sends a dense `JournalEntryInput`. There's no native `min`/`max`.
-  - `buildMoveOptions`: every trip day appears, including empty days; the current parent is excluded; the move targets are correct.
-  - The confirm copy is exact: "Delete this entry? Its 4 photos stay on Thu 12 Dec." (plural-aware) and "Delete this photo? This can't be undone."
+  - `buildMoveOptions`: every trip day appears, including empty days; a day before the trip with an entry appears; the "No date" group lists an undated visit with `takenOn` equal to the media's date; the current parent is excluded; the move targets are correct.
+  - The confirm copy is exact: "Delete this entry? Its 4 photos stay on Thu 12 Dec." (plural-aware), "Delete this entry? Its 2 photos stay on their own days." when the dates differ, "Delete this entry?" with no photos, and "Delete this photo? This can't be undone." / "Delete this video? This can't be undone."
   - Offline, every tidy control is disabled.
-  - The viewer's actions open `MediaFormModal`, and deleting the last item closes the viewer.
+  - The viewer's actions open `MediaFormModal`, Escape from the form returns focus inside the viewer, and deleting the last item closes the viewer.
 - [ ] Implement, then run `pnpm test:run && pnpm build && pnpm lint`. Expected: all pass.
 - [ ] Commit: `feat(journal): Edit, move and delete journal entries and media`.
 
-### T7 - Export asset pack (fast_worker, after T2)
+### T7 - Export asset pack and sweep (fast_worker, after T2)
 
 **Files:**
-- Create: `src/utils/journalManifest.ts` (shared rules, so Vitest finds its test), `src/utils/__tests__/journalManifest.test.ts` and `scripts/export-journal.ts`.
-- Modify: `package.json`, adding `"export:journal": "tsx scripts/export-journal.ts"`.
+- Create: `src/utils/journalManifest.ts` (pure, shared rules, so Vitest finds its test), `src/utils/__tests__/journalManifest.test.ts`, `scripts/export-journal.ts` and `scripts/sweep-journal-files.ts`.
+- Modify: `package.json`, adding `"export:journal": "tsx scripts/export-journal.ts"` and `"sweep:journal": "tsx scripts/sweep-journal-files.ts"`.
 
 **Interfaces:**
-- Produces:
+- Produces, in `journalManifest.ts`:
   - `MANIFEST_VERSION = 1`
-  - `buildManifest(trip: TripData, days: JournalDay[], generatedAt: string): JournalManifest`, matching the design's Manifest v1, with `color` taken from `getStopColor(i).base` minus `bg-` and `initials` from `getStopInitials`
+  - `buildManifest(trip: TripData, days: JournalDay[], generatedAt: string): JournalManifest`, matching the design's Manifest v1: event ids from `eventKey`, `stop_ids` on every event and `MediaRef` (the stops whose stop-scope `buildJournalDays` shows it), `color` from `getStopColor(i).base` minus `bg-`, `initials` from `getStopInitials`
   - `mediaFilePath(media: JournalMedia): string`, which returns `media/<date>/<media_id>.<ext>` with `ext` taken from `path`, lowercased
-- The script takes `<tripId> [outDir]`, with `outDir` defaulting to `local/exports/<tripId>`. It reads `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `WANDERLOG_EMAIL` and `WANDERLOG_PASSWORD` from `.env.local`, then:
-  - reads the trip through `TRIP_SELECT` and `toTripData`, and the journal through `fetchJournalRows`
-  - builds the rail with `buildJournalDays(trip, 'trip')`
-  - downloads originals 4 at a time, streaming each signed URL to `<file>.part` and renaming it when done
-  - skips files that are already present at the right size (any file when `bytes` is null)
-  - writes `manifest.json` last
-  - lists any failures at the end and exits 1
+  - `ExportState { supabaseUrl: string; bucket: string; tripId: string; files: Record<string, { key: string; etag: string; size: number; sha256: string }> }`, keyed by pack-relative file path
+  - `canReuse(entry: ExportState['files'][string] | undefined, local: { size: number; sha256: string } | undefined, remote: { key: string; etag: string; size: number }): boolean`, true only when all of key, ETag, size and SHA-256 agree
+  - `selectOrphans(folders: Array<{ tripId: string; mediaId: string; newestFileAt: string }>, tripIds: Set<string>, mediaIds: Set<string>, now: Date): Array<{ tripId: string; mediaId: string }>`, selecting folders whose trip or media row is missing and whose newest file is more than 24 hours old
+- `scripts/export-journal.ts` takes `<tripId> [outDir]`, with `outDir` defaulting to `local/exports/<tripId>`. It reads `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `WANDERLOG_EMAIL` and `WANDERLOG_PASSWORD` from `.env.local`, then follows the design's Export section: trip through `TRIP_SELECT` and `toTripData`, journal through `fetchJournalRows`, rail through `buildJournalDays(trip, 'trip')`, path-inside-`outDir` assertion, streamed `.part` downloads 4 at a time promoted only on a full `Content-Length`, `export-state.json` rewritten after every completed file, `HEAD` reuse check through `canReuse` with a fresh local SHA-256, refusal of an `outDir` whose state names another project, bucket or trip, `manifest.json` written last through a temp file and rename, failures listed with exit 1 and no new manifest.
+- `scripts/sweep-journal-files.ts` takes `[--apply]`, signs in the same way, and follows the design's Sweep section: paged `list` calls and keyset row reads, stop on any failed read, `selectOrphans`, a row re-check per candidate before `remove`, report-only without `--apply`.
 
 Steps:
 
 - [ ] **Failing tests:**
-  - `buildManifest` over the T2 fixture trip gives the expected days, events, `day_media`, `undated_events`, `stop_ids`, colours and file paths, in rail order
+  - `buildManifest` over the T2 fixture trip gives the expected days, events, `day_media`, `undated_events`, item-level `stop_ids` (two for an unlinked transfer-day entry, one for a pinned photo), kind-prefixed ids, colours and file paths, in rail order
   - `mediaFilePath` lowercases `.HEIC`
-  - a pure skip-decision helper `shouldDownload(existingBytes: number | undefined, media: JournalMedia): boolean` covers present at size, present with `bytes` null, wrong size and missing
-- [ ] Implement it, then run the script against the local-stack trip seeded in T1. Expected: the manifest matches the rail, and a second run downloads 0 files.
-- [ ] Commit: `feat(journal): Export the journal as a manifest and originals`.
+  - `canReuse` is false when the file is missing, the sizes differ, the ETag or key changed, or the SHA-256 differs with the size unchanged, and true only when all agree
+  - `selectOrphans` returns folders under unknown media ids and unknown trips, skips a folder whose newest file is under 24 hours old even when its other files are older, and the script's read step aborts on a failed page
+- [ ] Implement it. Then, against the retained fixture trip from T1: run the export and check the manifest against the rail; run it again and expect 0 downloads; overwrite one file with same-size different bytes and expect only that file fetched; kill a run mid-download and expect the re-run to reuse every file finished before the kill and fetch the rest; point it at another trip's `outDir` and expect a refusal. For the sweep, on a disposable trip: plant a media folder with no row and back-date it (set `created_at` in `storage.objects` with the local service role), plant a fresh one, and run `pnpm sweep:journal --apply`. Expect only the old folder removed and the fixture trip untouched.
+- [ ] Commit: `feat(journal): Export the journal as a manifest and originals, and sweep orphaned files`.
 
 ### T8 - Docs and release prep (driver)
 
-- [ ] `package.json` version `4.0.0`. `CHANGELOG.md` gets a `[4.0.0]` entry in the 3.2.0 style, with Added, Changed, and Upgrade notes: Pro plan and the file limit, migration before deploy, Hermes contract link, `pnpm export:journal`. M4's export can land later as 4.0.x, with its own line.
+- [ ] `package.json` version `4.0.0`. `CHANGELOG.md` gets one `[4.0.0]` entry in the 3.2.0 style, with Added (Journal tab, tidy controls, Hermes capture contract, `pnpm export:journal`, `pnpm sweep:journal`), Changed (Visited replaced), and Upgrade notes: Pro plan and the file limit, signup disabled, migration before deploy, Hermes contract link.
 - [ ] Apply the design's six Amendments: design_visit-records, DESIGN.md, PRODUCT.md, CLAUDE.md, architecture.md, and the index plan row.
 - [ ] Run the `declawed` loop on the changelog and amended prose. Then commit: `docs: Document the Timeline Rail and prepare 4.0.0`.
 
 ### T9 - Review, browser gate and release (driver)
 
 - [ ] Run `invariant-auditor` on `git diff main...feat/timeline-rail`. State the deliberate deviations: the journal is read outside the detail select and merged in `fetchTripById`, and the buster is not bumped.
+- [ ] Check invariant 5 directly: `git diff --quiet main -- api/` exits 0; the four select constants are unchanged; `grep -nE "from '@/" ` over `journalRead.ts`, `journalUtils.ts`, `journalManifest.ts` and `stopPalette.ts` shows only `import type`; both scripts run under `tsx` (T7 runs them against the local stack).
 - [ ] Review every delegated diff against its task's Interfaces and tests.
-- [ ] Run the browser gate on the local stack at 375×812 and 1440×900, using the design's M2/M3 list (sign-in recipe in the local-dev memory). Record what was found.
-- [ ] Merge M1-M3 (T2-T6, T8) to `main` as 4.0.0 only after the gate passes. This follows the design's deploy policy, and T1h must already be done. Mid-trip is acceptable.
+- [ ] Run the browser gate on the local stack at 375×812 and 1440×900, using the design's M2/M3 list (sign-in recipe in the local-dev memory), including the upgrade replay from a `main` build on the same port with the Supabase origin blocked, the failed-journal-refetch reload, and forced request failures through DevTools request blocking (one on the same photo as a queued move). Record what was found.
+- [ ] Ask the owner for the merge go-ahead, noting that pushing `main` deploys production. Then merge T1-T8 to `main` as 4.0.0. T1h must already be done. Mid-trip is acceptable.
 - [ ] Afterwards, run `spec-compact` on this plan.
 
 ## Changelog
 
 - 2026-12-04: Plan written after the brainstormed design was approved. The driver keeps the SQL, gates and release (T1, T1h, T8, T9). T2-T7 go to `fast_worker` with Interfaces blocks. T0 is a deep_reasoner review, as on Phase 5. T1h is pinned before the trip so Hermes captures from its first day.
+- 2026-12-04: Revised after spec review round 1. T1 gains the hook allowlist, the expanded M1 list (TUS resume, idempotent retry, calendar and cross-trip rejections, second user, bucket limit) and a REST paging fixture independent of T2. T2 pages by keyset and adds the upgrade-replay test and a bounded signed-URL refresh. T3 adds the targeted `rollback` option. T4 carries Visited's props and the not-loaded state. T6 takes move targets from every rail group. T7 verifies downloads and adds the sweep. T8 and T9 ship one 4.0.0, export included, with an explicit merge go-ahead.
+- 2026-12-04: Revised after spec review round 2 (round cap reached, every finding accepted, so the review closes at consensus). T1 adds upload replay, ownership and cross-trip rejections, and a retained playable fixture. T1h checks project-wide signup and anonymous sign-ins by script and keeps the branch off GitHub until the push. T2 persists an errored trip that still has data and refetches signed URLs on every reconnect. T3 reverts only the fields a failed write changed and skips mid-scope refetches. T7 verifies reuse with a SHA-256 and runs the destructive sweep on a disposable fixture.
