@@ -9,12 +9,14 @@ export interface AppState {
   poiModal: POIModalState;
   poiSearch: POISearchState;
   selectedActivity: string | null;
+  selectedJournalEntry: string | null;
 }
 
 export type AppAction =
   | { type: 'SET_CURRENT_TRIP_ID'; payload: string | null }
   | { type: 'SELECT_BASE'; payload: string }
   | { type: 'SELECT_ACTIVITY'; payload: string | null }
+  | { type: 'SELECT_JOURNAL_ENTRY'; payload: string | null }
   | { type: 'SET_POI_MODAL'; payload: Partial<POIModalState> }
   | { type: 'CLOSE_POI_MODAL' }
   | { type: 'SET_POI_SEARCH_RESULTS'; payload: POIDetails[] }
@@ -28,6 +30,7 @@ const initialState: AppState = {
   currentTripId: null,
   currentBase: null,
   selectedActivity: null,
+  selectedJournalEntry: null,
   poiModal: {
     isOpen: false,
     poi: null,
@@ -56,12 +59,22 @@ function appStateReducer(state: AppState, action: AppAction): AppState {
         ...state,
         currentBase: action.payload,
         selectedActivity: null, // Clear activity selection when changing bases
+        selectedJournalEntry: null,
       };
 
     case 'SELECT_ACTIVITY':
       return {
         ...state,
         selectedActivity: action.payload,
+        // Only one thing is selected on the map; clearing the activity leaves an entry alone.
+        selectedJournalEntry: action.payload === null ? state.selectedJournalEntry : null,
+      };
+
+    case 'SELECT_JOURNAL_ENTRY':
+      return {
+        ...state,
+        selectedJournalEntry: action.payload,
+        selectedActivity: null,
       };
 
     case 'SET_POI_MODAL':

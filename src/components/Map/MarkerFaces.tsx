@@ -1,4 +1,4 @@
-import { BedIcon, CheckFatIcon, type Icon, MountainsIcon } from '@phosphor-icons/react';
+import { BedIcon, CheckFatIcon, type Icon, MountainsIcon, NotePencilIcon } from '@phosphor-icons/react';
 import type React from 'react';
 import { useState } from 'react';
 import { WAYPOINT_MARKER } from '@/components/Map/markerCategory';
@@ -114,6 +114,28 @@ export const WaypointFace: React.FC<WaypointFaceProps> = ({ name, isDone, isSele
       <MountainsIcon size={12} weight="fill" />
     </span>
     <DoneBadge isDone={isDone} />
+    <div className="mk-pill">
+      <span>{name}</span>
+    </div>
+  </div>
+);
+
+const JOURNAL_PATH = 'M15 1.5L27.5 8.5V21.5L15 28.5L2.5 21.5V8.5Z';
+
+interface JournalFaceProps {
+  name: string;
+}
+
+// Only ever drawn for the selected entry, so it always wears the sky outline and name pill.
+export const JournalFace: React.FC<JournalFaceProps> = ({ name }) => (
+  <div className="mk mk-journal is-selected">
+    <svg aria-hidden="true" className="mk-shape" height={30} viewBox="0 0 30 30" width={30}>
+      <path className="mk-sel" d={JOURNAL_PATH} />
+      <path className="mk-body" d={JOURNAL_PATH} />
+    </svg>
+    <span className="mk-glyph">
+      <NotePencilIcon size={16} weight="fill" />
+    </span>
     <div className="mk-pill">
       <span>{name}</span>
     </div>

@@ -301,6 +301,15 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     dispatch({ type: 'CLEAR_POI_SEARCH' });
   };
 
+  // JournalTab hands over every entry's id and can't tell which have a place on the
+  // map. One without coordinates clears the selection, so the previous entry's
+  // marker doesn't sit there as if it were this one's.
+  const handleSelectEntry = (entryId: string) => {
+    const place = tripData.journal_entries?.find((entry) => entry.entry_id === entryId)?.place;
+    const hasCoordinates = typeof place?.lat === 'number' && typeof place?.lng === 'number';
+    dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: hasCoordinates ? entryId : null });
+  };
+
   const handleAddActivityFromPOI = useCallback(
     (poi: POIDetails) => {
       if (!tripId) {
@@ -470,6 +479,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               onEditWaypoint={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
               onItemDone={onItemDone}
               onSelect={onActivitySelect}
+              onSelectEntry={handleSelectEntry}
               selectedActivityId={selectedActivityId}
               stopId={baseId}
               todoByActivity={todoByActivity}

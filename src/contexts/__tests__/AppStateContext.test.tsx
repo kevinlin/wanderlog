@@ -7,6 +7,65 @@ import { AppStateProvider, useAppStateContext } from '../AppStateContext';
 // Wrapper component for testing hooks
 const wrapper = ({ children }: { children: ReactNode }) => <AppStateProvider>{children}</AppStateProvider>;
 
+describe('AppStateContext - journal entry selection', () => {
+  const setup = () => renderHook(() => useAppStateContext(), { wrapper });
+
+  it('starts with no entry selected', () => {
+    const { result } = setup();
+
+    expect(result.current.state.selectedJournalEntry).toBeNull();
+  });
+
+  it('selects an entry and clears it with null', () => {
+    const { result } = setup();
+
+    act(() => result.current.dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' }));
+    expect(result.current.state.selectedJournalEntry).toBe('e1');
+
+    act(() => result.current.dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: null }));
+    expect(result.current.state.selectedJournalEntry).toBeNull();
+  });
+
+  it('clears the selected activity when an entry is selected', () => {
+    const { result } = setup();
+    act(() => result.current.dispatch({ type: 'SELECT_ACTIVITY', payload: 'a1' }));
+
+    act(() => result.current.dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' }));
+
+    expect(result.current.state.selectedActivity).toBeNull();
+    expect(result.current.state.selectedJournalEntry).toBe('e1');
+  });
+
+  it('clears the selected entry when an activity is selected', () => {
+    const { result } = setup();
+    act(() => result.current.dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' }));
+
+    act(() => result.current.dispatch({ type: 'SELECT_ACTIVITY', payload: 'a1' }));
+
+    expect(result.current.state.selectedJournalEntry).toBeNull();
+    expect(result.current.state.selectedActivity).toBe('a1');
+  });
+
+  it('keeps the selected entry when the activity selection is cleared', () => {
+    const { result } = setup();
+    act(() => result.current.dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' }));
+
+    act(() => result.current.dispatch({ type: 'SELECT_ACTIVITY', payload: null }));
+
+    expect(result.current.state.selectedJournalEntry).toBe('e1');
+  });
+
+  it('clears the selected entry when the base changes', () => {
+    const { result } = setup();
+    act(() => result.current.dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' }));
+
+    act(() => result.current.dispatch({ type: 'SELECT_BASE', payload: 'stop2' }));
+
+    expect(result.current.state.selectedJournalEntry).toBeNull();
+    expect(result.current.state.currentBase).toBe('stop2');
+  });
+});
+
 describe('AppStateContext - POI Search', () => {
   const mockPOIDetails: POIDetails[] = [
     {

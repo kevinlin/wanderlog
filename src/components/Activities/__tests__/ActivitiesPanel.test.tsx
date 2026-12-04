@@ -24,10 +24,11 @@ vi.mock('@/hooks/useTripMutations', () => ({
 vi.mock('@/services/placesService', () => ({
   PlacesService: { getInstance: () => ({ textSearchWithLocationBias: vi.fn().mockResolvedValue([]) }) },
 }));
+const dispatch = vi.hoisted(() => vi.fn());
 vi.mock('@/contexts/AppStateContext', () => ({
   useAppStateContext: () => ({
     state: { poiSearch: { query: '', results: [], loading: false, error: null } },
-    dispatch: vi.fn(),
+    dispatch,
   }),
 }));
 // The item editors load a Places search; none of them is under test here.
@@ -85,7 +86,10 @@ const propsFor = (overrides: Partial<typeof baseProps>) => {
     activities: merged.activities,
     scenic_waypoints: merged.scenicWaypoints,
   };
-  return { ...merged, tripData: { ...merged.tripData, journal_entries: [], journal_media: [], stops: [stop] } };
+  return {
+    ...merged,
+    tripData: { ...merged.tripData, journal_entries: merged.tripData.journal_entries ?? [], journal_media: [], stops: [stop] },
+  };
 };
 
 const renderPanel = (overrides: Partial<typeof baseProps> = {}) => {
@@ -316,6 +320,47 @@ describe('ActivitiesPanel planned/journal split', () => {
     expect(within(screen.getByRole('tab', { name: 'Journal (2)' })).getByText('2')).toHaveClass('visited-count-tick');
     expect(region()).toHaveTextContent('Moved to Journal, 2 so far');
     expect(screen.getByRole('tab', { name: 'Journal (2)' })).toBeInTheDocument();
+  });
+});
+
+describe('ActivitiesPanel journal entry on the map', () => {
+  const entryTrip: TripData = {
+    ...trip,
+    journal_entries: [
+      {
+        entry_id: 'e1',
+        date: '2026-07-15',
+        title: 'Lantern night',
+        created_at: '2026-07-15T10:00:00Z',
+        place: { name: 'Canal', lat: 35.7, lng: 139.7 },
+      },
+      { entry_id: 'e2', date: '2026-07-15', title: 'Slow morning', created_at: '2026-07-15T11:00:00Z', place: { name: 'Hotel' } },
+    ],
+  };
+
+  beforeEach(() => {
+    dispatch.mockClear();
+  });
+
+  it('dispatches SELECT_JOURNAL_ENTRY when an entry with coordinates is tapped', async () => {
+    const user = userEvent.setup();
+    renderPanel({ tripData: entryTrip });
+    await openJournal(user);
+
+    await user.click(screen.getByRole('button', { name: 'Lantern night' }));
+
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' });
+  });
+
+  it('selects no entry when the tapped one has no coordinates, so an old marker does not linger', async () => {
+    const user = userEvent.setup();
+    renderPanel({ tripData: entryTrip });
+    await openJournal(user);
+
+    await user.click(screen.getByRole('button', { name: 'Slow morning' }));
+
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith({ type: 'SELECT_JOURNAL_ENTRY', payload: null });
   });
 });
 

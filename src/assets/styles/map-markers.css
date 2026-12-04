@@ -57,6 +57,16 @@
 .mk-poi::after {
   inset: -9px;
 }
+/* A hexagon in alpine-teal-deep, so it is never mistaken for a pin, a stop, a diamond or the white search disc. */
+.mk-journal {
+  --c: var(--marker-next);
+  width: 30px;
+  height: 30px;
+  transform-origin: 15px 15px;
+}
+.mk-journal::after {
+  inset: -7px;
+}
 .mk-dot {
   width: 11px;
   height: 11px;
@@ -128,6 +138,12 @@
     system-ui,
     sans-serif;
   letter-spacing: -0.01em;
+}
+.mk-journal .mk-glyph {
+  top: 7px;
+  left: 7px;
+  width: 16px;
+  height: 16px;
 }
 .mk-wp .mk-glyph {
   top: 7px;
@@ -321,6 +337,10 @@
 .mk-wp .mk-pill {
   top: 1px;
   left: 20px;
+}
+.mk-journal .mk-pill {
+  top: 3px;
+  left: 24px;
 }
 .mk.is-selected .mk-pill,
 .mk.has-label .mk-pill {
