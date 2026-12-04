@@ -39,6 +39,7 @@ Generated conventions and lint reports live under [`meta/`](meta/).
 | Phase 4 | [plan_visit-records.md](plan_visit-records.md) | Phase 4 plan: milestone tracker plus every milestone's plan in one file - M1 data model and capture (additive visit columns, shared `visitRecord` stamp module, trip timezone correction, module-scope visit mutation with restart resume, visit-details modal, per-item containers, import/export round-trip), M2 visited section (planned/visited split with a total merged order, day-grouped visited section, id-based reorder so visited items keep their slots), M3 agent check-off (visit fields on the agent item update tools, widened item pre-read, shared stamp rule server-side, not-done guard, system-prompt clock and trip range). |
 | Map markers | [plan_map-markers.md](plan_map-markers.md) | T0 design and spec review, T1 foundation (deps, palette, categories, trip-local stop status), T2 markers and the MapContainer swap, T3 docs, T4 final check; the Map ID is a release prerequisite. |
 | Phase 5 | [plan_trip-todos.md](plan_trip-todos.md) | Phase 5 plan: T1 migration and local-stack gate, T2 data layer, T3 UI, T4 docs and release, T5 review, browser gate, and the migration-before-deploy release order. |
+| Phase 6 | [plan_timeline-rail.md](plan_timeline-rail.md) | Phase 6 plan: T0 spec review, T1 migration and local-stack gate, T1h hosted migration before the trip, T2 read path and rail rule, T3 tidy writes, T4 Journal tab, T5 entry marker, T6 tidy UI, T7 export, T8 docs, T9 review, browser gate and 4.0.0 release. |
 
 ## Meta
 
