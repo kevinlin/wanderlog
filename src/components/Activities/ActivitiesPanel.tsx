@@ -1,7 +1,6 @@
 import { ArrowDownTrayIcon, ChevronDownIcon, ChevronUpIcon, MagnifyingGlassIcon, PlusIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import type React from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { VisitedSection } from '@/components/Activities/VisitedSection';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { WaypointListItem } from '@/components/Activities/WaypointListItem';
 import { AccommodationCard } from '@/components/Cards/AccommodationCard';
 import { POISearchResultCard } from '@/components/Cards/POISearchResultCard';
@@ -9,6 +8,7 @@ import { WeatherCard } from '@/components/Cards/WeatherCard';
 import { AccommodationFormModal } from '@/components/Editing/AccommodationFormModal';
 import { ActivityFormModal } from '@/components/Editing/ActivityFormModal';
 import { WaypointFormModal } from '@/components/Editing/WaypointFormModal';
+import { JournalTab } from '@/components/Journal';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
 import { buildActivityTodoMap } from '@/components/Todos/todoSelectors';
 import { useAppStateContext } from '@/contexts/AppStateContext';
@@ -23,6 +23,7 @@ import type { Accommodation, Activity, TripData } from '@/types';
 import type { Coordinates, ScenicWaypoint } from '@/types/map';
 import type { POIDetails } from '@/types/poi';
 import { inferActivityType } from '@/utils/activityUtils';
+import { countStopEvents } from '@/utils/journalUtils';
 import { partitionByVisit } from '@/utils/tripUtils';
 import { DraggableActivitiesList } from './DraggableActivity';
 
@@ -32,6 +33,9 @@ const MOBILE_MIN_PANEL_HEIGHT = 40; // Just the handle visible
 // taller sheet would slide its drag handle under the strip, out of reach.
 const MOBILE_TIMELINE_HEIGHT = 128;
 const MOBILE_DEFAULT_PANEL_RATIO = 0.5; // Default to 50% of available height
+
+type PanelTab = 'plan' | 'journal';
+const PANEL_TABS: PanelTab[] = ['plan', 'journal'];
 
 interface ActivitiesPanelProps {
   accommodation?: Accommodation;
@@ -94,21 +98,49 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   const [waypointModal, setWaypointModal] = useState<{ mode: 'create' } | { mode: 'edit'; waypoint: ScenicWaypoint } | null>(null);
   const [deletingWaypoint, setDeletingWaypoint] = useState<ScenicWaypoint | null>(null);
 
-  // Done items leave both planned lists and reappear in the Visited section,
-  // ordered by when they happened (Req 3.1). The full arrays stay untouched for
-  // the map, the timeline, and the sort orders new items are appended with.
-  const { planned, plannedWaypoints, visitedGroups } = partitionByVisit(activities, scenicWaypoints);
+  // Done items leave both planned lists and reappear in the Journal tab, ordered
+  // by when they happened (Req 3.1). The full arrays stay untouched for the map,
+  // the timeline, and the sort orders new items are appended with.
+  const { planned, plannedWaypoints } = partitionByVisit(activities, scenicWaypoints);
 
-  // A ticked item vanishes from the planned list, so the Visited toggle takes it
-  // in visibly. A timer, not animationend, clears the flag: under reduced motion
+  // Plan is the default, and the choice rides out stop changes: this component
+  // outlives them. Not persisted.
+  const [tab, setTab] = useState<PanelTab>('plan');
+  const tabIds = useId();
+  const tabRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({ plan: null, journal: null });
+  const journalCount = useMemo(() => countStopEvents(tripData, baseId), [tripData, baseId]);
+
+  const handleTabKeyDown = (event: React.KeyboardEvent) => {
+    const last = PANEL_TABS.length - 1;
+    const at = PANEL_TABS.indexOf(tab);
+    const next =
+      event.key === 'ArrowRight'
+        ? (at + 1) % PANEL_TABS.length
+        : event.key === 'ArrowLeft'
+          ? (at - 1 + PANEL_TABS.length) % PANEL_TABS.length
+          : event.key === 'Home'
+            ? 0
+            : event.key === 'End'
+              ? last
+              : null;
+    if (next === null) {
+      return;
+    }
+    event.preventDefault();
+    setTab(PANEL_TABS[next]);
+    tabRefs.current[PANEL_TABS[next]]?.focus();
+  };
+
+  // A ticked item vanishes from the planned list, so the Journal tab takes it in
+  // visibly. A timer, not animationend, clears the flag: under reduced motion
   // no animation runs, and a stale flag would misfire on the next stop.
-  const [visitedArrived, setVisitedArrived] = useState(false);
+  const [journalArrived, setJournalArrived] = useState(false);
   const arrivalTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(arrivalTimerRef.current), []);
   const handleItemDone = (itemId: string) => {
     clearTimeout(arrivalTimerRef.current);
-    setVisitedArrived(true);
-    arrivalTimerRef.current = setTimeout(() => setVisitedArrived(false), 700);
+    setJournalArrived(true);
+    arrivalTimerRef.current = setTimeout(() => setJournalArrived(false), 700);
     onItemDone(itemId);
   };
 
@@ -241,6 +273,8 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     const query = searchInputValue.trim();
     if (!query) return;
 
+    // Results list under the Plan; searching from the Journal would hide them.
+    setTab('plan');
     dispatch({ type: 'SET_POI_SEARCH_QUERY', payload: query });
     dispatch({ type: 'SET_POI_SEARCH_LOADING', payload: true });
 
@@ -293,16 +327,29 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     [baseId, tripId, activities.length, createActivityMutation]
   );
 
-  // A marker picked on the map opens the section holding its card and brings the
-  // card into view. Keyed on the selection alone, so collapsing a section while
-  // something is selected stays collapsed.
+  // A marker picked on the map opens the tab and section holding its card and
+  // brings the card into view. Keyed on the selection alone, so collapsing a
+  // section while something is selected stays collapsed.
   const selectedIsPlannedWaypoint = plannedWaypoints.some((waypoint) => waypoint.activity_id === selectedActivityId);
+  // Read through a ref: ticking the selected item must not flip the tab under the
+  // user's finger, only a new selection picks the tab.
+  const selectedIsDoneRef = useRef(false);
+  selectedIsDoneRef.current = [...activities, ...scenicWaypoints].some(
+    (item) => item.activity_id === selectedActivityId && (item.status?.done ?? false)
+  );
+  useEffect(() => {
+    if (selectedActivityId) {
+      setTab(selectedIsDoneRef.current ? 'journal' : 'plan');
+    }
+  }, [selectedActivityId]);
   useEffect(() => {
     if (!selectedActivityId) return;
-    if (selectedIsPlannedWaypoint) {
-      setIsScenicWaypointsExpanded(true);
-    } else {
-      setIsExpanded(true);
+    if (!selectedIsDoneRef.current) {
+      if (selectedIsPlannedWaypoint) {
+        setIsScenicWaypointsExpanded(true);
+      } else {
+        setIsExpanded(true);
+      }
     }
     // Slightly longer than the 300ms expand, so the card is measured where it lands
     const timer = setTimeout(() => {
@@ -362,196 +409,248 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
           </div>
         )}
 
-        {/* Scrollable Content Area — named so stop changes page-turn the content while the glass frame stays put */}
-        <div className="flex-1 overflow-y-auto overscroll-contain" ref={scrollContainerRef} style={{ viewTransitionName: 'panel-content' }}>
-          {/* Accommodation Card - Visible when accommodation exists */}
-          {accommodation ? (
-            <div className="px-3 py-3">
-              <AccommodationCard
-                accommodation={accommodation}
-                onEdit={isOnline ? () => setIsAccommodationModalOpen(true) : undefined}
-                stopName={stopName}
-              />
-            </div>
-          ) : (
-            isOnline && (
-              <div className="px-3 py-3">
-                <button
-                  className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                  onClick={() => setIsAccommodationModalOpen(true)}
-                  type="button"
-                >
-                  <PlusIcon className="h-4 w-4" />
-                  Add accommodation
-                </button>
-              </div>
-            )
-          )}
-
-          {/* Scenic Waypoints Section */}
-          {plannedWaypoints.length > 0 && (
-            <div className="px-3 pb-3">
+        {/* Plan and Journal. Outside the scroller so the tabs stay in reach while the content scrolls. */}
+        <div aria-label="Stop views" className="flex shrink-0 gap-1 px-3 pb-2" onKeyDown={handleTabKeyDown} role="tablist">
+          {PANEL_TABS.map((name) => {
+            const selected = tab === name;
+            return (
               <button
-                className="mb-3 flex min-h-[30px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/20 px-4 py-3 font-medium text-violet-700 transition-all duration-200 hover:bg-violet-500/30 hover:shadow-md active:bg-violet-500/40"
-                onClick={toggleScenicWaypoints}
+                aria-controls={`${tabIds}-panel`}
+                aria-selected={selected}
+                className={`min-h-[44px] flex-1 touch-manipulation rounded-lg px-4 py-2 font-medium text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:outline-offset-2 ${
+                  selected
+                    ? 'bg-alpine-teal-deep text-white'
+                    : 'border border-alpine-teal/40 bg-alpine-teal/10 text-alpine-teal-deep hover:bg-alpine-teal/20'
+                }`}
+                id={`${tabIds}-${name}`}
+                key={name}
+                onClick={() => setTab(name)}
+                ref={(node) => {
+                  tabRefs.current[name] = node;
+                }}
+                role="tab"
+                tabIndex={selected ? 0 : -1}
+                type="button"
               >
-                <span>🏞️ Scenic Waypoints ({plannedWaypoints.length})</span>
-                {isScenicWaypointsExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                {name === 'plan' ? (
+                  'Plan'
+                ) : (
+                  <>
+                    Journal (
+                    <span className={`inline-block tabular-nums ${journalArrived ? 'visited-count-tick' : ''}`} key={journalCount}>
+                      {journalCount}
+                    </span>
+                    )
+                  </>
+                )}
               </button>
+            );
+          })}
+        </div>
+        {/* The live region sits outside both panels and stays mounted, so the first announcement is read. */}
+        <span aria-live="polite" className="sr-only">
+          {journalArrived ? `Moved to Journal, ${journalCount} so far` : ''}
+        </span>
 
-              {isScenicWaypointsExpanded && (
-                <div className="space-y-3">
-                  {plannedWaypoints.map((waypoint) => (
-                    <WaypointListItem
-                      accommodation={accommodation}
-                      isSelected={selectedActivityId === waypoint.activity_id}
-                      key={waypoint.activity_id}
-                      onDelete={isOnline ? setDeletingWaypoint : undefined}
-                      onDone={handleItemDone}
-                      onEdit={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
-                      onSelect={onActivitySelect}
-                      trip={tripData}
-                      tripId={tripId}
-                      waypoint={waypoint}
-                    />
-                  ))}
-                  {isOnline && (
+        {/* Scrollable Content Area — named so stop changes page-turn the content while the glass frame stays put */}
+        <div
+          aria-labelledby={`${tabIds}-${tab}`}
+          className="flex-1 overflow-y-auto overscroll-contain"
+          id={`${tabIds}-panel`}
+          ref={scrollContainerRef}
+          role="tabpanel"
+          style={{ viewTransitionName: 'panel-content' }}
+        >
+          {tab === 'journal' ? (
+            <JournalTab
+              accommodation={accommodation}
+              onDeleteActivity={isOnline ? setDeletingActivity : undefined}
+              onDeleteWaypoint={isOnline ? setDeletingWaypoint : undefined}
+              onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
+              onEditWaypoint={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
+              onItemDone={onItemDone}
+              onSelect={onActivitySelect}
+              selectedActivityId={selectedActivityId}
+              stopId={baseId}
+              todoByActivity={todoByActivity}
+              trip={tripData}
+              tripId={tripId}
+            />
+          ) : (
+            <>
+              {/* Accommodation Card - Visible when accommodation exists */}
+              {accommodation ? (
+                <div className="px-3 py-3">
+                  <AccommodationCard
+                    accommodation={accommodation}
+                    onEdit={isOnline ? () => setIsAccommodationModalOpen(true) : undefined}
+                    stopName={stopName}
+                  />
+                </div>
+              ) : (
+                isOnline && (
+                  <div className="px-3 py-3">
                     <button
                       className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                      onClick={() => setWaypointModal({ mode: 'create' })}
+                      onClick={() => setIsAccommodationModalOpen(true)}
                       type="button"
                     >
                       <PlusIcon className="h-4 w-4" />
-                      Add waypoint
+                      Add accommodation
                     </button>
+                  </div>
+                )
+              )}
+
+              {/* Scenic Waypoints Section */}
+              {plannedWaypoints.length > 0 && (
+                <div className="px-3 pb-3">
+                  <button
+                    className="mb-3 flex min-h-[30px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/20 px-4 py-3 font-medium text-violet-700 transition-all duration-200 hover:bg-violet-500/30 hover:shadow-md active:bg-violet-500/40"
+                    onClick={toggleScenicWaypoints}
+                  >
+                    <span>🏞️ Scenic Waypoints ({plannedWaypoints.length})</span>
+                    {isScenicWaypointsExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
+                  </button>
+
+                  {isScenicWaypointsExpanded && (
+                    <div className="space-y-3">
+                      {plannedWaypoints.map((waypoint) => (
+                        <WaypointListItem
+                          accommodation={accommodation}
+                          isSelected={selectedActivityId === waypoint.activity_id}
+                          key={waypoint.activity_id}
+                          onDelete={isOnline ? setDeletingWaypoint : undefined}
+                          onDone={handleItemDone}
+                          onEdit={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
+                          onSelect={onActivitySelect}
+                          trip={tripData}
+                          tripId={tripId}
+                          waypoint={waypoint}
+                        />
+                      ))}
+                      {isOnline && (
+                        <button
+                          className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
+                          onClick={() => setWaypointModal({ mode: 'create' })}
+                          type="button"
+                        >
+                          <PlusIcon className="h-4 w-4" />
+                          Add waypoint
+                        </button>
+                      )}
+                    </div>
                   )}
                 </div>
               )}
-            </div>
-          )}
 
-          {/* Add-waypoint affordance when the stop has none yet */}
-          {plannedWaypoints.length === 0 && isOnline && (
-            <div className="px-3 pb-3">
-              <button
-                className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                onClick={() => setWaypointModal({ mode: 'create' })}
-                type="button"
-              >
-                <PlusIcon className="h-4 w-4" />
-                Add waypoint
-              </button>
-            </div>
-          )}
-
-          {/* Activities Toggle Button */}
-          {!isExpanded && (
-            <div className="px-3 pb-3">
-              <button
-                className="flex min-h-[30px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/20 px-4 py-3 font-medium text-sky-700 transition-all duration-200 hover:bg-sky-500/30 hover:shadow-md active:bg-sky-500/40"
-                onClick={toggleExpanded}
-              >
-                <span>📋 Activities ({planned.length})</span>
-                <ChevronDownIcon className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-
-          {/* Activities Section - Expanded State */}
-          {isExpanded && (
-            <>
-              {/* Activities Header */}
-              <div className="shrink-0 px-3 pb-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-gray-900 text-lg">📋 Activities ({planned.length})</h3>
-                  <button
-                    aria-label="Collapse activities panel"
-                    className="min-h-[30px] min-w-[44px] touch-manipulation rounded-lg p-2 transition-colors hover:bg-orange-500/20 active:bg-orange-500/30"
-                    onClick={toggleExpanded}
-                  >
-                    <ChevronUpIcon className="h-5 w-5 text-gray-600" />
-                  </button>
-                </div>
-              </div>
-
-              {/* Weather Card */}
-              <div className="px-3 pb-3">
-                <WeatherCard isStale={isWeatherStale} updatedAt={weatherUpdatedAt} weatherData={weatherData} />
-              </div>
-
-              {/* Activities List */}
-              <div className="px-3 pb-3">
-                <DraggableActivitiesList
-                  accommodation={accommodation}
-                  activities={planned}
-                  emptyMessage={activities.length > 0 ? 'Everything here is ticked off.' : undefined}
-                  // A draggable card is touch-none, which stops a swipe from scrolling the sheet on a phone
-                  isDragDisabled={!isOnline || isMobile}
-                  key={baseId}
-                  onActivitySelect={onActivitySelect}
-                  onDeleteActivity={isOnline ? setDeletingActivity : undefined}
-                  onDone={handleItemDone}
-                  onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
-                  onReorder={onReorder}
-                  selectedActivityId={selectedActivityId}
-                  todoByActivity={todoByActivity}
-                  trip={tripData}
-                  tripId={tripId}
-                />
-              </div>
-
-              {/* Add Activity */}
-              {isOnline && (
+              {/* Add-waypoint affordance when the stop has none yet */}
+              {plannedWaypoints.length === 0 && isOnline && (
                 <div className="px-3 pb-3">
                   <button
                     className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                    onClick={() => setActivityModal({ mode: 'create' })}
+                    onClick={() => setWaypointModal({ mode: 'create' })}
                     type="button"
                   >
                     <PlusIcon className="h-4 w-4" />
-                    Add activity
+                    Add waypoint
                   </button>
                 </div>
               )}
+
+              {/* Activities Toggle Button */}
+              {!isExpanded && (
+                <div className="px-3 pb-3">
+                  <button
+                    className="flex min-h-[30px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/20 px-4 py-3 font-medium text-sky-700 transition-all duration-200 hover:bg-sky-500/30 hover:shadow-md active:bg-sky-500/40"
+                    onClick={toggleExpanded}
+                  >
+                    <span>📋 Activities ({planned.length})</span>
+                    <ChevronDownIcon className="h-4 w-4" />
+                  </button>
+                </div>
+              )}
+
+              {/* Activities Section - Expanded State */}
+              {isExpanded && (
+                <>
+                  {/* Activities Header */}
+                  <div className="shrink-0 px-3 pb-3">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-semibold text-gray-900 text-lg">📋 Activities ({planned.length})</h3>
+                      <button
+                        aria-label="Collapse activities panel"
+                        className="min-h-[30px] min-w-[44px] touch-manipulation rounded-lg p-2 transition-colors hover:bg-orange-500/20 active:bg-orange-500/30"
+                        onClick={toggleExpanded}
+                      >
+                        <ChevronUpIcon className="h-5 w-5 text-gray-600" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Weather Card */}
+                  <div className="px-3 pb-3">
+                    <WeatherCard isStale={isWeatherStale} updatedAt={weatherUpdatedAt} weatherData={weatherData} />
+                  </div>
+
+                  {/* Activities List */}
+                  <div className="px-3 pb-3">
+                    <DraggableActivitiesList
+                      accommodation={accommodation}
+                      activities={planned}
+                      emptyMessage={activities.length > 0 ? 'Everything here is ticked off. Find it in the Journal.' : undefined}
+                      // A draggable card is touch-none, which stops a swipe from scrolling the sheet on a phone
+                      isDragDisabled={!isOnline || isMobile}
+                      key={baseId}
+                      onActivitySelect={onActivitySelect}
+                      onDeleteActivity={isOnline ? setDeletingActivity : undefined}
+                      onDone={handleItemDone}
+                      onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
+                      onReorder={onReorder}
+                      selectedActivityId={selectedActivityId}
+                      todoByActivity={todoByActivity}
+                      trip={tripData}
+                      tripId={tripId}
+                    />
+                  </div>
+
+                  {/* Add Activity */}
+                  {isOnline && (
+                    <div className="px-3 pb-3">
+                      <button
+                        className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
+                        onClick={() => setActivityModal({ mode: 'create' })}
+                        type="button"
+                      >
+                        <PlusIcon className="h-4 w-4" />
+                        Add activity
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* POI Search Results */}
+              {poiSearch.results.length > 0 && (
+                <div className="px-3 pb-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="font-semibold text-gray-900 text-sm">🔍 Search Results ({poiSearch.results.length})</h3>
+                  </div>
+                  <div className="space-y-3">
+                    {poiSearch.results.map((poi) => (
+                      <POISearchResultCard key={poi.place_id} onAddToActivities={handleAddActivityFromPOI} poi={poi} />
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Search Error */}
+              {poiSearch.error && (
+                <div className="px-3 pb-3">
+                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 text-sm">{poiSearch.error}</div>
+                </div>
+              )}
             </>
-          )}
-
-          {/* Visited Section — its own collapse state, so it stays reachable while activities are collapsed */}
-          <VisitedSection
-            accommodation={accommodation}
-            arrived={visitedArrived}
-            groups={visitedGroups}
-            onDeleteActivity={isOnline ? setDeletingActivity : undefined}
-            onDeleteWaypoint={isOnline ? setDeletingWaypoint : undefined}
-            onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
-            onEditWaypoint={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
-            onItemDone={onItemDone}
-            onSelect={onActivitySelect}
-            selectedActivityId={selectedActivityId}
-            todoByActivity={todoByActivity}
-            trip={tripData}
-            tripId={tripId}
-          />
-
-          {/* POI Search Results */}
-          {poiSearch.results.length > 0 && (
-            <div className="px-3 pb-3">
-              <div className="mb-2 flex items-center justify-between">
-                <h3 className="font-semibold text-gray-900 text-sm">🔍 Search Results ({poiSearch.results.length})</h3>
-              </div>
-              <div className="space-y-3">
-                {poiSearch.results.map((poi) => (
-                  <POISearchResultCard key={poi.place_id} onAddToActivities={handleAddActivityFromPOI} poi={poi} />
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Search Error */}
-          {poiSearch.error && (
-            <div className="px-3 pb-3">
-              <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 text-sm">{poiSearch.error}</div>
-            </div>
           )}
         </div>
 

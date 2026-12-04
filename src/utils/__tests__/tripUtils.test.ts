@@ -21,58 +21,16 @@ const wp = (id: string, over: Partial<ScenicWaypoint> = {}): ScenicWaypoint => (
 const done = (visitedAt?: string) => ({ status: { done: true }, visited_at: visitedAt });
 
 describe('partitionByVisit', () => {
-  it('splits both lists on done', () => {
-    const { planned, plannedWaypoints, visitedGroups } = partitionByVisit(
+  it('keeps only the not-done items in the planned halves', () => {
+    const result = partitionByVisit(
       [act('a1', { order: 0 }), act('a2', { order: 1, ...done('2026-07-15 09:00') })],
       [wp('w1', { order: 0 }), wp('w2', { order: 1, ...done('2026-07-15 10:00') })]
     );
 
-    expect(planned.map((a) => a.activity_id)).toEqual(['a1']);
-    expect(plannedWaypoints.map((w) => w.activity_id)).toEqual(['w1']);
-    expect(visitedGroups).toHaveLength(1);
-    expect(visitedGroups[0].items.map((entry) => entry.item.activity_id)).toEqual(['a2', 'w2']);
-  });
-
-  it('merges activities and waypoints into one chronology per day', () => {
-    const { visitedGroups } = partitionByVisit(
-      [act('a1', { order: 0, ...done('2026-07-16 08:00') }), act('a2', { order: 1, ...done('2026-07-15 18:00') })],
-      [wp('w1', { order: 0, ...done('2026-07-15 09:30') })]
-    );
-
-    expect(visitedGroups.map((group) => group.date)).toEqual(['2026-07-15', '2026-07-16']);
-    expect(visitedGroups[0].items.map((entry) => entry.item.activity_id)).toEqual(['w1', 'a2']);
-    expect(visitedGroups[1].items.map((entry) => entry.item.activity_id)).toEqual(['a1']);
-  });
-
-  it('breaks ties on colliding order values by kind then id', () => {
-    // The two tables number sort_order independently, so an activity and a
-    // waypoint both holding 0 is routine, and visited_at has minute precision.
-    const { visitedGroups } = partitionByVisit(
-      [act('a-second', { order: 0, ...done('2026-07-15 09:00') }), act('a-first', { order: 0, ...done('2026-07-15 09:00') })],
-      [wp('w1', { order: 0, ...done('2026-07-15 09:00') })]
-    );
-
-    expect(visitedGroups[0].items.map((entry) => entry.item.activity_id)).toEqual(['a-first', 'a-second', 'w1']);
-  });
-
-  it('groups undated visited items last, in plan order', () => {
-    const { visitedGroups } = partitionByVisit(
-      [act('a1', { order: 2, ...done() }), act('a2', { order: 0, ...done() }), act('a3', { order: 1, ...done('2026-07-15 09:00') })],
-      [wp('w1', { order: 1, ...done() })]
-    );
-
-    expect(visitedGroups.map((group) => group.date)).toEqual(['2026-07-15', null]);
-    expect(visitedGroups[1].items.map((entry) => entry.item.activity_id)).toEqual(['a2', 'w1', 'a1']);
-  });
-
-  it('tags each entry with its kind and its domain order', () => {
-    const { visitedGroups } = partitionByVisit(
-      [act('a1', { order: 7, ...done('2026-07-15 09:00') })],
-      [wp('w1', { order: 4, ...done('2026-07-15 10:00') })]
-    );
-
-    expect(visitedGroups[0].items[0]).toMatchObject({ kind: 'activity', order: 7 });
-    expect(visitedGroups[0].items[1]).toMatchObject({ kind: 'waypoint', order: 4 });
+    expect(result.planned.map((a) => a.activity_id)).toEqual(['a1']);
+    expect(result.plannedWaypoints.map((w) => w.activity_id)).toEqual(['w1']);
+    // The Journal tab owns done items now.
+    expect(Object.keys(result).sort()).toEqual(['planned', 'plannedWaypoints']);
   });
 
   it('sorts the planned halves by order', () => {

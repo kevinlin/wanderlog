@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +9,7 @@ import type { ScenicWaypoint } from '@/types/map';
 import type { Activity, Todo, TripData } from '@/types/trip';
 import { ActivitiesPanel } from '../ActivitiesPanel';
 
-vi.mock('@/services/supabaseService', () => ({ writeVisitFields: vi.fn() }));
+vi.mock('@/services/supabaseService', () => ({ signMediaPaths: vi.fn(), writeVisitFields: vi.fn() }));
 vi.mock('@/hooks/useWeather', () => ({
   useWeather: () => ({ weather: null, isStale: false, updatedAt: null }),
   // WeatherCard renders inside the expanded activities section and calls this.
@@ -72,19 +72,37 @@ const baseProps = {
   tripData: trip,
 };
 
+// The Journal reads the stop's items off the trip, the Plan off the props. In the
+// app the props are the trip's stop, so the tests keep the two in step the same way.
+const propsFor = (overrides: Partial<typeof baseProps>) => {
+  const merged = { ...baseProps, ...overrides };
+  const stop = {
+    stop_id: 's1',
+    name: 'Tokyo',
+    date: { from: '2026-07-12', to: '2026-07-19' },
+    duration_days: 7,
+    location: { lat: 1, lng: 2 },
+    activities: merged.activities,
+    scenic_waypoints: merged.scenicWaypoints,
+  };
+  return { ...merged, tripData: { ...merged.tripData, journal_entries: [], journal_media: [], stops: [stop] } };
+};
+
 const renderPanel = (overrides: Partial<typeof baseProps> = {}) => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   registerMutationDefaults(client);
   client.setQueryData(tripKeys.detail('t1'), structuredClone(trip));
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
-  const { rerender } = render(<ActivitiesPanel {...baseProps} {...overrides} />, { wrapper });
+  const { rerender } = render(<ActivitiesPanel {...propsFor(overrides)} />, { wrapper });
   return {
     // RTL re-applies the wrapper on rerender, so the bare element goes in here:
     // wrapping it again would change the element type at that position and
     // remount the panel, throwing away the expand state a test just set.
-    rerender: (next: Partial<typeof baseProps>) => rerender(<ActivitiesPanel {...baseProps} {...overrides} {...next} />),
+    rerender: (next: Partial<typeof baseProps>) => rerender(<ActivitiesPanel {...propsFor({ ...overrides, ...next })} />),
   };
 };
+
+const openJournal = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('tab', { name: /^Journal/ }));
 
 // Card titles sit in the same element as a type icon, so the emoji is part of
 // their text content. The card's own aria-label is the clean handle: 'Ramen',
@@ -92,7 +110,106 @@ const renderPanel = (overrides: Partial<typeof baseProps> = {}) => {
 // `Mark "Ramen" done`, which the comma in this pattern excludes.
 const cardLabels = () => screen.getAllByLabelText(/, done$/).map((element) => element.getAttribute('aria-label'));
 
-describe('ActivitiesPanel planned/visited split', () => {
+describe('ActivitiesPanel tabs', () => {
+  it('has a tablist with Plan selected first and the Journal count in its name', () => {
+    renderPanel({ activities: [act('Ramen'), act('Museum', { status: { done: true } })] });
+
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Journal (1)' })).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('moves between the tabs with the arrow keys, wrapping at the ends', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const plan = screen.getByRole('tab', { name: 'Plan' });
+    const journal = screen.getByRole('tab', { name: 'Journal (0)' });
+
+    plan.focus();
+    await user.keyboard('{ArrowRight}');
+    expect(journal).toHaveFocus();
+    expect(journal).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', journal.id);
+
+    await user.keyboard('{ArrowRight}');
+    expect(plan).toHaveFocus();
+    expect(plan).toHaveAttribute('aria-selected', 'true');
+
+    await user.keyboard('{ArrowLeft}');
+    expect(journal).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{Home}');
+    expect(plan).toHaveAttribute('aria-selected', 'true');
+    await user.keyboard('{End}');
+    expect(journal).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('keeps only the selected tab in the tab order', () => {
+    renderPanel();
+
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('tabindex', '0');
+    expect(screen.getByRole('tab', { name: 'Journal (0)' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('makes each tab at least 44px tall', () => {
+    renderPanel();
+
+    for (const tab of screen.getAllByRole('tab')) {
+      expect(tab.className).toMatch(/min-h-\[44px\]/);
+    }
+  });
+
+  it('keeps the chosen tab when the stop changes', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPanel();
+
+    await openJournal(user);
+    rerender({ baseId: 's1', stopName: 'Osaka' });
+
+    expect(screen.getByRole('tab', { name: /^Journal/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('has no Visited section in the Plan', () => {
+    renderPanel({ activities: [act('Ramen'), act('Museum', { status: { done: true }, visited_at: '2026-07-15 09:00' })] });
+
+    expect(screen.queryByRole('button', { name: /Visited/ })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/, done$/)).not.toBeInTheDocument();
+  });
+
+  it('opens the Journal tab showing the visited items', async () => {
+    const user = userEvent.setup();
+    renderPanel({ activities: [act('Museum', { status: { done: true }, visited_at: '2026-07-15 09:00' })] });
+
+    await openJournal(user);
+
+    expect(screen.getByLabelText('Museum, done')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /Activities \(/ })).not.toBeInTheDocument();
+  });
+
+  it('hides edit and delete for visits in the Journal while offline', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const user = userEvent.setup();
+    renderPanel({ activities: [act('Museum', { status: { done: true }, visited_at: '2026-07-15 09:00' })] });
+
+    await openJournal(user);
+
+    expect(screen.getByLabelText('Museum, done')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Edit activity')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Delete activity')).not.toBeInTheDocument();
+    vi.restoreAllMocks();
+  });
+
+  it('offers edit and delete for visits in the Journal while online', async () => {
+    const user = userEvent.setup();
+    renderPanel({ activities: [act('Museum', { status: { done: true }, visited_at: '2026-07-15 09:00' })] });
+
+    await openJournal(user);
+
+    expect(screen.getByLabelText('Edit activity')).toBeInTheDocument();
+    expect(screen.getByLabelText('Delete activity')).toBeInTheDocument();
+  });
+});
+
+describe('ActivitiesPanel planned/journal split', () => {
   it('counts and lists only planned waypoints in the scenic group', async () => {
     const user = userEvent.setup();
     renderPanel({
@@ -117,7 +234,7 @@ describe('ActivitiesPanel planned/visited split', () => {
     expect(screen.queryByLabelText(/^Museum/)).not.toBeInTheDocument();
   });
 
-  it('groups visited activities and waypoints by day in visit order', async () => {
+  it('groups visited activities and waypoints by day in visit order, in the Journal', async () => {
     const user = userEvent.setup();
     renderPanel({
       activities: [
@@ -127,14 +244,14 @@ describe('ActivitiesPanel planned/visited split', () => {
       scenicWaypoints: [wp('Lake', { order: 0, status: { done: true }, visited_at: '2026-07-15 14:00' })],
     });
 
-    await user.click(screen.getByRole('button', { name: /Visited \(3\)/ }));
+    await openJournal(user);
 
-    expect(screen.getByText('Wed 15 Jul')).toBeInTheDocument();
-    expect(screen.getByText('Thu 16 Jul')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Wed 15 Jul' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Thu 16 Jul' })).toBeInTheDocument();
     expect(cardLabels()).toEqual(['Museum, done', 'Lake, scenic waypoint, done', 'Ramen, done']);
   });
 
-  it('puts undated visited items in a final group', async () => {
+  it('puts undated visited items in a final "No date" group', async () => {
     const user = userEvent.setup();
     renderPanel({
       activities: [
@@ -143,13 +260,13 @@ describe('ActivitiesPanel planned/visited split', () => {
       ],
     });
 
-    await user.click(screen.getByRole('button', { name: /Visited \(2\)/ }));
+    await openJournal(user);
 
-    expect(screen.getByText('Time not recorded')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No date' })).toBeInTheDocument();
     expect(cardLabels()).toEqual(['Museum, done', 'Ramen, done']);
   });
 
-  it('offers drag handles in the planned list and none in the visited one', async () => {
+  it('offers drag handles in the planned list and none in the Journal', async () => {
     const user = userEvent.setup();
     renderPanel({
       activities: [
@@ -160,39 +277,45 @@ describe('ActivitiesPanel planned/visited split', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /Activities \(1\)/ }));
-    await user.click(screen.getByRole('button', { name: /Visited \(2\)/ }));
-
     expect(screen.getAllByLabelText('Drag to reorder activity')).toHaveLength(1);
+    expect(screen.queryByLabelText(/, done$/)).not.toBeInTheDocument();
+
+    await openJournal(user);
+    expect(screen.queryByLabelText('Drag to reorder activity')).not.toBeInTheDocument();
     expect(cardLabels()).toHaveLength(2);
   });
 
-  it('moves an item between the sections when it becomes done', async () => {
+  it('moves an item from the Plan to the Journal when it becomes done', async () => {
     const user = userEvent.setup();
     const { rerender } = renderPanel({ activities: [act('Ramen')] });
 
     await user.click(screen.getByRole('button', { name: /Activities \(1\)/ }));
-    expect(screen.queryByRole('button', { name: /Visited/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Journal (0)' })).toBeInTheDocument();
 
     rerender({ activities: [act('Ramen', { status: { done: true }, visited_at: '2026-07-15 09:10' })] });
 
     // Expanded, the count lives in the section's h3 rather than the toggle.
     expect(screen.getByRole('heading', { name: /Activities \(0\)/ })).toBeInTheDocument();
-    expect(screen.getByText('Everything here is ticked off.')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Visited \(1\)/ })).toBeInTheDocument();
+    expect(screen.getByText('Everything here is ticked off. Find it in the Journal.')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Journal (1)' })).toBeInTheDocument();
   });
 
   it('shows and announces where a ticked item went, only on a tick', async () => {
     const user = userEvent.setup();
     const { rerender } = renderPanel({ activities: [act('Ramen'), act('Sushi', { status: { done: true } })] });
 
-    expect(screen.getByRole('button', { name: /Visited \(1\)/ })).not.toHaveClass('visited-arrive');
+    const region = () => document.querySelector('[aria-live="polite"]') as HTMLElement;
+    // The region is mounted from the start, so a first announcement is read.
+    expect(region()).toBeEmptyDOMElement();
+    expect(within(screen.getByRole('tab', { name: 'Journal (1)' })).getByText('1')).not.toHaveClass('visited-count-tick');
 
     await user.click(screen.getByRole('button', { name: /Activities \(1\)/ }));
     await user.click(screen.getByLabelText('Mark "Ramen" done'));
     rerender({ activities: [act('Ramen', { status: { done: true } }), act('Sushi', { status: { done: true } })] });
 
-    expect(screen.getByRole('button', { name: /Visited \(2\)/ })).toHaveClass('visited-arrive');
-    expect(screen.getByText('Moved to Visited, 2 so far')).toBeInTheDocument();
+    expect(within(screen.getByRole('tab', { name: 'Journal (2)' })).getByText('2')).toHaveClass('visited-count-tick');
+    expect(region()).toHaveTextContent('Moved to Journal, 2 so far');
+    expect(screen.getByRole('tab', { name: 'Journal (2)' })).toBeInTheDocument();
   });
 });
 
@@ -271,7 +394,7 @@ describe('ActivitiesPanel todo chips', () => {
       tripData: withTodos([todo('open')]),
     });
 
-    await user.click(screen.getByRole('button', { name: /Visited \(1\)/ }));
+    await openJournal(user);
 
     expect(screen.getByText('Ready now')).toBeInTheDocument();
   });
