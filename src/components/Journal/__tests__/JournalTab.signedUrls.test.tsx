@@ -6,6 +6,8 @@ import { journalTrip, makeClient, withClient } from './fixtures';
 // The real useSignedMediaUrls runs here; only the network call under it is faked.
 const signMediaPaths = vi.hoisted(() => vi.fn());
 vi.mock('@/services/supabaseService', () => ({ signMediaPaths, writeVisitFields: vi.fn() }));
+// The signed-URL query waits for a session, like every read hook.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { access_token: 'test' } }) }));
 vi.mock('@/components/Editing/VisitDetailsModal', () => ({ VisitDetailsModal: () => null }));
 
 const PATHS = ['t1/m1/display.jpg', 't1/m2/display.jpg', 't1/m3/display.jpg'];

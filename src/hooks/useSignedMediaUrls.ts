@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { mediaKeys } from '@/lib/queryClient';
 import { signMediaPaths } from '@/services/supabaseService';
 
@@ -26,6 +27,7 @@ interface Signed {
 // rest are ignored, so a strip of broken thumbnails costs one refresh, not one
 // each, and never a loop.
 export function useSignedMediaUrls(paths: string[]): UseSignedMediaUrlsReturn {
+  const { session } = useAuth();
   const key = mediaKeys.signed(paths);
   const keyHash = JSON.stringify(key);
   const refreshNext = useRef(false);
@@ -47,7 +49,7 @@ export function useSignedMediaUrls(paths: string[]): UseSignedMediaUrlsReturn {
     // A partial result can still be fresh, and paths that failed to sign while
     // offline need a new try as soon as the connection is back.
     refetchOnReconnect: 'always',
-    enabled: paths.length > 0,
+    enabled: Boolean(session) && paths.length > 0,
   });
 
   const { data, refetch } = query;

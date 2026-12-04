@@ -12,6 +12,8 @@ import type { Activity, Todo, TripData } from '@/types/trip';
 import { ActivitiesPanel } from '../ActivitiesPanel';
 
 vi.mock('@/services/supabaseService', () => ({ signMediaPaths: vi.fn(), writeVisitFields: vi.fn() }));
+// The signed-URL query waits for a session, like every read hook.
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { access_token: 'test' } }) }));
 vi.mock('@/hooks/useWeather', () => ({
   useWeather: () => ({ weather: null, isStale: false, updatedAt: null }),
   // WeatherCard renders inside the expanded activities section and calls this.

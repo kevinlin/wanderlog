@@ -5,6 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const signMediaPaths = vi.hoisted(() => vi.fn());
 vi.mock('@/services/supabaseService', () => ({ signMediaPaths }));
+const auth = vi.hoisted(() => ({ session: { access_token: 'test' } as object | null }));
+vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: auth.session }) }));
 
 import { mediaKeys } from '@/lib/queryClient';
 import { useSignedMediaUrls } from '../useSignedMediaUrls';
@@ -25,6 +27,7 @@ const setup = (initialPaths: string[]) => {
 describe('useSignedMediaUrls', () => {
   beforeEach(() => {
     signMediaPaths.mockReset();
+    auth.session = { access_token: 'test' };
   });
 
   afterEach(() => {
@@ -40,6 +43,18 @@ describe('useSignedMediaUrls', () => {
     expect(signMediaPaths).toHaveBeenCalledTimes(1);
     expect(signMediaPaths).toHaveBeenCalledWith([A, B]);
     expect(result.current.exhausted).toBe(false);
+  });
+
+  it('signs nothing without a session', async () => {
+    auth.session = null;
+    const { result } = setup(['t1/m1/display.jpg']);
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    expect(signMediaPaths).not.toHaveBeenCalled();
+    expect(result.current.urls).toEqual({});
   });
 
   it('does not call for an empty list', async () => {
