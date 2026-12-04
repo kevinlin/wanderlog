@@ -1,5 +1,5 @@
 import { render } from '@testing-library/react';
-import { ActivityFace, DotFace, PoiFace, StopFace, WaypointFace } from '@/components/Map/MarkerFaces';
+import { ActivityFace, DotFace, JournalFace, PoiFace, StopFace, WaypointFace } from '@/components/Map/MarkerFaces';
 import { getActivityMarker } from '@/components/Map/markerCategory';
 import { ActivityType } from '@/types/trip';
 
@@ -196,6 +196,28 @@ describe('DotFace', () => {
     const { container } = render(<DotFace color={color} isDone kind="activity" />);
 
     expect(container.firstElementChild).toHaveClass('is-done');
+  });
+});
+
+describe('JournalFace', () => {
+  it('has its own shape, a glyph and the sky outline, and is not the search disc', () => {
+    const { container } = render(<JournalFace name="Drone show" />);
+    const root = container.firstElementChild as HTMLElement;
+
+    expect(root).toHaveClass('mk', 'mk-journal', 'is-selected');
+    expect(root).not.toHaveClass('mk-poi');
+    expect(container.querySelector('.mk-disc')).not.toBeInTheDocument();
+    expect(container.querySelector('.mk-glyph svg')).toBeInTheDocument();
+    const paths = container.querySelectorAll('.mk-shape path');
+    expect(paths).toHaveLength(2);
+    expect(paths[0]).toHaveClass('mk-sel');
+    expect(paths[1]).toHaveClass('mk-body');
+  });
+
+  it('shows the entry name in the pill', () => {
+    const { container } = render(<JournalFace name="Drone show" />);
+
+    expect(container.querySelector('.mk-pill')).toHaveTextContent('Drone show');
   });
 });
 

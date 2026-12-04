@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen } from '@testing-library/react';
 import React from 'react';
 import { ToastProvider } from '@/components/Layout/Toast';
-import { AppStateProvider, useAppStateContext } from '@/contexts/AppStateContext';
+import { type AppAction, AppStateProvider, useAppStateContext } from '@/contexts/AppStateContext';
 import type { POIDetails } from '@/types/poi';
 import { ActivityType, type TripBase, type TripData } from '@/types/trip';
 import { MapContainer } from '../MapContainer';
@@ -327,6 +327,13 @@ const SeedSearchResults = ({ results }: { results: POIDetails[] }) => {
   React.useEffect(() => {
     dispatch({ type: 'SET_POI_SEARCH_RESULTS', payload: results });
   }, [dispatch, results]);
+  return null;
+};
+
+// Hands the test the provider's dispatch, so it can select an entry the way the panel does.
+let dispatchApp: React.Dispatch<AppAction>;
+const CaptureDispatch = () => {
+  dispatchApp = useAppStateContext().dispatch;
   return null;
 };
 
@@ -703,6 +710,131 @@ describe('MapContainer', () => {
 
       expect(mockMap.panTo).toHaveBeenCalledWith({ lat: -44.55, lng: 170.05 });
       expect(mockMap.setZoom).toHaveBeenCalledWith(14);
+    });
+  });
+
+  describe('selected journal entry', () => {
+    const journalTrip: TripData = {
+      ...mockTripData,
+      journal_entries: [
+        {
+          entry_id: 'e1',
+          date: '2024-01-01',
+          title: 'Drone show',
+          created_at: '2024-01-01T10:00:00Z',
+          place: { name: 'The Bund', lat: -44.9, lng: 170.5 },
+        },
+        {
+          entry_id: 'e2',
+          date: '2024-01-01',
+          title: 'Other spot',
+          created_at: '2024-01-01T11:00:00Z',
+          place: { lat: -44.95, lng: 170.55 },
+        },
+        { entry_id: 'e3', date: '2024-01-01', title: 'Slow morning', created_at: '2024-01-01T12:00:00Z', place: { name: 'Hotel lobby' } },
+        { entry_id: 'e4', date: '2024-01-01', title: 'No place', created_at: '2024-01-01T13:00:00Z' },
+      ],
+    };
+
+    const renderWithSelection = (trip: TripData = journalTrip) => {
+      const view = render(ui({ tripData: trip }, <CaptureDispatch />));
+      return view;
+    };
+
+    const select = (entryId: string | null) => act(() => dispatchApp({ type: 'SELECT_JOURNAL_ENTRY', payload: entryId }));
+
+    it('draws no journal marker until an entry is selected', () => {
+      renderWithSelection();
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+    });
+
+    it('renders one JournalFace for the selected entry and pans to it', () => {
+      renderWithSelection();
+      mockMap.panTo.mockClear();
+
+      select('e1');
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(1);
+      expect(faceOf('Drone show, journal entry')).toHaveClass('mk-journal');
+      expect(mockMap.panTo).toHaveBeenCalledWith({ lat: -44.9, lng: 170.5 });
+      expect(mockMap.setZoom).toHaveBeenCalledWith(14);
+    });
+
+    it('moves the one marker when another entry is selected', () => {
+      renderWithSelection();
+
+      select('e1');
+      select('e2');
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(1);
+      expect(findMarker('Drone show, journal entry')).toBeUndefined();
+      expect(findMarker('Other spot, journal entry')).toBeDefined();
+    });
+
+    it('lifts the entry marker above the selected activity', () => {
+      renderWithSelection();
+
+      select('e1');
+
+      expect(getMarker('Drone show, journal entry').zIndex).toBe(40);
+    });
+
+    it('renders nothing for an entry that has a place name but no coordinates', () => {
+      renderWithSelection();
+      mockMap.panTo.mockClear();
+
+      select('e3');
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+
+    it('renders nothing for an entry with no place, or an id that is not in the trip', () => {
+      renderWithSelection();
+
+      select('e4');
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+
+      select('gone');
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+    });
+
+    it('treats a trip whose journal has not loaded as having no entries', () => {
+      renderWithSelection(mockTripData);
+
+      select('e1');
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+    });
+
+    it('removes the marker when the base changes', () => {
+      renderWithSelection();
+      select('e1');
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(1);
+
+      act(() => dispatchApp({ type: 'SELECT_BASE', payload: 'stop2' }));
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+    });
+
+    it('removes the marker when an activity is selected', () => {
+      renderWithSelection();
+      select('e1');
+
+      act(() => dispatchApp({ type: 'SELECT_ACTIVITY', payload: 'activity1' }));
+
+      expect(document.querySelectorAll('.mk-journal')).toHaveLength(0);
+    });
+
+    it('does not re-pan on an unrelated re-render', () => {
+      const { rerender } = renderWithSelection();
+      select('e1');
+      mockMap.panTo.mockClear();
+
+      rerender(ui({ tripData: journalTrip, activityStatus: {} }, <CaptureDispatch />));
+
+      expect(mockMap.panTo).not.toHaveBeenCalled();
     });
   });
 

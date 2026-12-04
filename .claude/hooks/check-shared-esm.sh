@@ -31,7 +31,9 @@ case "$rel" in
     exit 0
     ;;
   # The shared set named in CLAUDE.md invariant 5, plus everything in api/.
-  api/*|src/services/entityRows.ts|src/services/tripWrites.ts|src/services/tripBundleInsert.ts|src/services/supabaseMappers.ts|src/services/tripImportService.ts|src/schemas/*|src/types/*)
+  # The journal modules and stopPalette are imported by scripts/ under tsx,
+  # which resolves no @/ alias either.
+  api/*|src/services/entityRows.ts|src/services/tripWrites.ts|src/services/tripBundleInsert.ts|src/services/supabaseMappers.ts|src/services/tripImportService.ts|src/schemas/*|src/types/*|src/services/journalRead.ts|src/utils/journalUtils.ts|src/utils/journalManifest.ts|src/utils/stopPalette.ts)
     ;;
   *)
     exit 0

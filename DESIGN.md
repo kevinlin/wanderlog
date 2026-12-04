@@ -132,7 +132,7 @@ A calm teal identity over a bright, high-signal functional palette; neutrals are
 ### Tertiary — The Functional Palette
 Meaning-bearing colors used consistently across cards, panels, and the map. This is where most of the app's color actually lives.
 - **Selection Sky** (#0ea5e9): Selected / interactive. A selected card gets a `ring-2` in sky with an offset; in-card icon actions and links tint sky on hover. Sky is the "you are looking at this" color.
-- **Success Emerald** (#10b981): Done / complete. The done-status tint on activity and todo cards (`emerald/10` fill, muted text, strike-through), the checkbox accent, and the collapsible Visited and Done section toggles (`emerald/20` fill, `emerald/30` border, emerald-700/800 text). Emerald means finished.
+- **Success Emerald** (#10b981): Done / complete. The done-status tint on activity and todo cards (`emerald/10` fill, muted text, strike-through), the checkbox accent, journal visit nodes, and the collapsible Done section toggle (`emerald/20` fill, `emerald/30` border, emerald-700/800 text). Emerald means finished.
 - **Danger Red** (#ef4444): Destructive and error. Delete affordances (`red/10` hover fill, `red-600` icon), error messaging, and overdue todo chips (`red-50` fill, `red-800` text, `red-300` ring).
 - **Active Orange** (#f97316): Press / active feedback. The momentary tint while a card is being tapped (`active:bg-orange-500/10`). Orange is touch, not state.
 - **Warning Amber** (#f59e0b): Needs attention now. The ready-todo count badge on the To do button (solid amber-500, gray-900 numerals), Ready todo chips (`amber-100` fill, `amber-900` text, `amber-300` ring), location warnings and other non-blocking alerts. Amber is the nudge color: it marks what can be acted on today, so spend it on nothing else.
@@ -251,8 +251,16 @@ Each place on the map gets a marker from one family. A marker shows three things
 ### Visit Records
 Ticking is the core gesture and stays one tap; details are opt-in.
 - **Tick:** the emerald checkbox, instant, no modal. The visit form (time, duration, note) opens only from an item that is already ticked and reuses the item modal shell.
-- **Visited section:** completed items leave the planned list and gather under a collapsible emerald toggle at the end of the activities panel, grouped by day and sorted by visit time; items ticked without a time come last. Planned order (drag-and-drop) and visited order (by time) never mix.
+- **Journal, not a Visited section:** completed items leave the planned list and appear in the Journal tab (below), on the rail by visit time. Items ticked without a time go in a "No date" group last. Planned order (drag-and-drop) and journal order (by time) never mix.
 - **Notes** render in the traveller's words, as written. Don't truncate them into meta or restyle them as system text; they are the journal.
+
+### Journal
+The trip as it happened, read back like a notebook.
+- **Tabs:** Plan and Journal sit at the top of the activities panel as a tablist, each tab at least 44px tall. The Journal tab carries its event count; ticking in Plan plays the count-tick on it and announces "Moved to Journal" politely.
+- **Rail:** one section per day, headed by the day, with a vertical line and one node per event. A visit is a filled emerald node with a check glyph, a Hermes entry a teal ring; shape and glyph carry the meaning, not colour alone. Entries show "from Hermes" and their note in full.
+- **Media strip:** square thumbnails three across in the desktop panel, from display copies only. Videos carry a play glyph and their length. A thumbnail that can't load becomes a neutral placeholder, never a broken image. Loose photos sit under "More from the day".
+- **Viewer:** full-screen and dark, stepping through one event's media or one day's loose photos with arrows and buttons. Videos play their preview with controls, never autoplaying with sound. Escape closes it and focus returns to the thumbnail.
+- **Journal marker:** a tapped entry with a place gets its own marker shape and glyph on the map, with the sky-600 selected outline. It never looks like the white search disc, which means "addable".
 
 ### Trip Todos
 The nudge surface. It shows what can be done today and stays quiet about the rest.

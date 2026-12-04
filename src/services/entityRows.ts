@@ -59,6 +59,20 @@ export const TODO_COLUMNS: readonly ColumnDef[] = [
 // would otherwise un-tick the todo. Done is written sparsely, on its own.
 export const TODO_DONE_COLUMN: ColumnDef = col('done', 'is_done');
 
+// Dense, like the item editors: an absent field clears the column. Source,
+// created_at and the media rows are never written by the entry form.
+export const JOURNAL_ENTRY_COLUMNS: readonly ColumnDef[] = [
+  col('title'),
+  col('note'),
+  col('date', 'occurred_on'),
+  col('time', 'occurred_time'),
+  col('durationMinutes', 'duration_minutes'),
+  col('placeName', 'place_name'),
+  col('lat'),
+  col('lng'),
+  col('stopId', 'stop_id'),
+];
+
 export const ACCOMMODATION_COLUMNS: readonly ColumnDef[] = [
   col('name'),
   col('address'),

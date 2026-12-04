@@ -4,6 +4,35 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-05
+
+### Added
+
+- **Journal tab.** The activities panel now has two tabs, Plan and Journal. The Journal shows the picked stop's days as a timeline. It holds what you ticked off and the off-plan moments Hermes recorded, each with its photos and videos. Days run oldest first, a transfer day shows under both stops, and opening it on today's stop scrolls to today. Ticking something in Plan bumps the Journal's count.
+- **Photos and videos.** Tap a thumbnail to open a full-screen viewer that steps through an event's media or a day's loose photos. Videos play a small preview copy, so a phone never downloads the original. Files are private: the app loads them through links that expire after an hour.
+- **Tidying.** Anyone on the trip can fix an entry's title, date, time, duration, note, place or stop. They can also change a caption, move a photo to another entry, visit or day, and delete an entry or a photo. Deleting an entry keeps its photos on their days. Edits need a connection and roll back if they fail.
+- **Journal entry on the map.** Tapping an entry with a place shows it on the map.
+- **Hermes capture.** Hermes uploads originals, display copies and video previews to a private `journal` bucket. It records entries and media and ticks planned items, all over Supabase's REST and Storage APIs. The contract is in [docs/specs/design_timeline-rail.md](docs/specs/design_timeline-rail.md#hermes-capture-contract-stable).
+- **Export for the trip video.** `pnpm export:journal <tripId> [outDir]` writes a `manifest.json` in rail order plus every original file. A rerun downloads only what's missing or changed.
+- **Orphan sweep.** `pnpm sweep:journal [--apply]` lists, and with `--apply` removes, stored files that no row points at any more.
+
+### Changed
+
+- The Visited section is gone from the activities panel. Everything you ticked is in the Journal tab, with the same untick, edit and delete controls.
+- Deleting a trip also deletes its stored photos and videos.
+- The database now rejects an impossible visit time (such as 30 February) and a negative visit duration from any writer. Stops and activities can no longer move to another trip.
+
+### Fixed
+
+- Opening the app while Supabase can't be reached now shows the trip saved on the device. Before, the saved trip was dropped the moment it loaded, so the app stayed on the loading screen.
+- Ticks waiting to sync no longer keep the app on the loading screen when the device is online but Supabase doesn't answer. The trip opens, and the ticks send once Supabase replies.
+
+### Upgrade notes
+
+- Needs the Supabase Pro plan with a global file size limit of at least 5 GiB, project-wide sign-up off and anonymous sign-ins off.
+- Apply `supabase/migrations/20261205120000_timeline_rail.sql` to the hosted database **before** deploying this version, previews included. The trip query now reads the journal tables and fails without them. (Done on 2026-12-04.)
+- The offline cache key stays `phase5-v1`, so ticks waiting to sync on a device survive the update.
+
 ## [3.2.1] - 2026-10-18
 
 ### Changed

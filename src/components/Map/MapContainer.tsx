@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { LoadingSpinner } from '@/components/Layout/LoadingSpinner';
 import { MapLayerPicker, type MapTypeId, type OverlayLayers } from '@/components/Map/MapLayerPicker';
 import { MapMarker } from '@/components/Map/MapMarker';
-import { ActivityFace, DotFace, PoiFace, StopFace, WaypointFace } from '@/components/Map/MarkerFaces';
+import { ActivityFace, DotFace, JournalFace, PoiFace, StopFace, WaypointFace } from '@/components/Map/MarkerFaces';
 import { getActivityMarker, WAYPOINT_MARKER } from '@/components/Map/markerCategory';
 import { PlaceHoverCard } from '@/components/Map/PlaceHoverCard';
 import { POIModal } from '@/components/Map/POIModal';
@@ -91,6 +91,11 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const [isZoomedOut, setIsZoomedOut] = useState(false);
   const today = useTripToday(tripData.timezone);
   const placesServiceRef = useRef<PlacesService | null>(null);
+
+  const selectedEntry = (tripData.journal_entries ?? []).find((entry) => entry.entry_id === state.selectedJournalEntry);
+  const entryLat = selectedEntry?.place?.lat;
+  const entryLng = selectedEntry?.place?.lng;
+  const entryPosition = typeof entryLat === 'number' && typeof entryLng === 'number' ? { lat: entryLat, lng: entryLng } : null;
 
   // Map layer state - initialize from localStorage
   const [mapType, setMapType] = useState<MapTypeId>(() => {
@@ -459,6 +464,18 @@ export const MapContainer: React.FC<MapContainerProps> = ({
     }
   }, [selectedActivityId, isMapLoaded, currentBaseId, tripData?.stops, centerAndZoomOnLocation]);
 
+  // Pan to the selected journal entry once per selection, as for an activity.
+  const pannedEntryRef = useRef<string | null>(null);
+  const entryId = entryPosition ? state.selectedJournalEntry : null;
+  useEffect(() => {
+    if (!entryId) {
+      pannedEntryRef.current = null;
+    } else if (entryLat !== undefined && entryLng !== undefined && isMapLoaded && entryId !== pannedEntryRef.current) {
+      centerAndZoomOnLocation(entryLat, entryLng);
+      pannedEntryRef.current = entryId;
+    }
+  }, [entryId, entryLat, entryLng, isMapLoaded, centerAndZoomOnLocation]);
+
   // A boolean, so React skips the re-render on the fractional-zoom frames of a hop.
   useEffect(() => {
     if (!mapInstance) return;
@@ -804,6 +821,19 @@ export const MapContainer: React.FC<MapContainerProps> = ({
                 </MapMarker>
               );
             })}
+
+          {/* The selected journal entry: one marker, above the selected activity */}
+          {selectedEntry && entryPosition && (
+            <MapMarker
+              centred
+              key={`journal-entry-${selectedEntry.entry_id}`}
+              position={entryPosition}
+              title={`${selectedEntry.title}, journal entry`}
+              zIndex={40}
+            >
+              <JournalFace name={selectedEntry.title} />
+            </MapMarker>
+          )}
 
           {/* POI search results: a quiet disc that never competes with the trip's own markers */}
           {state.poiSearch.results.map((poi) => (

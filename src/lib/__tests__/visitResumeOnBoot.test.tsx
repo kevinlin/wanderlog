@@ -1,8 +1,9 @@
-import { dehydrate, hydrate, onlineManager, QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { dehydrate, hydrate, onlineManager, QueryClient, QueryClientProvider, useIsRestoring } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
+import { render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerMutationDefaults } from '../mutationDefaults';
+import { registerMutationDefaults, resumeQueuedWrites } from '../mutationDefaults';
 import { tripKeys } from '../queryClient';
 import { VISIT_MUTATION_KEY, type VisitVariables } from '../visitMutation';
 
@@ -36,7 +37,7 @@ const doneInCache = (client: QueryClient) =>
 
 // A tab restart: the offline tick is on disk as a paused mutation, and the
 // cache holds the value it optimistically applied.
-const restoredClient = async () => {
+const queuedTickState = async () => {
   const source = new QueryClient();
   registerMutationDefaults(source);
   source.setQueryData(tripKeys.detail('t1'), trip(false));
@@ -51,9 +52,13 @@ const restoredClient = async () => {
     expect(doneInCache(source)).toBe(true);
   });
 
+  return dehydrate(source);
+};
+
+const restoredClient = async () => {
   const restored = new QueryClient();
   registerMutationDefaults(restored);
-  hydrate(restored, dehydrate(source));
+  hydrate(restored, await queuedTickState());
   return restored;
 };
 
@@ -98,5 +103,35 @@ describe('a queued tick resumed while the trip refetches', () => {
 
     expect(writeVisitFields).toHaveBeenCalledWith('activities', 'act-1', { is_done: true, visited_at: '2026-07-15 14:32' });
     expect(doneInCache(restored)).toBe(true);
+  });
+});
+
+describe('booting with a queued tick while the backend never answers', () => {
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  it('leaves restore and still sends the tick', async () => {
+    writeVisitFields.mockReset();
+    const clientState = await queuedTickState();
+    onlineManager.setOnline(true);
+    writeVisitFields.mockImplementation(() => new Promise(() => undefined));
+
+    const client = new QueryClient();
+    registerMutationDefaults(client);
+    const persister = {
+      persistClient: () => Promise.resolve(),
+      restoreClient: () => Promise.resolve({ buster: '', timestamp: Date.now(), clientState }),
+      removeClient: () => Promise.resolve(),
+    };
+    const Probe = () => (useIsRestoring() ? null : <p>ready</p>);
+    render(
+      <PersistQueryClientProvider client={client} onSuccess={() => resumeQueuedWrites(client)} persistOptions={{ persister }}>
+        <Probe />
+      </PersistQueryClientProvider>
+    );
+
+    expect(await screen.findByText('ready')).toBeInTheDocument();
+    await waitFor(() => expect(writeVisitFields).toHaveBeenCalledTimes(1));
   });
 });

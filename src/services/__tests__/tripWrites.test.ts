@@ -7,9 +7,12 @@ import {
   createTodo,
   createWaypoint,
   deleteById,
+  moveMedia,
   reorderActivities,
   setTodoDone,
   updateActivity,
+  updateJournalEntry,
+  updateMediaCaption,
   updateStop,
   updateTodo,
   updateTripMetadata,
@@ -270,5 +273,64 @@ describe('trip metadata and deletes', () => {
     expect(calls[0]).toMatchObject({ table: 'stops', method: 'delete' });
     const failing = createFakeClient([{ table: 'stops', method: 'delete', error: { message: 'denied' } }]);
     await expect(deleteById(failing.client, 'stops', 's1')).rejects.toThrow('denied');
+  });
+});
+
+describe('journal writes', () => {
+  it('updateJournalEntry writes a dense row, clearing what the input leaves out', async () => {
+    const { calls, client } = createFakeClient([{ table: 'journal_entries', method: 'update' }]);
+    await updateJournalEntry(client, 'e1', { title: 'Drone show', date: '2026-12-12', time: '20:15' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]).toMatchObject({ table: 'journal_entries', method: 'update' });
+    expect(calls[0].payload).toEqual({
+      title: 'Drone show',
+      note: null,
+      occurred_on: '2026-12-12',
+      occurred_time: '20:15',
+      duration_minutes: null,
+      place_name: null,
+      lat: null,
+      lng: null,
+      stop_id: null,
+    });
+  });
+
+  it('updateJournalEntry throws the normalized supabase error', async () => {
+    const { client } = createFakeClient([{ table: 'journal_entries', method: 'update', error: { message: 'denied' } }]);
+    await expect(updateJournalEntry(client, 'e1', { title: 'X', date: '2026-12-12' })).rejects.toThrow('denied');
+  });
+
+  it('updateMediaCaption writes the caption, and null for an absent one', async () => {
+    const { calls, client } = createFakeClient([
+      { table: 'journal_media', method: 'update' },
+      { table: 'journal_media', method: 'update' },
+    ]);
+    await updateMediaCaption(client, 'm1', 'Lanterns');
+    await updateMediaCaption(client, 'm1', undefined);
+    expect(calls.map((call) => call.payload)).toEqual([{ caption: 'Lanterns' }, { caption: null }]);
+  });
+
+  it('moveMedia to an activity writes all three parent columns, the date, and clears stop_id', async () => {
+    const { calls, client } = createFakeClient([{ table: 'journal_media', method: 'update' }]);
+    await moveMedia(client, 'm1', { activityId: 'a1', takenOn: '2026-12-12' });
+    expect(calls[0]).toMatchObject({ table: 'journal_media', method: 'update' });
+    expect(calls[0].payload).toEqual({
+      entry_id: null,
+      activity_id: 'a1',
+      waypoint_id: null,
+      taken_on: '2026-12-12',
+      stop_id: null,
+    });
+  });
+
+  it('moveMedia with no parent makes it a day photo', async () => {
+    const { calls, client } = createFakeClient([{ table: 'journal_media', method: 'update' }]);
+    await moveMedia(client, 'm1', { takenOn: '2026-12-13' });
+    expect(calls[0].payload).toEqual({ entry_id: null, activity_id: null, waypoint_id: null, taken_on: '2026-12-13', stop_id: null });
+  });
+
+  it('moveMedia throws the normalized supabase error', async () => {
+    const { client } = createFakeClient([{ table: 'journal_media', method: 'update', error: { message: 'foreign key' } }]);
+    await expect(moveMedia(client, 'm1', { entryId: 'gone', takenOn: '2026-12-12' })).rejects.toThrow('foreign key');
   });
 });

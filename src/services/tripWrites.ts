@@ -6,6 +6,7 @@ import {
   accommodationId,
   CREATE_DEFAULTS,
   denseRow,
+  JOURNAL_ENTRY_COLUMNS,
   nightsBetween,
   patchRow,
   STOP_COLUMNS,
@@ -67,6 +68,26 @@ export interface TodoInput {
   stopId?: string;
   title: string;
   url?: string;
+}
+
+export interface JournalEntryInput {
+  date: string; // YYYY-MM-DD, trip timezone
+  durationMinutes?: number;
+  lat?: number;
+  lng?: number;
+  note?: string;
+  placeName?: string;
+  stopId?: string;
+  time?: string; // HH:mm, trip-local
+  title: string;
+}
+
+// At most one parent is set; none makes a day photo on takenOn.
+export interface MediaMove {
+  activityId?: string;
+  entryId?: string;
+  takenOn: string; // YYYY-MM-DD
+  waypointId?: string;
 }
 
 export interface StopInput {
@@ -194,6 +215,24 @@ export const updateTodo = (client: SupabaseClient, id: string, input: TodoInput)
 
 export const setTodoDone = (client: SupabaseClient, id: string, done: boolean): Promise<void> =>
   updateById(client, 'todos', id, patchRow([TODO_DONE_COLUMN], { done }));
+
+// Deletion goes through deleteById(client, 'journal_entries' | 'journal_media', id).
+export const updateJournalEntry = (client: SupabaseClient, id: string, input: JournalEntryInput): Promise<void> =>
+  updateById(client, 'journal_entries', id, denseRow(JOURNAL_ENTRY_COLUMNS, input));
+
+export const updateMediaCaption = (client: SupabaseClient, id: string, caption: string | undefined): Promise<void> =>
+  updateById(client, 'journal_media', id, { caption: caption ?? null });
+
+// Writes all three parent columns so a move off one parent clears it, and
+// stop_id null so the date rule places a day photo.
+export const moveMedia = (client: SupabaseClient, id: string, move: MediaMove): Promise<void> =>
+  updateById(client, 'journal_media', id, {
+    entry_id: move.entryId ?? null,
+    activity_id: move.activityId ?? null,
+    waypoint_id: move.waypointId ?? null,
+    taken_on: move.takenOn,
+    stop_id: null,
+  });
 
 // Upsert (not update) because a stop may have no accommodation yet - the same
 // edit modal covers add and edit. The id is deterministic, matching the

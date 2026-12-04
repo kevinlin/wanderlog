@@ -28,9 +28,15 @@ const fromSpy = vi.fn(() => ({
   upsert: mockUpsert,
   delete: vi.fn(() => ({ eq: mockDeleteEq })),
 }));
+const mockCreateSignedUrls = vi.fn();
+const mockRemove = vi.fn();
+const storageFrom = vi.fn(() => ({ createSignedUrls: mockCreateSignedUrls, remove: mockRemove }));
 vi.mock('@/config/supabase', () => ({
-  getSupabase: () => ({ from: fromSpy }),
+  getSupabase: () => ({ from: fromSpy, storage: { from: storageFrom } }),
 }));
+
+const mockFetchJournalRows = vi.hoisted(() => vi.fn());
+vi.mock('../journalRead', () => ({ fetchJournalRows: mockFetchJournalRows }));
 
 import type { TripData } from '@/types/trip';
 import {
@@ -40,6 +46,8 @@ import {
   createTodo,
   createWaypoint,
   deleteActivity,
+  deleteJournalEntry,
+  deleteMedia,
   deleteStop,
   deleteTodo,
   deleteTrip,
@@ -47,9 +55,14 @@ import {
   fetchTripById,
   fetchTripSummaries,
   importTrip,
+  moveMedia,
+  removeMediaFiles,
   reorderActivities,
   setTodoDone,
+  signMediaPaths,
   updateActivity,
+  updateJournalEntry,
+  updateMediaCaption,
   updateStop,
   updateTodo,
   updateTripMetadata,
@@ -77,7 +90,10 @@ const importableTrip: TripData = {
 };
 
 describe('supabaseService reads', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [] });
+  });
 
   it('fetchTripById returns mapped TripData', async () => {
     mockMaybeSingle.mockResolvedValue({
@@ -531,15 +547,198 @@ describe('supabaseService todo crud', () => {
   });
 });
 
+const photoRow = (id: string) => ({
+  id,
+  path: `t1/${id}/original.heic`,
+  display_path: `t1/${id}/display.jpg`,
+  preview_path: null,
+});
+const videoRow = (id: string) => ({ ...photoRow(id), path: `t1/${id}/original.mov`, preview_path: `t1/${id}/preview.mp4` });
+
 describe('supabaseService trip delete', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockDeleteEq.mockResolvedValue({ error: null });
+    mockRemove.mockResolvedValue({ data: [], error: null });
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [] });
   });
 
   it('deleteTrip deletes by id', async () => {
     await deleteTrip('t1');
     expect(mockDeleteEq).toHaveBeenCalledWith('id', 't1');
+  });
+
+  it('deleteTrip reads the media rows, deletes the trip row, then removes the files', async () => {
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [photoRow('m1'), videoRow('m2')] });
+
+    await deleteTrip('t1');
+
+    expect(mockFetchJournalRows).toHaveBeenCalledWith(expect.anything(), 't1');
+    expect(mockRemove).toHaveBeenCalledWith([
+      't1/m1/original.heic',
+      't1/m1/display.jpg',
+      't1/m2/original.mov',
+      't1/m2/display.jpg',
+      't1/m2/preview.mp4',
+    ]);
+    expect(mockFetchJournalRows.mock.invocationCallOrder[0]).toBeLessThan(mockDeleteEq.mock.invocationCallOrder[0]);
+    expect(mockDeleteEq.mock.invocationCallOrder[0]).toBeLessThan(mockRemove.mock.invocationCallOrder[0]);
+  });
+
+  it('deleteTrip with no media removes no files', async () => {
+    await deleteTrip('t1');
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('deleteTrip throws and removes nothing when the row delete fails', async () => {
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [photoRow('m1')] });
+    mockDeleteEq.mockResolvedValueOnce({ error: { message: 'denied' } });
+
+    await expect(deleteTrip('t1')).rejects.toThrow('denied');
+
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('deleteTrip deletes nothing when the media rows cannot be read', async () => {
+    mockFetchJournalRows.mockRejectedValue(new Error('read failed'));
+
+    await expect(deleteTrip('t1')).rejects.toThrow('read failed');
+
+    expect(mockDeleteEq).not.toHaveBeenCalled();
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('deleteTrip still resolves when the file removal fails after the row is gone', async () => {
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [photoRow('m1')] });
+    mockRemove.mockRejectedValue(new Error('storage down'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(deleteTrip('t1')).resolves.toBeUndefined();
+
+    warn.mockRestore();
+  });
+});
+
+describe('supabaseService journal writes', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockUpdateEq.mockResolvedValue({ error: null });
+    mockDeleteEq.mockResolvedValue({ error: null });
+    mockRemove.mockResolvedValue({ data: [], error: null });
+  });
+
+  it('updateJournalEntry updates journal_entries by id with the dense row', async () => {
+    await updateJournalEntry('e1', { title: 'Drone show', date: '2026-12-12' });
+    expect(fromSpy).toHaveBeenCalledWith('journal_entries');
+    expect(mockUpdate).toHaveBeenCalledWith(expect.objectContaining({ title: 'Drone show', occurred_on: '2026-12-12', note: null }));
+    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'e1');
+  });
+
+  it('deleteJournalEntry deletes from journal_entries by id', async () => {
+    await deleteJournalEntry('e1');
+    expect(fromSpy).toHaveBeenCalledWith('journal_entries');
+    expect(mockDeleteEq).toHaveBeenCalledWith('id', 'e1');
+  });
+
+  it('updateMediaCaption updates journal_media by id', async () => {
+    await updateMediaCaption('m1', 'Lanterns');
+    expect(fromSpy).toHaveBeenCalledWith('journal_media');
+    expect(mockUpdate).toHaveBeenCalledWith({ caption: 'Lanterns' });
+    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'm1');
+  });
+
+  it('moveMedia writes the parents, the date and a null stop', async () => {
+    await moveMedia('m1', { activityId: 'a1', takenOn: '2026-12-12' });
+    expect(mockUpdate).toHaveBeenCalledWith({
+      entry_id: null,
+      activity_id: 'a1',
+      waypoint_id: null,
+      taken_on: '2026-12-12',
+      stop_id: null,
+    });
+    expect(mockUpdateEq).toHaveBeenCalledWith('id', 'm1');
+  });
+
+  it('deleteMedia deletes the row before it removes exactly the two canonical paths of a photo', async () => {
+    await deleteMedia({ media_id: 'm1', path: 't1/m1/original.heic', display_path: 't1/m1/display.jpg' });
+
+    expect(fromSpy).toHaveBeenCalledWith('journal_media');
+    expect(mockDeleteEq).toHaveBeenCalledWith('id', 'm1');
+    expect(storageFrom).toHaveBeenCalledWith('journal');
+    expect(mockRemove).toHaveBeenCalledTimes(1);
+    expect(mockRemove).toHaveBeenCalledWith(['t1/m1/original.heic', 't1/m1/display.jpg']);
+    expect(mockDeleteEq.mock.invocationCallOrder[0]).toBeLessThan(mockRemove.mock.invocationCallOrder[0]);
+  });
+
+  it('deleteMedia removes the three canonical paths of a video', async () => {
+    await deleteMedia({
+      media_id: 'm2',
+      path: 't1/m2/original.mov',
+      display_path: 't1/m2/display.jpg',
+      preview_path: 't1/m2/preview.mp4',
+    });
+    expect(mockRemove).toHaveBeenCalledWith(['t1/m2/original.mov', 't1/m2/display.jpg', 't1/m2/preview.mp4']);
+  });
+
+  it('deleteMedia throws and removes no file when the row delete fails', async () => {
+    mockDeleteEq.mockResolvedValueOnce({ error: { message: 'denied' } });
+
+    await expect(deleteMedia({ media_id: 'm1', path: 't1/m1/original.heic', display_path: 't1/m1/display.jpg' })).rejects.toThrow('denied');
+
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('deleteMedia still resolves when remove rejects', async () => {
+    mockRemove.mockRejectedValue(new Error('storage down'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(deleteMedia({ media_id: 'm1', path: 't1/m1/original.heic', display_path: 't1/m1/display.jpg' })).resolves.toBeUndefined();
+
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+});
+
+describe('supabaseService removeMediaFiles', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockRemove.mockResolvedValue({ data: [], error: null });
+  });
+
+  it('removes in chunks of 100', async () => {
+    const paths = Array.from({ length: 250 }, (_, index) => `t1/m${index}/original.jpg`);
+
+    await removeMediaFiles(paths);
+
+    expect(mockRemove.mock.calls.map(([chunk]) => chunk.length)).toEqual([100, 100, 50]);
+    expect(mockRemove.mock.calls.flatMap(([chunk]) => chunk)).toEqual(paths);
+  });
+
+  it('does nothing for no paths', async () => {
+    await removeMediaFiles([]);
+    expect(mockRemove).not.toHaveBeenCalled();
+  });
+
+  it('warns and resolves when storage reports an error, then carries on with the next chunk', async () => {
+    mockRemove.mockResolvedValueOnce({ data: null, error: { message: 'nope' } });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const paths = Array.from({ length: 101 }, (_, index) => `p${index}`);
+
+    await expect(removeMediaFiles(paths)).resolves.toBeUndefined();
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(mockRemove).toHaveBeenCalledTimes(2);
+    warn.mockRestore();
+  });
+
+  it('warns and resolves when remove rejects', async () => {
+    mockRemove.mockRejectedValue(new Error('offline'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+    await expect(removeMediaFiles(['p1'])).resolves.toBeUndefined();
+
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 });
 
@@ -562,5 +761,163 @@ describe('supabaseService importTrip', () => {
     mockDeleteEq.mockResolvedValue({ error: null });
     await expect(importTrip(importableTrip)).rejects.toThrow('stops boom');
     expect(mockDeleteEq).toHaveBeenCalledWith('id', importableTrip.trip_id);
+  });
+});
+
+const treeRow = {
+  id: 't1',
+  name: 'China',
+  description: null,
+  destination: null,
+  start_date: '2026-12-11',
+  end_date: '2026-12-20',
+  timezone: 'Asia/Shanghai',
+  created_at: 'x',
+  updated_at: 'x',
+  stops: [],
+};
+
+describe('fetchTripById journal merge', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [] });
+  });
+
+  it('merges the mapped journal rows into TripData', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: treeRow, error: null });
+    mockFetchJournalRows.mockResolvedValue({
+      entries: [
+        {
+          id: 'e1',
+          trip_id: 't1',
+          stop_id: null,
+          occurred_on: '2026-12-12',
+          occurred_time: '09:00',
+          duration_minutes: null,
+          title: 'Breakfast',
+          note: null,
+          place_name: null,
+          lat: null,
+          lng: null,
+          source: 'hermes',
+          created_at: 'c',
+          updated_at: 'u',
+        },
+      ],
+      media: [
+        {
+          id: 'm1',
+          trip_id: 't1',
+          taken_on: '2026-12-12',
+          entry_id: 'e1',
+          activity_id: null,
+          waypoint_id: null,
+          stop_id: null,
+          kind: 'photo',
+          path: 't1/m1/original.jpg',
+          display_path: 't1/m1/display.jpg',
+          preview_path: null,
+          mime_type: 'image/jpeg',
+          bytes: null,
+          width: null,
+          height: null,
+          duration_seconds: null,
+          taken_at: null,
+          caption: null,
+          lat: null,
+          lng: null,
+          source: null,
+          created_at: 'c',
+          updated_at: 'u',
+        },
+      ],
+    });
+
+    const trip = await fetchTripById('t1');
+
+    expect(mockFetchJournalRows).toHaveBeenCalledWith(expect.anything(), 't1');
+    expect(trip?.trip_name).toBe('China');
+    expect(trip?.journal_entries).toEqual([
+      { entry_id: 'e1', date: '2026-12-12', time: '09:00', title: 'Breakfast', source: 'hermes', created_at: 'c' },
+    ]);
+    expect(trip?.journal_media).toEqual([
+      {
+        media_id: 'm1',
+        date: '2026-12-12',
+        entry_id: 'e1',
+        kind: 'photo',
+        path: 't1/m1/original.jpg',
+        display_path: 't1/m1/display.jpg',
+        mime_type: 'image/jpeg',
+        created_at: 'c',
+      },
+    ]);
+  });
+
+  it('carries empty arrays for a trip with no journal, not undefined', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: treeRow, error: null });
+    const trip = await fetchTripById('t1');
+    expect(trip?.journal_entries).toEqual([]);
+    expect(trip?.journal_media).toEqual([]);
+  });
+
+  it('still returns null for a missing trip', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await fetchTripById('nope')).toBeNull();
+  });
+
+  it('rejects when the journal read fails', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: treeRow, error: null });
+    mockFetchJournalRows.mockRejectedValue(new Error('journal_media page failed'));
+    await expect(fetchTripById('t1')).rejects.toThrow('journal_media page failed');
+  });
+
+  it('starts the journal read without waiting for the tree read', async () => {
+    let releaseTree: (value: unknown) => void = () => undefined;
+    mockMaybeSingle.mockReturnValue(new Promise((resolve) => (releaseTree = resolve)));
+    const pending = fetchTripById('t1');
+    await Promise.resolve();
+    expect(mockFetchJournalRows).toHaveBeenCalledTimes(1);
+    releaseTree({ data: treeRow, error: null });
+    await pending;
+  });
+});
+
+describe('signMediaPaths', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('maps each path to its signed URL from the journal bucket, one hour by default', async () => {
+    mockCreateSignedUrls.mockResolvedValue({
+      data: [
+        { path: 'a', signedUrl: 'https://s/a', error: null },
+        { path: 'b', signedUrl: 'https://s/b', error: null },
+      ],
+      error: null,
+    });
+    expect(await signMediaPaths(['a', 'b'])).toEqual({ a: 'https://s/a', b: 'https://s/b' });
+    expect(storageFrom).toHaveBeenCalledWith('journal');
+    expect(mockCreateSignedUrls).toHaveBeenCalledWith(['a', 'b'], 3600);
+  });
+
+  it('leaves out paths that failed to sign', async () => {
+    mockCreateSignedUrls.mockResolvedValue({
+      data: [
+        { path: 'a', signedUrl: 'https://s/a', error: null },
+        { path: 'b', signedUrl: null, error: 'Object not found' },
+      ],
+      error: null,
+    });
+    expect(await signMediaPaths(['a', 'b'], 60)).toEqual({ a: 'https://s/a' });
+    expect(mockCreateSignedUrls).toHaveBeenCalledWith(['a', 'b'], 60);
+  });
+
+  it('throws when the whole call fails', async () => {
+    mockCreateSignedUrls.mockResolvedValue({ data: null, error: { message: 'denied' } });
+    await expect(signMediaPaths(['a'])).rejects.toThrow('denied');
+  });
+
+  it('does not call storage for an empty list', async () => {
+    expect(await signMediaPaths([])).toEqual({});
+    expect(mockCreateSignedUrls).not.toHaveBeenCalled();
   });
 });

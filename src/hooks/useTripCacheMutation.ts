@@ -13,7 +13,11 @@ interface TripCacheMutationOptions<TVars, TResult> {
   networkMode?: NetworkMode;
   // Pure cache patch applied optimistically in onMutate (receives a fresh clone)
   patch: (trip: TripData, vars: TVars) => TripData;
+  // On error, writes this instead of the whole snapshot, so a write that failed
+  // can undo only its own patch and leave what landed in the cache since.
+  rollback?: (current: TripData, previous: TripData, vars: TVars) => TripData;
   // Passed through to useMutation: writes sharing a scope id run one at a time, in order.
+  // Also defers the settle refetch until the last pending write in the scope settles.
   scope?: MutationScope;
   tripId: string;
 }
@@ -28,6 +32,7 @@ export function useTripCacheMutation<TVars, TResult = void>({
   tripId,
   mutationFn,
   patch,
+  rollback,
   errorMessage,
   invalidateLibrary,
   networkMode,
@@ -49,7 +54,9 @@ export function useTripCacheMutation<TVars, TResult = void>({
     },
     onError: (_error, vars, context) => {
       if (context?.previous) {
-        queryClient.setQueryData(tripKeys.detail(tripId), context.previous);
+        const previous = context.previous;
+        const current = queryClient.getQueryData<TripData>(tripKeys.detail(tripId));
+        queryClient.setQueryData(tripKeys.detail(tripId), rollback && current ? rollback(current, previous, vars) : previous);
       }
       showToast({
         message: errorMessage,
@@ -57,11 +64,20 @@ export function useTripCacheMutation<TVars, TResult = void>({
         action: { label: 'Retry', onClick: () => mutation.mutate(vars) },
       });
     },
-    onSettled: () =>
-      Promise.all([
+    onSettled: () => {
+      // This write still counts as pending while its onSettled runs, so more
+      // than one means another is queued or in flight. A refetch now could land
+      // between that write's optimistic patch and its request and hide the patch
+      // until the request settles; the last write in the scope refetches.
+      const othersPending = scope && queryClient.isMutating({ predicate: (m) => m.options.scope?.id === scope.id }) > 1;
+      if (othersPending) {
+        return;
+      }
+      return Promise.all([
         queryClient.invalidateQueries({ queryKey: tripKeys.detail(tripId) }),
         invalidateLibrary ? queryClient.invalidateQueries({ queryKey: tripKeys.all }) : undefined,
-      ]),
+      ]);
+    },
   });
   return mutation;
 }

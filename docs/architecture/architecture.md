@@ -24,7 +24,7 @@ Three runtime tiers: the browser, Vercel (static hosting plus one function), and
 
 ![Wanderlog — Runtime & Deployment Topology](assets/02-runtime-deployment.svg)
 
-**Connection paths.** Browser → Supabase directly (`supabase-js` over the anon key + user JWT). Browser → `/api/agent` with a bearer JWT for agent runs. The function → Supabase under that same JWT (RLS-scoped), → Anthropic, → Google Geocoding. Weather and the interactive map talk browser-to-provider directly; neither needs the backend.
+**Connection paths.** Browser → Supabase directly (`supabase-js` over the anon key + user JWT). Browser → `/api/agent` with a bearer JWT for agent runs. The function → Supabase under that same JWT (RLS-scoped), → Anthropic, → Google Geocoding. Weather and the interactive map talk browser-to-provider directly; neither needs the backend. Hermes and the trip-end scripts (`pnpm export:journal`, `pnpm sweep:journal`) also call Supabase directly, each under a member's JWT, so RLS gates them like the browser.
 
 ---
 
@@ -50,6 +50,8 @@ One trip is a tree: a **trip** has ordered **stops**; each stop has at most one 
 
 A trip also owns **todos** (Phase 5): booking tasks with an optional `opens_on`/`due_on` window in the trip's timezone and optional links to a stop or activity, which fall back to null when the stop or activity is deleted. The browser reads them through two browser-only selects, `TRIP_DETAIL_SELECT` and `TRIP_LIBRARY_SELECT`, which extend the shared ones, so the agent's selects and context are unchanged. The `active_todos` view (`security_invoker`) applies the same "actionable today" rule as `src/utils/todoUtils.ts`. It is the read surface for Hermes, which reads and writes todos over Supabase REST under its own account rather than through the agent endpoint.
 
+A trip also owns a **journal** (Phase 6): `journal_entries` for off-plan moments and `journal_media` for photos and videos. The files live in the private `journal` Storage bucket at canonical paths (`<trip>/<media>/original.<ext>`, `display.jpg`, `preview.mp4`). A same-trip trigger guards every link, and media falls back to a day photo when its parent goes. The browser reads both tables with a keyset-paged `fetchJournalRows` and merges them into `TripData` in `fetchTripById`, so tidy writes stay on `useTripCacheMutation`. Display copies load through one-hour signed URLs that are never persisted. Hermes uploads files over Storage (TUS for large originals) and writes rows over REST. `scripts/export-journal.ts` and `scripts/sweep-journal-files.ts` reuse the same read and rail modules.
+
 Done-status is a canonical `is_done` column shared by all users — there is no per-user modification concept. `updated_at` is maintained by a `moddatetime` trigger (last-write-wins).
 
 ![Wanderlog — Data Model & Cache Layers](assets/04-data-architecture.svg)
@@ -58,7 +60,7 @@ Done-status is a canonical `is_done` column shared by all users — there is no 
 
 **Migration path.** Legacy trip JSON (`local/trip-data/`, `YYYYMM_LOCATION_trip-plan.json`) imports via `pnpm migrate:supabase` using the service-role key. Schema and RLS live in `supabase/migrations/*.sql` (Supabase CLI). Firebase/Firestore was the Phase 1 backend; it was decommissioned at the end of Phase 2 (final export in `local/firestore-export/`).
 
-**Cache invariant.** `gcTime` must stay ≥ the persister `maxAge` (30 days) or the restored cache is dropped. Bump the `buster` string in `main.tsx` on any breaking cache-shape change.
+**Cache invariant.** `gcTime` must stay ≥ the persister `maxAge` (30 days) or the restored cache is dropped. It is `Infinity`, because a finite value above setTimeout's 2^31-1 ms (about 24.8 days) fires at once and drops every restored query. Bump the `buster` string in `main.tsx` on any breaking cache-shape change.
 
 ---
 
