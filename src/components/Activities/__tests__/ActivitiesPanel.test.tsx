@@ -3,8 +3,10 @@ import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/Layout/Toast';
 import { registerMutationDefaults } from '@/lib/mutationDefaults';
 import { tripKeys } from '@/lib/queryClient';
+import { signMediaPaths } from '@/services/supabaseService';
 import type { ScenicWaypoint } from '@/types/map';
 import type { Activity, Todo, TripData } from '@/types/trip';
 import { ActivitiesPanel } from '../ActivitiesPanel';
@@ -96,7 +98,11 @@ const renderPanel = (overrides: Partial<typeof baseProps> = {}) => {
   const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
   registerMutationDefaults(client);
   client.setQueryData(tripKeys.detail('t1'), structuredClone(trip));
-  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
   const { rerender } = render(<ActivitiesPanel {...propsFor(overrides)} />, { wrapper });
   return {
     // RTL re-applies the wrapper on rerender, so the bare element goes in here:
@@ -442,5 +448,92 @@ describe('ActivitiesPanel todo chips', () => {
     await openJournal(user);
 
     expect(screen.getByText('Ready now')).toBeInTheDocument();
+  });
+});
+
+describe('ActivitiesPanel journal tidy controls', () => {
+  const tidyTrip: TripData = {
+    ...trip,
+    journal_entries: [{ entry_id: 'e1', title: 'Noodles', date: '2026-07-15', created_at: '2026-07-15T08:00:00Z' }],
+    journal_media: [
+      {
+        media_id: 'm1',
+        entry_id: 'e1',
+        date: '2026-07-15',
+        kind: 'photo',
+        path: 't1/m1/original.jpg',
+        display_path: 't1/m1/display.jpg',
+        mime_type: 'image/jpeg',
+        created_at: '2026-07-15T08:00:00Z',
+      },
+    ],
+    stops: [
+      {
+        stop_id: 's1',
+        name: 'Tokyo',
+        date: { from: '2026-07-12', to: '2026-07-19' },
+        duration_days: 7,
+        location: { lat: 1, lng: 2 },
+        activities: [],
+        scenic_waypoints: [],
+      },
+    ],
+  };
+
+  const renderTidy = () => {
+    const client = new QueryClient({ defaultOptions: { mutations: { retry: false } } });
+    registerMutationDefaults(client);
+    client.setQueryData(tripKeys.detail('t1'), structuredClone(tidyTrip));
+    return render(
+      <QueryClientProvider client={client}>
+        <ToastProvider>
+          <ActivitiesPanel {...baseProps} tripData={tidyTrip} />
+        </ToastProvider>
+      </QueryClientProvider>
+    );
+  };
+
+  beforeEach(() => {
+    vi.mocked(signMediaPaths).mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('puts Edit and Delete on a journal entry', async () => {
+    const user = userEvent.setup();
+    renderTidy();
+    await openJournal(user);
+
+    expect(screen.getByRole('button', { name: 'Edit Noodles' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete Noodles' })).toBeEnabled();
+
+    await user.click(screen.getByRole('button', { name: 'Edit Noodles' }));
+    expect(screen.getByRole('heading', { name: 'Edit entry' })).toBeInTheDocument();
+  });
+
+  it('puts Edit and Delete in the photo viewer', async () => {
+    const user = userEvent.setup();
+    renderTidy();
+    await openJournal(user);
+
+    await user.click(screen.getByRole('button', { name: 'Photo 1 of Noodles' }));
+
+    expect(screen.getByRole('button', { name: 'Edit photo' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Delete photo' })).toBeEnabled();
+  });
+
+  it('keeps the tidy controls visible but disabled while offline', async () => {
+    vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    const user = userEvent.setup();
+    renderTidy();
+    await openJournal(user);
+
+    expect(screen.getByRole('button', { name: 'Edit Noodles' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Delete Noodles' })).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'Photo 1 of Noodles' }));
+    expect(screen.getByRole('button', { name: 'Edit photo' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Delete photo' })).toBeDisabled();
   });
 });

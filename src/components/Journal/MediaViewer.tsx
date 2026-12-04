@@ -145,7 +145,10 @@ const stepButton =
   'flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white active:bg-white/30 aria-disabled:opacity-40';
 
 export const MediaViewer = ({ items, startIndex, title, urls, onClose, renderActions }: MediaViewerProps) => {
-  const [index, setIndex] = useState(() => Math.min(Math.max(startIndex, 0), Math.max(items.length - 1, 0)));
+  const [shownIndex, setIndex] = useState(() => Math.min(Math.max(startIndex, 0), Math.max(items.length - 1, 0)));
+  // Deleting or moving the last item on screen leaves the index past the end;
+  // the viewer shows the one before it instead of going blank.
+  const index = Math.min(shownIndex, Math.max(items.length - 1, 0));
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const current = items[index];
@@ -172,7 +175,7 @@ export const MediaViewer = ({ items, startIndex, title, urls, onClose, renderAct
     return null;
   }
 
-  const go = (delta: number) => setIndex((i) => Math.min(Math.max(i + delta, 0), items.length - 1));
+  const go = (delta: number) => setIndex(Math.min(Math.max(index + delta, 0), items.length - 1));
 
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     const dialog = dialogRef.current;

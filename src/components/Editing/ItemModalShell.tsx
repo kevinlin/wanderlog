@@ -8,11 +8,22 @@ interface ItemModalShellProps {
   isPending?: boolean;
   onClose: () => void;
   onSubmit: () => void;
+  // Keeps Save off without the pending label, for a form that can't save right now.
+  submitDisabled?: boolean;
   title: string;
 }
 
 // Generic editing dialog: title bar, scrollable form body, Save/Cancel footer.
-export const ItemModalShell = ({ title, isOpen, onClose, onSubmit, isPending = false, error, children }: ItemModalShellProps) => {
+export const ItemModalShell = ({
+  title,
+  isOpen,
+  onClose,
+  onSubmit,
+  isPending = false,
+  submitDisabled = false,
+  error,
+  children,
+}: ItemModalShellProps) => {
   if (!isOpen) {
     return null;
   }
@@ -57,7 +68,7 @@ export const ItemModalShell = ({ title, isOpen, onClose, onSubmit, isPending = f
             </button>
             <button
               className="rounded-lg bg-alpine-teal-deep px-4 py-2 font-medium text-white transition-colors hover:bg-alpine-teal-deep/90 disabled:opacity-50"
-              disabled={isPending}
+              disabled={isPending || submitDisabled}
               type="submit"
             >
               {isPending ? 'Saving…' : 'Save'}

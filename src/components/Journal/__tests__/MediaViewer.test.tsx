@@ -274,6 +274,16 @@ describe('MediaViewer from the strip', () => {
     expect(document.querySelector('video')).toBeNull();
   });
 
+  it('steps back to the last item when the one on screen is removed from the end', () => {
+    const { rerender } = renderViewer({ startIndex: 2 });
+    expect(screen.getByText('3 of 3')).toBeInTheDocument();
+
+    rerender(<MediaViewer items={items.slice(0, 2)} onClose={vi.fn()} startIndex={2} title="Drone show" urls={urls} />);
+
+    expect(screen.getByRole('dialog', { name: 'Drone show' })).toBeInTheDocument();
+    expect(screen.getByText('2 of 2')).toBeInTheDocument();
+  });
+
   it('opens at the thumbnail that was pressed', async () => {
     renderStrip();
 

@@ -8,7 +8,7 @@ import { WeatherCard } from '@/components/Cards/WeatherCard';
 import { AccommodationFormModal } from '@/components/Editing/AccommodationFormModal';
 import { ActivityFormModal } from '@/components/Editing/ActivityFormModal';
 import { WaypointFormModal } from '@/components/Editing/WaypointFormModal';
-import { JournalTab } from '@/components/Journal';
+import { JournalEntryActions, JournalMediaActions, JournalTab } from '@/components/Journal';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
 import { buildActivityTodoMap } from '@/components/Todos/todoSelectors';
 import { useAppStateContext } from '@/contexts/AppStateContext';
@@ -480,6 +480,8 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               onItemDone={onItemDone}
               onSelect={onActivitySelect}
               onSelectEntry={handleSelectEntry}
+              renderEntryActions={(entry) => <JournalEntryActions entry={entry} trip={tripData} tripId={tripId} />}
+              renderMediaActions={(media) => <JournalMediaActions key={media.media_id} media={media} trip={tripData} tripId={tripId} />}
               selectedActivityId={selectedActivityId}
               stopId={baseId}
               todoByActivity={todoByActivity}
