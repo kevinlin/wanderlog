@@ -8,6 +8,13 @@ export const registerMutationDefaults = (queryClient: QueryClient): void => {
   queryClient.setMutationDefaults([...VISIT_MUTATION_KEY], buildVisitMutationDefaults(queryClient));
 };
 
+// PersistQueryClientProvider awaits onSuccess before it leaves restore, so
+// returning this promise held the app on the loading screen for as long as a
+// resumed write waited on a backend that never answered.
+export const resumeQueuedWrites = (queryClient: QueryClient): void => {
+  queryClient.resumePausedMutations();
+};
+
 // Only a mutation whose key has defaults registered above can run again after a
 // reload. Any other paused write - a todo queued behind its trip scope, an
 // activity edit made offline - would be restored with no function and no

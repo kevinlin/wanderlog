@@ -4,7 +4,7 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
-## [4.0.0] - 2026-12-04
+## [4.0.0] - 2026-12-05
 
 ### Added
 
@@ -21,6 +21,11 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 - The Visited section is gone from the activities panel. Everything you ticked is in the Journal tab, with the same untick, edit and delete controls.
 - Deleting a trip also deletes its stored photos and videos.
 - The database now rejects an impossible visit time (such as 30 February) and a negative visit duration from any writer. Stops and activities can no longer move to another trip.
+
+### Fixed
+
+- Opening the app while Supabase can't be reached now shows the trip saved on the device. Before, the saved trip was dropped the moment it loaded, so the app stayed on the loading screen.
+- Ticks waiting to sync no longer keep the app on the loading screen when the device is online but Supabase doesn't answer. The trip opens, and the ticks send once Supabase replies.
 
 ### Upgrade notes
 
