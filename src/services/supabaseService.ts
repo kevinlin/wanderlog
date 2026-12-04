@@ -1,10 +1,13 @@
 import { getSupabase } from '@/config/supabase';
 import type { TripData, TripSummary } from '@/types/trip';
+import { fetchJournalRows } from './journalRead';
 import {
   TRIP_DETAIL_SELECT,
   TRIP_LIBRARY_SELECT,
   type TripRowNested,
   type TripSummaryRow,
+  toJournalEntry,
+  toJournalMedia,
   toTripData,
   toTripSummary,
 } from './supabaseMappers';
@@ -27,12 +30,48 @@ export type {
 // client-injected write module (tripWrites), keeping the browser-facing
 // signatures that hooks and their tests depend on.
 
-export async function fetchTripById(tripId: string): Promise<TripData | null> {
+async function readTripTree(tripId: string): Promise<TripRowNested | null> {
   const { data, error } = await getSupabase().from('trips').select(TRIP_DETAIL_SELECT).eq('id', tripId).maybeSingle();
   if (error) {
     throw new Error(error.message);
   }
-  return data ? toTripData(data as TripRowNested) : null;
+  return data ? (data as TripRowNested) : null;
+}
+
+// The journal is read apart from the tree (see journalRead) and merged here, so
+// every write stays on the one cached TripData. A failed journal page rejects
+// the whole call: the query never caches a trip with a half-read journal, and a
+// screen already showing cached data keeps showing it.
+export async function fetchTripById(tripId: string): Promise<TripData | null> {
+  const [row, journal] = await Promise.all([readTripTree(tripId), fetchJournalRows(getSupabase(), tripId)]);
+  if (!row) {
+    return null;
+  }
+  return {
+    ...toTripData(row),
+    journal_entries: journal.entries.map(toJournalEntry),
+    journal_media: journal.media.map(toJournalMedia),
+  };
+}
+
+const JOURNAL_BUCKET = 'journal';
+const SIGNED_URL_TTL_SECONDS = 3600;
+
+export async function signMediaPaths(paths: string[], expiresIn = SIGNED_URL_TTL_SECONDS): Promise<Record<string, string>> {
+  if (paths.length === 0) {
+    return {};
+  }
+  const { data, error } = await getSupabase().storage.from(JOURNAL_BUCKET).createSignedUrls(paths, expiresIn);
+  if (error) {
+    throw new Error(error.message);
+  }
+  const urls: Record<string, string> = {};
+  for (const item of data ?? []) {
+    if (item.path && item.signedUrl && !item.error) {
+      urls[item.path] = item.signedUrl;
+    }
+  }
+  return urls;
 }
 
 export async function fetchTripSummaries(): Promise<TripSummary[]> {

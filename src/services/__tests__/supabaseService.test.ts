@@ -28,9 +28,14 @@ const fromSpy = vi.fn(() => ({
   upsert: mockUpsert,
   delete: vi.fn(() => ({ eq: mockDeleteEq })),
 }));
+const mockCreateSignedUrls = vi.fn();
+const storageFrom = vi.fn(() => ({ createSignedUrls: mockCreateSignedUrls }));
 vi.mock('@/config/supabase', () => ({
-  getSupabase: () => ({ from: fromSpy }),
+  getSupabase: () => ({ from: fromSpy, storage: { from: storageFrom } }),
 }));
+
+const mockFetchJournalRows = vi.hoisted(() => vi.fn());
+vi.mock('../journalRead', () => ({ fetchJournalRows: mockFetchJournalRows }));
 
 import type { TripData } from '@/types/trip';
 import {
@@ -49,6 +54,7 @@ import {
   importTrip,
   reorderActivities,
   setTodoDone,
+  signMediaPaths,
   updateActivity,
   updateStop,
   updateTodo,
@@ -77,7 +83,10 @@ const importableTrip: TripData = {
 };
 
 describe('supabaseService reads', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [] });
+  });
 
   it('fetchTripById returns mapped TripData', async () => {
     mockMaybeSingle.mockResolvedValue({
@@ -562,5 +571,163 @@ describe('supabaseService importTrip', () => {
     mockDeleteEq.mockResolvedValue({ error: null });
     await expect(importTrip(importableTrip)).rejects.toThrow('stops boom');
     expect(mockDeleteEq).toHaveBeenCalledWith('id', importableTrip.trip_id);
+  });
+});
+
+const treeRow = {
+  id: 't1',
+  name: 'China',
+  description: null,
+  destination: null,
+  start_date: '2026-12-11',
+  end_date: '2026-12-20',
+  timezone: 'Asia/Shanghai',
+  created_at: 'x',
+  updated_at: 'x',
+  stops: [],
+};
+
+describe('fetchTripById journal merge', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mockFetchJournalRows.mockResolvedValue({ entries: [], media: [] });
+  });
+
+  it('merges the mapped journal rows into TripData', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: treeRow, error: null });
+    mockFetchJournalRows.mockResolvedValue({
+      entries: [
+        {
+          id: 'e1',
+          trip_id: 't1',
+          stop_id: null,
+          occurred_on: '2026-12-12',
+          occurred_time: '09:00',
+          duration_minutes: null,
+          title: 'Breakfast',
+          note: null,
+          place_name: null,
+          lat: null,
+          lng: null,
+          source: 'hermes',
+          created_at: 'c',
+          updated_at: 'u',
+        },
+      ],
+      media: [
+        {
+          id: 'm1',
+          trip_id: 't1',
+          taken_on: '2026-12-12',
+          entry_id: 'e1',
+          activity_id: null,
+          waypoint_id: null,
+          stop_id: null,
+          kind: 'photo',
+          path: 't1/m1/original.jpg',
+          display_path: 't1/m1/display.jpg',
+          preview_path: null,
+          mime_type: 'image/jpeg',
+          bytes: null,
+          width: null,
+          height: null,
+          duration_seconds: null,
+          taken_at: null,
+          caption: null,
+          lat: null,
+          lng: null,
+          source: null,
+          created_at: 'c',
+          updated_at: 'u',
+        },
+      ],
+    });
+
+    const trip = await fetchTripById('t1');
+
+    expect(mockFetchJournalRows).toHaveBeenCalledWith(expect.anything(), 't1');
+    expect(trip?.trip_name).toBe('China');
+    expect(trip?.journal_entries).toEqual([
+      { entry_id: 'e1', date: '2026-12-12', time: '09:00', title: 'Breakfast', source: 'hermes', created_at: 'c' },
+    ]);
+    expect(trip?.journal_media).toEqual([
+      {
+        media_id: 'm1',
+        date: '2026-12-12',
+        entry_id: 'e1',
+        kind: 'photo',
+        path: 't1/m1/original.jpg',
+        display_path: 't1/m1/display.jpg',
+        mime_type: 'image/jpeg',
+        created_at: 'c',
+      },
+    ]);
+  });
+
+  it('carries empty arrays for a trip with no journal, not undefined', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: treeRow, error: null });
+    const trip = await fetchTripById('t1');
+    expect(trip?.journal_entries).toEqual([]);
+    expect(trip?.journal_media).toEqual([]);
+  });
+
+  it('still returns null for a missing trip', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: null, error: null });
+    expect(await fetchTripById('nope')).toBeNull();
+  });
+
+  it('rejects when the journal read fails', async () => {
+    mockMaybeSingle.mockResolvedValue({ data: treeRow, error: null });
+    mockFetchJournalRows.mockRejectedValue(new Error('journal_media page failed'));
+    await expect(fetchTripById('t1')).rejects.toThrow('journal_media page failed');
+  });
+
+  it('starts the journal read without waiting for the tree read', async () => {
+    let releaseTree: (value: unknown) => void = () => undefined;
+    mockMaybeSingle.mockReturnValue(new Promise((resolve) => (releaseTree = resolve)));
+    const pending = fetchTripById('t1');
+    await Promise.resolve();
+    expect(mockFetchJournalRows).toHaveBeenCalledTimes(1);
+    releaseTree({ data: treeRow, error: null });
+    await pending;
+  });
+});
+
+describe('signMediaPaths', () => {
+  beforeEach(() => vi.clearAllMocks());
+
+  it('maps each path to its signed URL from the journal bucket, one hour by default', async () => {
+    mockCreateSignedUrls.mockResolvedValue({
+      data: [
+        { path: 'a', signedUrl: 'https://s/a', error: null },
+        { path: 'b', signedUrl: 'https://s/b', error: null },
+      ],
+      error: null,
+    });
+    expect(await signMediaPaths(['a', 'b'])).toEqual({ a: 'https://s/a', b: 'https://s/b' });
+    expect(storageFrom).toHaveBeenCalledWith('journal');
+    expect(mockCreateSignedUrls).toHaveBeenCalledWith(['a', 'b'], 3600);
+  });
+
+  it('leaves out paths that failed to sign', async () => {
+    mockCreateSignedUrls.mockResolvedValue({
+      data: [
+        { path: 'a', signedUrl: 'https://s/a', error: null },
+        { path: 'b', signedUrl: null, error: 'Object not found' },
+      ],
+      error: null,
+    });
+    expect(await signMediaPaths(['a', 'b'], 60)).toEqual({ a: 'https://s/a' });
+    expect(mockCreateSignedUrls).toHaveBeenCalledWith(['a', 'b'], 60);
+  });
+
+  it('throws when the whole call fails', async () => {
+    mockCreateSignedUrls.mockResolvedValue({ data: null, error: { message: 'denied' } });
+    await expect(signMediaPaths(['a'])).rejects.toThrow('denied');
+  });
+
+  it('does not call storage for an empty list', async () => {
+    expect(await signMediaPaths([])).toEqual({});
+    expect(mockCreateSignedUrls).not.toHaveBeenCalled();
   });
 });

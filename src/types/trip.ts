@@ -20,6 +20,11 @@ export interface TripData {
   constraints?: TripConstraints;
   created_at?: string;
   end_date?: string; // YYYY-MM-DD, from the stored trip row
+  // Optional: only the browser's detail read carries them, and a cache
+  // persisted before Phase 6 has none. Absent means "not loaded yet", which
+  // readers treat as [] but the Journal tab words differently from "empty".
+  journal_entries?: JournalEntry[];
+  journal_media?: JournalMedia[];
   start_date?: string; // YYYY-MM-DD, from the stored trip row
   stops: TripBase[];
   timezone: string;
@@ -82,6 +87,43 @@ export interface Todo {
 
 // The fields the active count needs; what the library summary carries.
 export type TodoWindow = Pick<Todo, 'opens_on' | 'done'>;
+
+export interface JournalEntry {
+  created_at: string; // ordering tie-break for untimed entries
+  date: string; // YYYY-MM-DD, trip timezone (occurred_on)
+  duration_minutes?: number;
+  entry_id: string;
+  note?: string;
+  place?: { lat?: number; lng?: number; name?: string };
+  source?: string;
+  stop_id?: string;
+  time?: string; // HH:mm, trip-local (occurred_time)
+  title: string;
+}
+
+export interface JournalMedia {
+  activity_id?: string;
+  bytes?: number;
+  caption?: string;
+  created_at: string; // ordering tie-break
+  date: string; // YYYY-MM-DD (taken_on)
+  display_path: string;
+  duration_seconds?: number;
+  entry_id?: string;
+  height?: number;
+  kind: 'photo' | 'video';
+  lat?: number;
+  lng?: number;
+  media_id: string;
+  mime_type: string;
+  path: string;
+  preview_path?: string;
+  source?: string;
+  stop_id?: string;
+  taken_at?: string; // YYYY-MM-DD HH:mm, trip-local
+  waypoint_id?: string;
+  width?: number;
+}
 
 export const ActivityType = {
   RESTAURANT: 'restaurant',

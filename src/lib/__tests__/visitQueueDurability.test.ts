@@ -2,8 +2,8 @@ import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persi
 import { onlineManager, QueryClient } from '@tanstack/react-query';
 import { persistQueryClientRestore, persistQueryClientSave } from '@tanstack/react-query-persist-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { registerMutationDefaults } from '../mutationDefaults';
-import { tripKeys } from '../queryClient';
+import { registerMutationDefaults, shouldPersistMutation } from '../mutationDefaults';
+import { PERSIST_MAX_AGE_MS, shouldPersistQuery, tripKeys } from '../queryClient';
 import { VISIT_MUTATION_KEY, type VisitVariables } from '../visitMutation';
 
 const writeVisitFields = vi.hoisted(() => vi.fn());
@@ -125,5 +125,68 @@ describe('two writes queued offline for one item', () => {
     const item = client.getQueryData<ReturnType<typeof trip>>(tripKeys.detail('t1'))?.stops[0].activities[0];
     expect(item?.remarks).toBe('great views');
     expect(item?.visit_duration_minutes).toBe(80);
+  });
+});
+
+// A device that ran 3.2.1 holds a persisted client with no journal arrays and
+// visit writes still waiting for a connection. Phase 6 keeps the buster, so the
+// restore must keep both.
+describe('upgrade replay from 3.2.1', () => {
+  const BUSTER = 'phase5-v1';
+  const phase5Options = { shouldDehydrateMutation: shouldPersistMutation };
+  const phase6Options = { shouldDehydrateMutation: shouldPersistMutation, shouldDehydrateQuery: shouldPersistQuery };
+
+  beforeEach(() => {
+    writeVisitFields.mockReset();
+    writeVisitFields.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    onlineManager.setOnline(true);
+  });
+
+  const pausedCount = (client: QueryClient) =>
+    client
+      .getMutationCache()
+      .getAll()
+      .filter((m) => m.state.isPaused).length;
+
+  it('restores the trip without journal arrays while offline, then replays both writes in order', async () => {
+    onlineManager.setOnline(false);
+    const shipped = clientWithTrip();
+    const persister = memoryPersister();
+    queue(shipped, tickVars);
+    queue(shipped, noteVars);
+    await vi.waitFor(() => expect(pausedCount(shipped)).toBe(2));
+    await persistQueryClientSave({ queryClient: shipped, persister, buster: BUSTER, dehydrateOptions: phase5Options });
+
+    const restored = new QueryClient();
+    registerMutationDefaults(restored);
+    await persistQueryClientRestore({ queryClient: restored, persister, buster: BUSTER, maxAge: PERSIST_MAX_AGE_MS });
+
+    const cached = restored.getQueryData<ReturnType<typeof trip> & { journal_entries?: unknown; journal_media?: unknown }>(
+      tripKeys.detail('t1')
+    );
+    expect(cached?.trip_name).toBe('Japan');
+    expect(cached?.journal_entries).toBeUndefined();
+    expect(cached?.journal_media).toBeUndefined();
+    expect(pausedCount(restored)).toBe(2);
+    expect(writeVisitFields).not.toHaveBeenCalled();
+
+    // What the provider does next: save again, now with the Phase 6 options.
+    await persistQueryClientSave({ queryClient: restored, persister, buster: BUSTER, dehydrateOptions: phase6Options });
+    const upgraded = new QueryClient();
+    registerMutationDefaults(upgraded);
+    await persistQueryClientRestore({ queryClient: upgraded, persister, buster: BUSTER, maxAge: PERSIST_MAX_AGE_MS });
+    expect(upgraded.getQueryData(tripKeys.detail('t1'))).toBeDefined();
+    expect(pausedCount(upgraded)).toBe(2);
+
+    onlineManager.setOnline(true);
+    await upgraded.resumePausedMutations();
+
+    expect(writeVisitFields.mock.calls).toEqual([
+      ['activities', 'act-1', { is_done: true, visited_at: '2026-07-15 14:32' }],
+      ['activities', 'act-1', { visit_duration_minutes: 80, remarks: 'great views' }],
+    ]);
   });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildRows,
+  type JournalEntryRow,
+  type JournalMediaRow,
   type TodoRow,
   TRIP_DETAIL_SELECT,
   TRIP_LIBRARY_SELECT,
@@ -8,6 +10,8 @@ import {
   TRIP_SUMMARY_SELECT,
   type TripRowNested,
   type TripSummaryRow,
+  toJournalEntry,
+  toJournalMedia,
   toTodo,
   toTodoWindow,
   toTripData,
@@ -419,5 +423,149 @@ describe('buildRows', () => {
     };
     const bundle = buildRows(noName, '202512_NZ');
     expect(bundle.accommodations).toEqual([]);
+  });
+});
+
+const entryRow = (over: Partial<JournalEntryRow> = {}): JournalEntryRow => ({
+  id: 'e1',
+  trip_id: 't1',
+  stop_id: null,
+  occurred_on: '2026-12-15',
+  occurred_time: null,
+  duration_minutes: null,
+  title: 'Drone show',
+  note: null,
+  place_name: null,
+  lat: null,
+  lng: null,
+  source: null,
+  created_at: '2026-12-15T10:00:00Z',
+  updated_at: '2026-12-15T10:00:00Z',
+  ...over,
+});
+
+const mediaRow = (over: Partial<JournalMediaRow> = {}): JournalMediaRow => ({
+  id: 'm1',
+  trip_id: 't1',
+  taken_on: '2026-12-15',
+  entry_id: null,
+  activity_id: null,
+  waypoint_id: null,
+  stop_id: null,
+  kind: 'photo',
+  path: 't1/m1/original.heic',
+  display_path: 't1/m1/display.jpg',
+  preview_path: null,
+  mime_type: 'image/heic',
+  bytes: null,
+  width: null,
+  height: null,
+  duration_seconds: null,
+  taken_at: null,
+  caption: null,
+  lat: null,
+  lng: null,
+  source: null,
+  created_at: '2026-12-15T10:00:00Z',
+  updated_at: '2026-12-15T10:00:00Z',
+  ...over,
+});
+
+describe('toJournalEntry', () => {
+  it('renames the date and time columns and the id', () => {
+    const entry = toJournalEntry(
+      entryRow({ occurred_time: '19:30', duration_minutes: 45, stop_id: 's1', source: 'hermes', note: 'Lovely' })
+    );
+    expect(entry).toEqual({
+      entry_id: 'e1',
+      date: '2026-12-15',
+      time: '19:30',
+      duration_minutes: 45,
+      stop_id: 's1',
+      title: 'Drone show',
+      note: 'Lovely',
+      source: 'hermes',
+      created_at: '2026-12-15T10:00:00Z',
+    });
+  });
+
+  it('leaves null columns absent, with no place when all three place columns are null', () => {
+    const entry = toJournalEntry(entryRow());
+    expect(entry).toEqual({ entry_id: 'e1', date: '2026-12-15', title: 'Drone show', created_at: '2026-12-15T10:00:00Z' });
+    expect(entry.place).toBeUndefined();
+    expect(entry.time).toBeUndefined();
+    expect(entry.note).toBeUndefined();
+  });
+
+  it('builds a place from whichever of name and coordinates are present', () => {
+    expect(toJournalEntry(entryRow({ place_name: 'The Bund' })).place).toEqual({ name: 'The Bund' });
+    expect(toJournalEntry(entryRow({ lat: 31.2, lng: 121.5 })).place).toEqual({ lat: 31.2, lng: 121.5 });
+    expect(toJournalEntry(entryRow({ place_name: 'The Bund', lat: 0, lng: 0 })).place).toEqual({ name: 'The Bund', lat: 0, lng: 0 });
+  });
+});
+
+describe('toJournalMedia', () => {
+  it('renames taken_on and the id, and keeps the files', () => {
+    const media = toJournalMedia(
+      mediaRow({
+        kind: 'video',
+        preview_path: 't1/m1/preview.mp4',
+        taken_at: '2026-12-15 19:41',
+        bytes: 120,
+        duration_seconds: 12.5,
+        caption: 'Show',
+      })
+    );
+    expect(media).toMatchObject({
+      media_id: 'm1',
+      date: '2026-12-15',
+      kind: 'video',
+      path: 't1/m1/original.heic',
+      display_path: 't1/m1/display.jpg',
+      preview_path: 't1/m1/preview.mp4',
+      mime_type: 'image/heic',
+      taken_at: '2026-12-15 19:41',
+      bytes: 120,
+      duration_seconds: 12.5,
+      caption: 'Show',
+    });
+  });
+
+  it('leaves null columns absent', () => {
+    const media = toJournalMedia(mediaRow());
+    expect(media).toEqual({
+      media_id: 'm1',
+      date: '2026-12-15',
+      kind: 'photo',
+      path: 't1/m1/original.heic',
+      display_path: 't1/m1/display.jpg',
+      mime_type: 'image/heic',
+      created_at: '2026-12-15T10:00:00Z',
+    });
+    expect([
+      media.entry_id,
+      media.activity_id,
+      media.waypoint_id,
+      media.stop_id,
+      media.preview_path,
+      media.caption,
+      media.taken_at,
+    ]).toEqual([undefined, undefined, undefined, undefined, undefined, undefined, undefined]);
+    expect([media.lat, media.lng]).toEqual([undefined, undefined]);
+  });
+
+  it('carries the parent link and keeps a zero coordinate', () => {
+    const media = toJournalMedia(mediaRow({ entry_id: 'e1', lat: 0, lng: 0 }));
+    expect(media.entry_id).toBe('e1');
+    expect(media.lat).toBe(0);
+    expect(media.lng).toBe(0);
+  });
+});
+
+describe('toTripData journal', () => {
+  it('adds no journal keys: the agent output is unchanged', () => {
+    const trip = toTripData(tripRow);
+    expect('journal_entries' in trip).toBe(false);
+    expect('journal_media' in trip).toBe(false);
   });
 });

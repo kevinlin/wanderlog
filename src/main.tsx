@@ -5,7 +5,7 @@ import './index.css';
 import { AppStateProvider } from '@/contexts/AppStateContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { registerMutationDefaults, shouldPersistMutation } from '@/lib/mutationDefaults';
-import { PERSIST_MAX_AGE_MS, persister, queryClient } from '@/lib/queryClient';
+import { PERSIST_MAX_AGE_MS, persister, queryClient, shouldPersistQuery } from '@/lib/queryClient';
 import App from './App.tsx';
 
 // Before render: a hydrated mutation recovers its callbacks only from the
@@ -23,7 +23,7 @@ createRoot(document.getElementById('root')!).render(
         persister,
         maxAge: PERSIST_MAX_AGE_MS,
         buster: 'phase5-v1',
-        dehydrateOptions: { shouldDehydrateMutation: shouldPersistMutation },
+        dehydrateOptions: { shouldDehydrateMutation: shouldPersistMutation, shouldDehydrateQuery: shouldPersistQuery },
       }}
     >
       <AuthProvider>

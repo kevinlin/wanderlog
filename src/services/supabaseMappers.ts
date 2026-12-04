@@ -1,3 +1,4 @@
+import type { JournalEntry, JournalMedia } from '@/types';
 import type { ScenicWaypoint } from '@/types/map';
 import type { Accommodation, Activity, Todo, TodoWindow, TripBase, TripData, TripSummary } from '@/types/trip';
 
@@ -102,6 +103,51 @@ export interface TodoRow {
   url: string | null;
 }
 
+// One field per column of journal_entries / journal_media (migration
+// 20261205120000_timeline_rail.sql).
+export interface JournalEntryRow {
+  created_at: string;
+  duration_minutes: number | null;
+  id: string;
+  lat: number | null;
+  lng: number | null;
+  note: string | null;
+  occurred_on: string;
+  occurred_time: string | null;
+  place_name: string | null;
+  source: string | null;
+  stop_id: string | null;
+  title: string;
+  trip_id: string;
+  updated_at: string;
+}
+
+export interface JournalMediaRow {
+  activity_id: string | null;
+  bytes: number | null;
+  caption: string | null;
+  created_at: string;
+  display_path: string;
+  duration_seconds: number | null;
+  entry_id: string | null;
+  height: number | null;
+  id: string;
+  kind: 'photo' | 'video';
+  lat: number | null;
+  lng: number | null;
+  mime_type: string;
+  path: string;
+  preview_path: string | null;
+  source: string | null;
+  stop_id: string | null;
+  taken_at: string | null;
+  taken_on: string;
+  trip_id: string;
+  updated_at: string;
+  waypoint_id: string | null;
+  width: number | null;
+}
+
 export interface TripRowNested extends TripRow {
   stops: StopRowNested[];
   todos?: TodoRow[];
@@ -193,6 +239,55 @@ export const toTodo = (row: TodoRow): Todo => ({
 export const toTodoWindow = (row: Pick<TodoRow, 'opens_on' | 'is_done'>): TodoWindow => ({
   opens_on: orNothing(row.opens_on),
   done: row.is_done,
+});
+
+// Loose == null for the place: a row read before a migration can lack columns.
+const toJournalPlace = (row: Pick<JournalEntryRow, 'place_name' | 'lat' | 'lng'>): JournalEntry['place'] => {
+  if (row.place_name == null && row.lat == null && row.lng == null) {
+    return;
+  }
+  return {
+    ...(row.place_name == null ? {} : { name: row.place_name }),
+    ...(row.lat == null ? {} : { lat: row.lat }),
+    ...(row.lng == null ? {} : { lng: row.lng }),
+  };
+};
+
+export const toJournalEntry = (row: JournalEntryRow): JournalEntry => ({
+  entry_id: row.id,
+  date: row.occurred_on,
+  time: orNothing(row.occurred_time),
+  duration_minutes: orNothing(row.duration_minutes),
+  stop_id: orNothing(row.stop_id),
+  title: row.title,
+  note: orNothing(row.note),
+  place: toJournalPlace(row),
+  source: orNothing(row.source),
+  created_at: row.created_at,
+});
+
+export const toJournalMedia = (row: JournalMediaRow): JournalMedia => ({
+  media_id: row.id,
+  date: row.taken_on,
+  entry_id: orNothing(row.entry_id),
+  activity_id: orNothing(row.activity_id),
+  waypoint_id: orNothing(row.waypoint_id),
+  stop_id: orNothing(row.stop_id),
+  kind: row.kind,
+  path: row.path,
+  display_path: row.display_path,
+  preview_path: orNothing(row.preview_path),
+  mime_type: row.mime_type,
+  bytes: orNothing(row.bytes),
+  width: orNothing(row.width),
+  height: orNothing(row.height),
+  duration_seconds: orNothing(row.duration_seconds),
+  taken_at: orNothing(row.taken_at),
+  caption: orNothing(row.caption),
+  lat: orNothing(row.lat),
+  lng: orNothing(row.lng),
+  source: orNothing(row.source),
+  created_at: row.created_at,
 });
 
 const toScenicWaypoint = (row: ScenicWaypointRow): ScenicWaypoint => ({
