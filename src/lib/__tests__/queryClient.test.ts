@@ -1,6 +1,6 @@
 import { dehydrate, hydrate, QueryClient } from '@tanstack/react-query';
 import { describe, expect, it } from 'vitest';
-import { mediaKeys, shouldPersistQuery, tripKeys, weatherKeys } from '../queryClient';
+import { mediaKeys, queryClient, shouldPersistQuery, tripKeys, weatherKeys } from '../queryClient';
 
 const trip = () => ({
   trip_id: 't1',
@@ -127,5 +127,21 @@ describe('persisting a trip whose journal refetch failed', () => {
     await failedRefetch(source, tripKeys.detail('t1'));
 
     expect(dehydrate(source).queries).toHaveLength(0);
+  });
+});
+
+describe('restoring into the app defaults', () => {
+  // A gcTime above setTimeout's 2^31-1 ms ceiling overflows and fires at once,
+  // so a restored query with no observer yet was collected before the page
+  // subscribed, and a start without a reachable backend showed no trip.
+  it('keeps a restored query that has no observer yet', async () => {
+    const source = new QueryClient();
+    source.setQueryData(tripKeys.detail('t1'), trip());
+    const restored = new QueryClient({ defaultOptions: queryClient.getDefaultOptions() });
+    hydrate(restored, JSON.parse(JSON.stringify(dehydrate(source))));
+
+    await new Promise((resolve) => setTimeout(resolve, 20));
+
+    expect(restored.getQueryData(tripKeys.detail('t1'))).toEqual(trip());
   });
 });

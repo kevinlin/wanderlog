@@ -9,7 +9,10 @@ export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: FIVE_MINUTES_MS,
-      gcTime: THIRTY_DAYS_MS, // must be >= persister maxAge or cache is dropped on restore
+      // Must be >= persister maxAge or the cache is dropped on restore. Not
+      // THIRTY_DAYS_MS: past setTimeout's 2^31-1 ms ceiling the GC timer fires
+      // at once and drops every restored query before the page observes it.
+      gcTime: Number.POSITIVE_INFINITY,
       retry: 1,
     },
   },

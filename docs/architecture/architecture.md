@@ -60,7 +60,7 @@ Done-status is a canonical `is_done` column shared by all users — there is no 
 
 **Migration path.** Legacy trip JSON (`local/trip-data/`, `YYYYMM_LOCATION_trip-plan.json`) imports via `pnpm migrate:supabase` using the service-role key. Schema and RLS live in `supabase/migrations/*.sql` (Supabase CLI). Firebase/Firestore was the Phase 1 backend; it was decommissioned at the end of Phase 2 (final export in `local/firestore-export/`).
 
-**Cache invariant.** `gcTime` must stay ≥ the persister `maxAge` (30 days) or the restored cache is dropped. Bump the `buster` string in `main.tsx` on any breaking cache-shape change.
+**Cache invariant.** `gcTime` must stay ≥ the persister `maxAge` (30 days) or the restored cache is dropped. It is `Infinity`, because a finite value above setTimeout's 2^31-1 ms (about 24.8 days) fires at once and drops every restored query. Bump the `buster` string in `main.tsx` on any breaking cache-shape change.
 
 ---
 

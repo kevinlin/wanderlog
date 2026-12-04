@@ -35,7 +35,7 @@ Break these and things fail in non-obvious ways.
 
 **2. Writes go through `useTripCacheMutation`.** It owns the optimistic pattern: cancel in-flight reads → snapshot → patch a `structuredClone` → roll back with a retry toast on error → invalidate on settle. `useTripMutations` / `useTripLibraryMutations` compose it. New writes follow the same route, not raw `useMutation`.
 
-**3. Persisted cache: `gcTime` ≥ `PERSIST_MAX_AGE_MS` (30 days)** or the IndexedDB cache is dropped on restore. Bump the `buster` string in `main.tsx` on any breaking cache-shape change. Sign-out purges the cache (`clearPersistedCache`).
+**3. Persisted cache: `gcTime` ≥ `PERSIST_MAX_AGE_MS` (30 days)** or the IndexedDB cache is dropped on restore. It is `Infinity`: a finite value above setTimeout's 2^31-1 ms (about 24.8 days) fires at once and drops every restored query. Bump the `buster` string in `main.tsx` on any breaking cache-shape change. Sign-out purges the cache (`clearPersistedCache`).
 
 **4. Supabase access boundary.** `src/config/supabase.ts` creates the browser client; `supabaseService` is the browser's only data-access entry point (a thin adapter binding that client to the shared write modules). Rows ↔ domain types only via `supabaseMappers` (`TRIP_SELECT` pulls the whole trip tree in one nested select; `TRIP_SUMMARY_SELECT` for the library list). The browser uses `TRIP_DETAIL_SELECT` / `TRIP_LIBRARY_SELECT`, which add `todos`; `api/` keeps the shared originals so agent context does not change.
 
