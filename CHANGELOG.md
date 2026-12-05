@@ -4,6 +4,18 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.0.3] - 2026-12-05
+
+### Changed
+
+- **You see the tick before the card goes.** When you tick an item in the Plan, its card stays for a moment, so you see the box fill and the visit time appear. Then the card fades, and the cards below it close the gap. Before, it disappeared the moment you tapped it.
+- **The Journal shows you where it went.** The next time you open the Journal, it scrolls to the item you just ticked. The timeline line draws down to it and its green check pops. Each item gets this once.
+- With reduced motion on, the ticked card shows briefly and then disappears, and nothing moves.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
+
 ## [4.0.2] - 2026-12-05
 
 ### Changed
