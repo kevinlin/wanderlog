@@ -4,6 +4,22 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.0.2] - 2026-12-05
+
+### Changed
+
+- **Journal visits read like the rest of the notebook.** Places you ticked off now show as solid white cards with their names in full. Before, they were crossed out and faded, and the map showed through them. A green check on the timeline, the ticked box and the visit time still mark each one done.
+- **A tidier timeline.** The line down each day ends at the day's last event. Entry times now sit under the title, in the same place as visit times. Day headings are larger than the card titles under them.
+- **Clearer buttons.** "Log visit details" has a clock icon now, so it looks different from the Edit pencil. An entry's Delete button stays gray until you hover over it. On the Plan tab, the download button is teal to match the search button.
+
+### Fixed
+
+- When you open or close Activities with the keyboard, the focus moves to the button that replaces the one you pressed. Before, the focus was lost and the next Tab started from the top of the page. Screen readers now say whether Activities and Scenic Waypoints are open.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
+
 ## [4.0.1] - 2026-12-05
 
 ### Changed
