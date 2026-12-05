@@ -76,7 +76,7 @@ export const Toast: React.FC<ToastProps> = ({ message, type = 'info', duration =
 
   return (
     <div
-      className={`slide-in-from-top-2 fixed top-16 left-1/2 z-50 flex min-w-[300px] max-w-md -translate-x-1/2 transform animate-in items-center gap-3 rounded-lg border px-4 py-3 shadow-lg duration-300 sm:top-4 ${getStyles()}
+      className={`slide-in-from-top-2 fixed top-16 left-1/2 z-60 flex min-w-[300px] max-w-md -translate-x-1/2 transform animate-in items-center gap-3 rounded-lg border px-4 py-3 shadow-lg duration-300 sm:top-4 ${getStyles()}
       `}
     >
       {getIcon()}

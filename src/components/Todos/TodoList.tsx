@@ -1,6 +1,5 @@
 import { ChevronDownIcon, ChevronUpIcon, PlusIcon } from '@heroicons/react/24/outline';
 import { type ReactElement, useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
 import { useToast } from '@/components/Layout/Toast';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
@@ -169,36 +168,29 @@ export function TodoList({ onCoveredChange, today, tripData, tripId }: TodoListP
         </>
       )}
 
-      {/* Portaled: both hosts (the activities panel and the sheet) use backdrop-blur,
-          which makes them the containing block for fixed descendants, so these
-          overlays would be clipped to the host. */}
-      {form &&
-        createPortal(
-          <TodoFormModal
-            isOpen
-            key={form.mode === 'edit' ? form.todo.todo_id : 'new'}
-            onClose={closeForm}
-            todo={form.mode === 'edit' ? form.todo : undefined}
-            tripData={tripData}
-            tripId={tripId}
-          />,
-          document.body
-        )}
+      {form && (
+        <TodoFormModal
+          isOpen
+          key={form.mode === 'edit' ? form.todo.todo_id : 'new'}
+          onClose={closeForm}
+          todo={form.mode === 'edit' ? form.todo : undefined}
+          tripData={tripData}
+          tripId={tripId}
+        />
+      )}
 
-      {deleting &&
-        createPortal(
-          <ConfirmDialog
-            confirmLabel="Delete"
-            message={`Delete "${deleting.title}"? This cannot be undone.`}
-            onCancel={() => {
-              setDeleting(null);
-              returnToList();
-            }}
-            onConfirm={handleConfirmDelete}
-            title="Delete to-do"
-          />,
-          document.body
-        )}
+      {deleting && (
+        <ConfirmDialog
+          confirmLabel="Delete"
+          message={`Delete "${deleting.title}"? This cannot be undone.`}
+          onCancel={() => {
+            setDeleting(null);
+            returnToList();
+          }}
+          onConfirm={handleConfirmDelete}
+          title="Delete to-do"
+        />
+      )}
     </div>
   );
 }

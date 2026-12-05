@@ -1,6 +1,7 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import type React from 'react';
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ItemModalShellProps {
   children: React.ReactNode;
@@ -50,7 +51,9 @@ export const ItemModalShell = ({
     onSubmit();
   };
 
-  return (
+  // Portaled: a host with backdrop-filter (the activities panel, the to-do sheet) becomes the
+  // containing block for fixed descendants and would clip the dialog to itself.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
       <form
         className="flex max-h-[90vh] w-full max-w-md flex-col rounded-xl bg-white shadow-xl outline-hidden"
@@ -92,6 +95,7 @@ export const ItemModalShell = ({
           </div>
         </div>
       </form>
-    </div>
+    </div>,
+    document.body
   );
 };

@@ -1,6 +1,5 @@
 import { PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useEffect, useId, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { DurationInput } from '@/components/Editing/DurationInput';
 import { ItemModalShell } from '@/components/Editing/ItemModalShell';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
@@ -81,7 +80,7 @@ export const JournalEntryFormModal = ({ entry, trip, tripId, isOpen, onClose }: 
 
   const error = online ? mutation.error?.message : "You're offline, so Save is off until you're back.";
 
-  return createPortal(
+  return (
     <ItemModalShell
       error={error}
       isOpen={isOpen}
@@ -203,8 +202,7 @@ export const JournalEntryFormModal = ({ entry, trip, tripId, isOpen, onClose }: 
           ))}
         </select>
       </div>
-    </ItemModalShell>,
-    document.body
+    </ItemModalShell>
   );
 };
 
@@ -278,21 +276,18 @@ export const JournalEntryActions = ({ entry, trip, tripId }: JournalEntryActions
       </button>
       {open === 'edit' && <JournalEntryFormModal entry={entry} isOpen onClose={close} trip={trip} tripId={tripId} />}
       {/* Offline the confirm steps aside, so its Delete can't be pressed; it comes back with the connection. */}
-      {open === 'delete' &&
-        online &&
-        createPortal(
-          <ConfirmDialog
-            confirmLabel="Delete"
-            message={deleteMessage(entry, trip)}
-            onCancel={close}
-            onConfirm={() => {
-              deleteMutation.mutate({ entryId: entry.entry_id });
-              setOpen(null);
-            }}
-            title="Delete entry"
-          />,
-          document.body
-        )}
+      {open === 'delete' && online && (
+        <ConfirmDialog
+          confirmLabel="Delete"
+          message={deleteMessage(entry, trip)}
+          onCancel={close}
+          onConfirm={() => {
+            deleteMutation.mutate({ entryId: entry.entry_id });
+            setOpen(null);
+          }}
+          title="Delete entry"
+        />
+      )}
     </div>
   );
 };

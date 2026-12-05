@@ -1,6 +1,5 @@
 import { PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { ItemModalShell } from '@/components/Editing/ItemModalShell';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
 import { useDeleteMedia, useMoveMedia, useUpdateMediaCaption } from '@/hooks/useJournalMutations';
@@ -132,27 +131,19 @@ const FormBody = ({ media, trip, tripId, onClose }: Omit<MediaFormModalProps, 'i
 };
 
 // Mounted per open, so the fields start from the item each time.
-export const MediaFormModal = ({ isOpen, ...rest }: MediaFormModalProps) =>
-  isOpen ? createPortal(<FormBody {...rest} />, document.body) : null;
+export const MediaFormModal = ({ isOpen, ...rest }: MediaFormModalProps) => (isOpen ? <FormBody {...rest} /> : null);
 
 const DeleteConfirm = ({ media, onCancel, onConfirm }: { media: JournalMedia; onCancel: () => void; onConfirm: () => void }) => {
-  const ref = useRef<HTMLDivElement>(null);
   useEscape(onCancel);
-  // Cancel is the first button: a destructive question opens on the safe answer.
-  useEffect(() => {
-    ref.current?.querySelector('button')?.focus();
-  }, []);
   const kind = kindName(media);
   return (
-    <div ref={ref}>
-      <ConfirmDialog
-        confirmLabel="Delete"
-        message={`Delete this ${kind}? This can't be undone.`}
-        onCancel={onCancel}
-        onConfirm={onConfirm}
-        title={`Delete ${kind}`}
-      />
-    </div>
+    <ConfirmDialog
+      confirmLabel="Delete"
+      message={`Delete this ${kind}? This can't be undone.`}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+      title={`Delete ${kind}`}
+    />
   );
 };
 
@@ -205,19 +196,16 @@ export const JournalMediaActions = ({ media, trip, tripId }: JournalMediaActions
       </button>
       <MediaFormModal isOpen={open === 'edit'} media={media} onClose={close} trip={trip} tripId={tripId} />
       {/* Offline the confirm steps aside, so its Delete can't be pressed; it comes back with the connection. */}
-      {open === 'delete' &&
-        online &&
-        createPortal(
-          <DeleteConfirm
-            media={media}
-            onCancel={close}
-            onConfirm={() => {
-              deleteMutation.mutate({ media });
-              setOpen(null);
-            }}
-          />,
-          document.body
-        )}
+      {open === 'delete' && online && (
+        <DeleteConfirm
+          media={media}
+          onCancel={close}
+          onConfirm={() => {
+            deleteMutation.mutate({ media });
+            setOpen(null);
+          }}
+        />
+      )}
     </div>
   );
 };

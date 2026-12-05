@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 
 interface ConfirmDialogProps {
   confirmLabel: string;
@@ -22,7 +23,8 @@ export const ConfirmDialog = ({ title, message, confirmLabel, onConfirm, onCance
     }
   };
 
-  return (
+  // Portaled for the same reason as ItemModalShell: a backdrop-filter host would clip it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
       <div className="w-full max-w-sm rounded-xl bg-white p-6 shadow-xl">
         <h2 className="font-bold text-gray-900 text-lg">{title}</h2>
@@ -45,6 +47,7 @@ export const ConfirmDialog = ({ title, message, confirmLabel, onConfirm, onCance
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };

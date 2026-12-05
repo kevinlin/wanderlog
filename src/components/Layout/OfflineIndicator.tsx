@@ -49,7 +49,7 @@ export const OfflineIndicator: React.FC = () => {
 
   return (
     <div
-      className={`pointer-events-none fixed top-4 right-4 z-50 flex items-center gap-3 rounded-lg px-4 py-3 shadow-lg transition-all duration-300 ${
+      className={`pointer-events-none fixed top-4 right-4 z-60 flex items-center gap-3 rounded-lg px-4 py-3 shadow-lg transition-all duration-300 ${
         isOnline ? 'border border-green-200 bg-green-50' : 'border border-yellow-200 bg-yellow-50'
       }
       `}
