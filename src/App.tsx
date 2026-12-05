@@ -1,14 +1,25 @@
 import { Analytics } from '@vercel/analytics/react';
+import { lazy } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router';
 import { ProtectedRoute } from '@/components/Auth/ProtectedRoute';
 import { ToastProvider } from '@/components/Layout/Toast';
 import { ForgotPasswordPage } from '@/pages/ForgotPasswordPage';
 import { HomeRedirect } from '@/pages/HomeRedirect';
 import { LoginPage } from '@/pages/LoginPage';
-import { NewTripPage } from '@/pages/NewTripPage';
 import { ResetPasswordPage } from '@/pages/ResetPasswordPage';
-import { TripLibraryPage } from '@/pages/TripLibraryPage';
-import { TripPage } from '@/pages/TripPage';
+
+// The map, drag-and-drop and import code ship in their own chunks, so the first paint doesn't wait on them.
+const loadTripPage = () => import('@/pages/TripPage');
+const loadTripLibraryPage = () => import('@/pages/TripLibraryPage');
+const loadNewTripPage = () => import('@/pages/NewTripPage');
+const TripPage = lazy(() => loadTripPage().then((m) => ({ default: m.TripPage })));
+const TripLibraryPage = lazy(() => loadTripLibraryPage().then((m) => ({ default: m.TripLibraryPage })));
+const NewTripPage = lazy(() => loadNewTripPage().then((m) => ({ default: m.NewTripPage })));
+// Fetched at boot, not on first visit: the chunks download while auth restores, a page opened
+// later still works offline, and a deploy mid-session can't leave a route pointing at a gone chunk.
+loadTripPage();
+loadTripLibraryPage();
+loadNewTripPage();
 
 const App = () => (
   <>

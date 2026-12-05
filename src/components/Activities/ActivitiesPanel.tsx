@@ -486,7 +486,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
 
   return (
     <div
-      className={`fixed right-0 bottom-0 left-0 z-10 rounded-t-xl border-white/20 border-t bg-white/30 shadow-md backdrop-blur-sm transition-all duration-400 ease-in-out sm:absolute sm:top-16 sm:right-4 sm:bottom-auto sm:left-auto sm:rounded-xl sm:border ${mobileClasses}
+      className={`fixed right-0 bottom-0 left-0 z-10 rounded-t-xl border-white/20 border-t bg-white/30 shadow-md backdrop-blur-sm transition-transform duration-400 ease-in-out sm:absolute sm:top-16 sm:right-4 sm:bottom-auto sm:left-auto sm:rounded-xl sm:border ${mobileClasses}
         ${
           isMobile
             ? 'w-full max-w-full overflow-hidden'

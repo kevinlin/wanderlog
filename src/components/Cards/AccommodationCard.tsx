@@ -142,8 +142,12 @@ export const AccommodationCard: React.FC<AccommodationCardProps> = ({ accommodat
             <img
               alt={accommodation.name}
               className="mt-2 h-16 w-16 cursor-pointer rounded-lg object-cover transition-transform hover:scale-105"
+              decoding="async"
+              height={64}
+              loading="lazy"
               onClick={() => setIsImageViewerOpen(true)}
               src={accommodation.thumbnail_url}
+              width={64}
             />
           )}
         </div>

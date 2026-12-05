@@ -203,11 +203,15 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                       <img
                         alt={activity.activity_name}
                         className="h-16 w-16 cursor-pointer rounded-lg object-cover transition-transform hover:scale-105"
+                        decoding="async"
+                        height={64}
+                        loading="lazy"
                         onClick={(e) => {
                           e.stopPropagation();
                           setIsImageViewerOpen(true);
                         }}
                         src={activity.thumbnail_url}
+                        width={64}
                       />
                     </div>
                   )}
