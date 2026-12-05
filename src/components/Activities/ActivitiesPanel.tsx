@@ -23,6 +23,7 @@ import type { Accommodation, Activity, TripData } from '@/types';
 import type { Coordinates, ScenicWaypoint } from '@/types/map';
 import type { POIDetails } from '@/types/poi';
 import { inferActivityType } from '@/utils/activityUtils';
+import { flyTickToJournal } from '@/utils/celebrate';
 import { countStopEvents } from '@/utils/journalUtils';
 import { countActiveTodos } from '@/utils/todoUtils';
 import { partitionByVisit } from '@/utils/tripUtils';
@@ -36,6 +37,8 @@ const MOBILE_MIN_PANEL_HEIGHT = 40; // Just the handle visible
 const MOBILE_TIMELINE_HEIGHT = 88;
 const MOBILE_DEFAULT_PANEL_RATIO = 0.5; // Default to 50% of available height
 const LEAVE_MS = 720;
+// The count-tick's 80ms delay and 320ms rise (index.css), with a little to spare.
+const COUNT_TICK_MS = 480;
 
 type PanelTab = 'plan' | 'journal' | 'todo';
 const PANEL_TABS: PanelTab[] = ['plan', 'journal', 'todo'];
@@ -112,6 +115,13 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   const [leaving, setLeaving] = useState<string[]>([]);
   // Ticked in the Plan since the Journal last showed them; the Journal greets them once.
   const [unseen, setUnseen] = useState<string[]>([]);
+  // Ticks whose check is still flying to the Journal tab. The count waits for them,
+  // so it goes up as the check lands, not before it leaves.
+  const [flying, setFlying] = useState<string[]>([]);
+  // The count-tick plays on the Journal pill for its own short while: from the tap,
+  // or from the landing when a check flies. A class added to a mounted pill would
+  // replay it on the old number, so it is never switched on mid-flight.
+  const [countTicks, setCountTicks] = useState(0);
 
   // Done items leave both planned lists and reappear in the Journal tab, ordered
   // by when they happened (Req 3.1). The full arrays stay untouched for the map,
@@ -124,6 +134,11 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   const tabIds = useId();
   const tabRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({ plan: null, journal: null, todo: null });
   const journalCount = useMemo(() => countStopEvents(tripData, baseId), [tripData, baseId]);
+  // Only flights the cache already counts: the optimistic patch lands a beat after
+  // the tap, and a rollback or a stop change drops the item from this list.
+  const shownJournalCount =
+    journalCount - [...activities, ...scenicWaypoints].filter((item) => item.status?.done && flying.includes(item.activity_id)).length;
+  const journalPillRef = useRef<HTMLSpanElement>(null);
 
   const handleTabKeyDown = (event: React.KeyboardEvent) => {
     const last = PANEL_TABS.length - 1;
@@ -146,12 +161,29 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     tabRefs.current[PANEL_TABS[next]]?.focus();
   };
 
-  // While a card leaves, the Journal tab's count turns over to show where it went.
+  // While a card leaves, the live region says where it went.
   const journalArrived = leaving.length > 0;
+  const tickCount = () => {
+    setCountTicks((n) => n + 1);
+    setTimeout(() => setCountTicks((n) => n - 1), COUNT_TICK_MS);
+  };
   const handleItemDone = (itemId: string) => {
     setLeaving((ids) => [...ids, itemId]);
     setUnseen((ids) => [...ids, itemId]);
     setTimeout(() => setLeaving((ids) => ids.filter((id) => id !== itemId)), LEAVE_MS);
+    const card = [...document.querySelectorAll<HTMLElement>('.plan-list [data-activity-id]')].find(
+      (el) => el.dataset.activityId === itemId
+    );
+    const box = card?.querySelector<HTMLElement>('input[type="checkbox"] + span');
+    const land = () => {
+      setFlying((ids) => ids.filter((id) => id !== itemId));
+      tickCount();
+    };
+    if (box && flyTickToJournal(box, () => journalPillRef.current ?? tabRefs.current.journal, land)) {
+      setFlying((ids) => [...ids, itemId]);
+    } else {
+      tickCount();
+    }
     onItemDone(itemId);
   };
   // JournalTab keeps its own copy from when it opened, so clearing here doesn't cut the greeting short.
@@ -410,10 +442,11 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
 
   const journalPill = (
     <span
-      className={`inline-block rounded-full bg-gray-900/10 px-1.5 text-gray-700 text-xs tabular-nums ${journalArrived ? 'visited-count-tick' : ''}`}
-      key={journalCount}
+      className={`inline-block rounded-full bg-gray-900/10 px-1.5 text-gray-700 text-xs tabular-nums ${countTicks > 0 ? 'visited-count-tick' : ''}`}
+      key={shownJournalCount}
+      ref={journalPillRef}
     >
-      {journalCount}
+      {shownJournalCount}
     </span>
   );
 
@@ -425,7 +458,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
       return (
         <>
           Journal
-          {journalCount > 0 && journalPill}
+          {shownJournalCount > 0 && journalPill}
         </>
       );
     }

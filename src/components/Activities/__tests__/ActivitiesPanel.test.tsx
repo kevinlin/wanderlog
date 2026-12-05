@@ -622,6 +622,34 @@ describe('ActivitiesPanel Plan to Journal handoff', () => {
     await openJournal(user);
     expect(document.querySelector('.journal-arrive')).toBeNull();
   });
+
+  it('flies the check to the Journal tab, and the count goes up as it lands', async () => {
+    let finishFlight = () => {};
+    const animate = vi.fn(() => ({ finished: new Promise<void>((resolve) => (finishFlight = resolve)) }));
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    HTMLElement.prototype.animate = animate as unknown as HTMLElement['animate'];
+    try {
+      const user = userEvent.setup();
+      const { rerender } = renderPanel({ activities: [act('Ramen'), act('Sushi', { status: { done: true } })] });
+
+      await user.click(screen.getByRole('button', { name: /Activities \(1\)/ }));
+      await user.click(screen.getByLabelText('Mark "Ramen" done'));
+      rerender({ activities: [act('Ramen', { status: { done: true } }), act('Sushi', { status: { done: true } })] });
+
+      // The label already says 2; the pill keeps 1 until the check arrives.
+      const journal = screen.getByRole('tab', { name: 'Journal (2)' });
+      expect(within(journal).getByText('1')).toBeInTheDocument();
+      await waitFor(() => expect(animate).toHaveBeenCalled());
+      expect(document.querySelector('body > [aria-hidden="true"]')).not.toBeNull();
+
+      await waitFor(() => expect(within(journal).getByText('2')).toHaveClass('visited-count-tick'), { timeout: 2000 });
+      rtlAct(() => finishFlight());
+      await waitFor(() => expect(document.querySelector('body > [aria-hidden="true"]')).toBeNull());
+    } finally {
+      vi.unstubAllGlobals();
+      Reflect.deleteProperty(HTMLElement.prototype, 'animate');
+    }
+  });
 });
 
 describe('ActivitiesPanel journal entry on the map', () => {
