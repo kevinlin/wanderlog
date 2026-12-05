@@ -1,6 +1,5 @@
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockCreateTodo = vi.fn();
@@ -16,12 +15,7 @@ import type { Todo } from '@/types/trip';
 import { TodoControls } from '../TodoControls';
 import { makeTrip, renderWithTrip, TRIP_ID, todo } from './harness';
 
-const renderControls = (todos: Todo[], children?: ReactNode) =>
-  renderWithTrip(makeTrip(todos), (trip) => (
-    <TodoControls tripData={trip} tripId={TRIP_ID}>
-      {children}
-    </TodoControls>
-  ));
+const renderControls = (todos: Todo[]) => renderWithTrip(makeTrip(todos), (trip) => <TodoControls tripData={trip} tripId={TRIP_ID} />);
 
 const openPanel = () => userEvent.setup().click(screen.getByRole('button', { name: /^To do/ }));
 
@@ -97,19 +91,6 @@ describe('TodoControls badge', () => {
 
       expect(screen.getByRole('button', { name: 'To do' })).toBeInTheDocument();
     });
-  });
-});
-
-describe('TodoControls layout', () => {
-  it('shares one fixed container with whatever sits beside it', () => {
-    renderControls([], <button type="button">Agent</button>);
-
-    const container = screen.getByRole('button', { name: 'To do' }).parentElement;
-    expect(container).toHaveClass('fixed', 'flex');
-    expect(container).toContainElement(screen.getByRole('button', { name: 'Agent' }));
-    expect(screen.getByRole('button', { name: 'To do' }).compareDocumentPosition(screen.getByRole('button', { name: 'Agent' }))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING
-    );
   });
 });
 

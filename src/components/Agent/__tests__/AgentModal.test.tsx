@@ -98,6 +98,37 @@ describe('AgentModal', () => {
     expect(screen.queryByText('Done.')).not.toBeInTheDocument();
   });
 
+  it('puts focus in the prompt when it opens', () => {
+    renderModal({ isOpen: true, onClose: vi.fn() });
+    expect(screen.getByRole('textbox')).toHaveFocus();
+  });
+
+  it('closes on Escape', async () => {
+    const onClose = vi.fn();
+    renderModal({ isOpen: true, onClose });
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('stops listening for Escape once it is closed', async () => {
+    const onClose = vi.fn();
+    const modal = (isOpen: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <AgentModal isOpen={isOpen} onClose={onClose} />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+    const { rerender } = render(modal(true));
+    rerender(modal(false));
+
+    await userEvent.keyboard('{Escape}');
+
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it('disables submit on an empty prompt', () => {
     renderModal({ isOpen: true, onClose: vi.fn() });
     expect(screen.getByRole('button', { name: /ask agent/i })).toBeDisabled();

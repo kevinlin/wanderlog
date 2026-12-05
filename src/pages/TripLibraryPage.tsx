@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
-import { AgentButton } from '@/components/Agent';
 import { UserMenu } from '@/components/Auth/UserMenu';
 import { TripMetadataFormModal } from '@/components/Editing/TripMetadataFormModal';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
@@ -36,17 +35,15 @@ export const TripLibraryPage = () => {
     <div className="min-h-screen bg-sandy-beige/30">
       <UserMenu />
       <main className="mx-auto max-w-5xl px-4 py-8 sm:px-6 sm:py-12">
-        <div className="mb-6 flex items-center justify-between gap-4 sm:mb-8">
+        {/* pr-10 keeps "New trip" clear of the fixed 40px user menu */}
+        <div className="mb-6 flex items-center justify-between gap-4 pr-10 sm:mb-8">
           <h1 className="font-bold text-3xl text-gray-900 sm:text-4xl">Our Trips</h1>
-          <div className="flex items-center gap-3">
-            <AgentButton />
-            <Link
-              className="rounded-xl bg-alpine-teal-deep px-4 py-2 font-medium text-white shadow-xs transition-colors hover:bg-alpine-teal-deep/90 active:bg-alpine-teal-deep"
-              to="/trips/new"
-            >
-              New trip
-            </Link>
-          </div>
+          <Link
+            className="rounded-xl bg-alpine-teal-deep px-4 py-2 font-medium text-white shadow-xs transition-colors hover:bg-alpine-teal-deep/90 active:bg-alpine-teal-deep"
+            to="/trips/new"
+          >
+            New trip
+          </Link>
         </div>
 
         {trips.length === 0 ? (

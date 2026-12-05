@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 interface ConfirmDialogProps {
   confirmLabel: string;
   message: string;
@@ -7,6 +9,13 @@ interface ConfirmDialogProps {
 }
 
 export const ConfirmDialog = ({ title, message, confirmLabel, onConfirm, onCancel }: ConfirmDialogProps) => {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  // Cancel, not Confirm: the safe default for a destructive action.
+  useEffect(() => {
+    cancelRef.current?.focus();
+  }, []);
+
   const handleBackdropClick = (event: React.MouseEvent) => {
     if (event.target === event.currentTarget) {
       onCancel();
@@ -22,6 +31,7 @@ export const ConfirmDialog = ({ title, message, confirmLabel, onConfirm, onCance
           <button
             className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-gray-700 transition-colors hover:bg-gray-50"
             onClick={onCancel}
+            ref={cancelRef}
             type="button"
           >
             Cancel

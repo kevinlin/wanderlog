@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -30,7 +31,7 @@ vi.mock('@/components/Map/MapContainer', () => ({
 // The main view's own children are not under test here; the stubs also keep the
 // agent modal and the sync indicator out of a test that has no QueryClient.
 vi.mock('@/components/Agent', () => ({
-  AgentButton: () => <button type="button">Agent</button>,
+  AgentModal: () => null,
 }));
 vi.mock('@/components/Timeline/TimelineStrip', () => ({ TimelineStrip: () => null }));
 vi.mock('@/components/Activities/ActivitiesPanel', () => ({ ActivitiesPanel: () => null }));
@@ -104,7 +105,7 @@ describe('TripPage', () => {
     expect(screen.getByRole('button', { name: 'To do' })).toBeInTheDocument();
   });
 
-  it('puts the To do button left of the Agent button in the main view', () => {
+  it('keeps the To do button in the main view, with the agent in the user menu instead', async () => {
     mockUseTripData.mockReturnValue({
       tripData: {
         trip_id: 'full',
@@ -128,10 +129,12 @@ describe('TripPage', () => {
     });
     renderTripPage();
 
-    const todo = screen.getByRole('button', { name: 'To do, 1 ready' });
-    const agent = screen.getByRole('button', { name: 'Agent' });
-    expect(todo.parentElement).toBe(agent.parentElement);
-    expect(todo.compareDocumentPosition(agent)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(screen.getByRole('button', { name: 'To do, 1 ready' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /agent/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'User menu' })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+    expect(screen.getByRole('button', { name: /ask the agent/i })).toBeInTheDocument();
   });
 
   // Every failed visit write invalidates the trip, so the refetch that follows

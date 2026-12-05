@@ -69,6 +69,15 @@ describe('TripLibraryPage', () => {
     expect(screen.getByRole('link', { name: /new trip/i })).toHaveAttribute('href', '/trips/new');
   });
 
+  it('keeps the agent out of the header and offers it in the user menu', async () => {
+    renderPage();
+    expect(screen.queryByRole('button', { name: /agent/i })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'User menu' }));
+
+    expect(screen.getByRole('button', { name: /ask the agent/i })).toBeInTheDocument();
+  });
+
   it('invites creating the first trip when the library is empty', () => {
     mockUseTrips.mockReturnValue({ trips: [], isLoading: false, error: null });
     renderPage();

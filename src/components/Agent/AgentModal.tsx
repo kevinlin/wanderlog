@@ -1,6 +1,6 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import { useQueryClient } from '@tanstack/react-query';
-import { type ReactElement, useRef, useState } from 'react';
+import { type ReactElement, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { useAuth } from '@/contexts/AuthContext';
 import { tripKeys } from '@/lib/queryClient';
@@ -42,10 +42,6 @@ export function AgentModal({ isOpen, onClose, tripId }: AgentModalProps): ReactE
   const [requestError, setRequestError] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
 
-  if (!isOpen) {
-    return null;
-  }
-
   const reset = (): void => {
     setPrompt('');
     setPhase('input');
@@ -61,6 +57,24 @@ export function AgentModal({ isOpen, onClose, tripId }: AgentModalProps): ReactE
     reset();
     onClose();
   };
+
+  // Above the isOpen return so the hook order never changes; the listener only exists while the dialog is up.
+  useEffect(() => {
+    if (!isOpen) {
+      return;
+    }
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        handleClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, handleClose]);
+
+  if (!isOpen) {
+    return null;
+  }
 
   const handleBackdropClick = (event: React.MouseEvent): void => {
     if (event.target === event.currentTarget) {
@@ -130,6 +144,7 @@ export function AgentModal({ isOpen, onClose, tripId }: AgentModalProps): ReactE
             <>
               <textarea
                 aria-label="Agent prompt"
+                autoFocus
                 className="min-h-24 w-full resize-y rounded-lg border border-gray-300 p-3 text-sm focus:border-alpine-teal focus:outline-hidden focus:ring-1 focus:ring-alpine-teal"
                 onChange={(event) => setPrompt(event.target.value)}
                 placeholder="Ask about your trips…"

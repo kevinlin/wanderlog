@@ -1,5 +1,6 @@
 import { XMarkIcon } from '@heroicons/react/24/outline';
 import type React from 'react';
+import { useEffect, useRef } from 'react';
 
 interface ItemModalShellProps {
   children: React.ReactNode;
@@ -24,6 +25,16 @@ export const ItemModalShell = ({
   error,
   children,
 }: ItemModalShellProps) => {
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // The form, not its first field: a phone keyboard shouldn't pop up on open.
+  // Keyed on isOpen because some callers keep the shell mounted while closed.
+  useEffect(() => {
+    if (isOpen) {
+      formRef.current?.focus();
+    }
+  }, [isOpen]);
+
   if (!isOpen) {
     return null;
   }
@@ -41,7 +52,12 @@ export const ItemModalShell = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={handleBackdropClick}>
-      <form className="flex max-h-[90vh] w-full max-w-md flex-col rounded-xl bg-white shadow-xl" onSubmit={handleSubmit}>
+      <form
+        className="flex max-h-[90vh] w-full max-w-md flex-col rounded-xl bg-white shadow-xl outline-hidden"
+        onSubmit={handleSubmit}
+        ref={formRef}
+        tabIndex={-1}
+      >
         <div className="flex items-center justify-between border-gray-200 border-b px-6 py-4">
           <h2 className="font-bold text-gray-900 text-xl">{title}</h2>
           <button

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ActivitiesPanel } from '@/components/Activities/ActivitiesPanel';
-import { AgentButton } from '@/components/Agent';
 import { UserMenu } from '@/components/Auth/UserMenu';
 import { StopsEditor } from '@/components/Editing/StopsEditor';
 import { TripMetadataFormModal } from '@/components/Editing/TripMetadataFormModal';
@@ -147,7 +146,7 @@ export const TripPage = () => {
               tripData={tripData}
             />
           </div>
-          <UserMenu />
+          <UserMenu tripId={tripId} />
           {/* Trip-level todos (a train, a sale date) don't need a stop, so the list is reachable here too */}
           <TodoControls tripData={tripData} tripId={tripId} />
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-4">
@@ -306,12 +305,11 @@ export const TripPage = () => {
         <UserMenu
           onEditStops={isOnline ? () => setIsStopsEditorOpen(true) : undefined}
           onEditTrip={isOnline && tripSummary ? () => setIsEditTripModalOpen(true) : undefined}
+          tripId={tripId}
         />
 
-        {/* Floating To do and agent buttons - share one corner-pinned container left of the user menu */}
-        <TodoControls tripData={tripData} tripId={tripId}>
-          <AgentButton tripId={tripId} />
-        </TodoControls>
+        {/* Floating To do button - pinned left of the user menu */}
+        <TodoControls tripData={tripData} tripId={tripId} />
 
         {isEditTripModalOpen && tripSummary && (
           <TripMetadataFormModal isOpen onClose={() => setIsEditTripModalOpen(false)} trip={tripSummary} />
