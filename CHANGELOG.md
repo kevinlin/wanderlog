@@ -4,6 +4,17 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.0.4] - 2026-12-05
+
+### Changed
+
+- **The tick flies to the Journal.** When you tick a card in the Plan, a copy of its green check rises from the card as the card fades. The copy arcs to the Journal tab and drops into the count, which goes up when it lands. Before, the number changed the moment you tapped.
+- With reduced motion on, nothing flies and the count changes at once. A screen reader announces the new count immediately in both cases.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
+
 ## [4.0.3] - 2026-12-05
 
 ### Changed
