@@ -4,6 +4,24 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.0.5] - 2026-12-05
+
+### Changed
+
+- **Faster start.** The app now draws its first screen after half the download it used to need: 151 kB instead of 302 kB, compressed. The map, drag-and-drop and import code download in separate pieces while the app checks your sign-in. The connections to Supabase and Google Maps open sooner too.
+- After an update that changes only the app's own code, a phone keeps the 136 kB of libraries it already has.
+- Photos on activity, accommodation and waypoint cards load when they scroll into view. A long list or a hidden tab no longer fetches them all at once.
+
+### Fixed
+
+- **Edit windows open over the whole screen.** This covers the activity, accommodation and waypoint forms, Log visit details and the delete confirmations in the activities panel. Before, these windows opened inside the panel. On a phone the panel's height cut them short, so the title and the Save button were out of sight. On a wider screen they had only the panel's narrow column.
+- The message that offers to retry a failed save now shows above an open edit window. Before, it showed under the window's shade. The offline banner also shows above an open window now.
+- On a phone, the activities panel follows your finger when you drag its handle. Before, it trailed almost half a second behind.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
+
 ## [4.0.4] - 2026-12-05
 
 ### Changed
