@@ -12,6 +12,7 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 - **The agent is in your profile menu.** Tap your initial at the top right and choose "Ask the agent". It works the same on the trips page and on a trip.
 - **More room on the map.** Only your initial sits in the top-right corner now. On a phone, the timeline moves up beside it instead of sitting below it. The panel's tabs are now plain labels with an underline.
 - **Tidier panel.** The panel keeps the same spacing throughout, and every button and the search box in it are at least 44px tall. Tapping the search box on an iPhone no longer zooms the page.
+- **Search and download live on the Plan tab.** The Journal and To do tabs use the whole panel for their lists.
 - **Long lists scroll inside the panel.** On a wider screen the Journal and To do tabs always use the full-height panel.
 - **Keyboard.** Tab reaches the profile menu and Escape closes it. Forms, delete confirmations and the agent take the focus when they open, and the agent closes on Escape.
 - On the trips page, "New trip" keeps clear of your profile initial on a phone.

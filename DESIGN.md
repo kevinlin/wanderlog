@@ -205,7 +205,7 @@ One rule for every floating piece and every panel, so nothing sits a few pixels 
 - **Floating chrome to the viewport edge:** 8px on a phone, 16px from `sm` up. The phone bottom sheet is the one edge-to-edge exception.
 - **Between floating pieces:** 8px. The desktop panel starts 8px under the avatar. On a phone the timeline stops at least 8px short of the avatar, and from `sm` up at least 8px short of the panel.
 - **Inside a panel:** a 12px inset, and 12px between stacked blocks, set once on the container. Blocks carry no padding or margin of their own for that gap.
-- **Panel sections:** header (handle and tabs), content and footer, each separated by a `gray-900/10` hairline.
+- **Panel sections:** header (handle and tabs), content, and on the Plan tab a footer with search and download. A `gray-900/10` hairline separates each. The footer belongs to Plan because search adds places to the plan and the download is the plan's file.
 - **Touch targets:** every panel control is at least 44px tall, and inputs are `text-base` so iOS doesn't zoom on focus.
 
 **The Corner Rule.** The top-right corner holds the profile avatar and nothing else. A new action goes into the profile menu or a panel tab, so the panel keeps its room.

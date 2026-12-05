@@ -445,6 +445,27 @@ describe('ActivitiesPanel footer', () => {
 
     expect(screen.getByRole('button', { name: 'Clear search' })).toHaveClass('w-11');
   });
+
+  // Search adds places to the plan and the export is the plan's file, so neither belongs on the other tabs.
+  it('shows search and download on the Plan tab only', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const footerShown = () => ({
+      search: screen.queryByPlaceholderText('Search nearby places...') !== null,
+      download: screen.queryByRole('button', { name: 'Download trip data' }) !== null,
+    });
+
+    expect(footerShown()).toEqual({ search: true, download: true });
+
+    await user.click(screen.getByRole('tab', { name: /^Journal/ }));
+    expect(footerShown()).toEqual({ search: false, download: false });
+
+    await user.click(screen.getByRole('tab', { name: /^To do/ }));
+    expect(footerShown()).toEqual({ search: false, download: false });
+
+    await user.click(screen.getByRole('tab', { name: 'Plan' }));
+    expect(footerShown()).toEqual({ search: true, download: true });
+  });
 });
 
 describe('ActivitiesPanel planned/journal split', () => {

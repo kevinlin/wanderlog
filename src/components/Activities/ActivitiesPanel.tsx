@@ -279,8 +279,6 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     const query = searchInputValue.trim();
     if (!query) return;
 
-    // Results list under the Plan; searching from the Journal would hide them.
-    setTab('plan');
     dispatch({ type: 'SET_POI_SEARCH_QUERY', payload: query });
     dispatch({ type: 'SET_POI_SEARCH_LOADING', payload: true });
 
@@ -509,7 +507,8 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
             It owns the inset and the gap between blocks, so the content inside adds neither. */}
         <div
           aria-labelledby={`${tabIds}-${tab}`}
-          className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3"
+          // Without the Plan's footer the content meets the bottom of the phone sheet, so it clears the home indicator itself
+          className={`flex-1 space-y-3 overflow-y-auto overscroll-contain p-3 ${tab === 'plan' ? '' : 'max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]'}`}
           id={`${tabIds}-panel`}
           ref={scrollContainerRef}
           role="tabpanel"
@@ -697,53 +696,55 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
           )}
         </div>
 
-        {/* Panel Footer: Search & Download */}
-        <div className="shrink-0 border-gray-900/10 border-t p-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          {/* Search Row */}
-          <div className="flex gap-2">
-            <div className="relative flex-1">
-              {/* text-base: iOS zooms the page on focus below 16px */}
-              <input
-                className="h-11 w-full rounded-lg border border-gray-300/50 bg-white/70 pr-11 pl-3 text-base placeholder-gray-500 focus:border-alpine-teal focus:outline-hidden focus:ring-1 focus:ring-alpine-teal/30"
-                onChange={(e) => setSearchInputValue(e.target.value)}
-                onKeyDown={handleSearchKeyDown}
-                placeholder="Search nearby places..."
-                type="text"
-                value={searchInputValue}
-              />
-              {(searchInputValue || poiSearch.results.length > 0) && (
-                <button
-                  aria-label="Clear search"
-                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-sm text-gray-400 hover:text-gray-600"
-                  onClick={handleClearSearch}
-                >
-                  <XMarkIcon className="h-4 w-4" />
-                </button>
-              )}
+        {/* Panel Footer: Search & Download. Plan only: search adds places to the plan, and the export is the plan's file. */}
+        {tab === 'plan' && (
+          <div className="shrink-0 border-gray-900/10 border-t p-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+            {/* Search Row */}
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                {/* text-base: iOS zooms the page on focus below 16px */}
+                <input
+                  className="h-11 w-full rounded-lg border border-gray-300/50 bg-white/70 pr-11 pl-3 text-base placeholder-gray-500 focus:border-alpine-teal focus:outline-hidden focus:ring-1 focus:ring-alpine-teal/30"
+                  onChange={(e) => setSearchInputValue(e.target.value)}
+                  onKeyDown={handleSearchKeyDown}
+                  placeholder="Search nearby places..."
+                  type="text"
+                  value={searchInputValue}
+                />
+                {(searchInputValue || poiSearch.results.length > 0) && (
+                  <button
+                    aria-label="Clear search"
+                    className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-sm text-gray-400 hover:text-gray-600"
+                    onClick={handleClearSearch}
+                  >
+                    <XMarkIcon className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+              <button
+                aria-label="Search"
+                className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-alpine-teal/30 bg-alpine-teal/10 text-alpine-teal-deep transition-all hover:bg-alpine-teal/20 active:bg-alpine-teal/30 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={!searchInputValue.trim() || poiSearch.loading}
+                onClick={handleSearch}
+              >
+                {poiSearch.loading ? (
+                  <div className="h-4 w-4 animate-spin rounded-full border-2 border-alpine-teal border-t-transparent" />
+                ) : (
+                  <MagnifyingGlassIcon className="h-4 w-4" />
+                )}
+              </button>
+              <button
+                aria-label="Download trip data"
+                className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/20 text-rose-700 transition-all duration-200 hover:bg-rose-500/30 hover:shadow-md active:bg-rose-500/40 disabled:cursor-not-allowed disabled:border-gray-500/30 disabled:bg-gray-500/20 disabled:text-gray-500 disabled:hover:bg-gray-500/20"
+                disabled={!tripData}
+                onClick={handleExport}
+                title="Download your updated trip data with activity status and custom order"
+              >
+                <ArrowDownTrayIcon className="h-4 w-4" />
+              </button>
             </div>
-            <button
-              aria-label="Search"
-              className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-alpine-teal/30 bg-alpine-teal/10 text-alpine-teal-deep transition-all hover:bg-alpine-teal/20 active:bg-alpine-teal/30 disabled:cursor-not-allowed disabled:opacity-50"
-              disabled={!searchInputValue.trim() || poiSearch.loading}
-              onClick={handleSearch}
-            >
-              {poiSearch.loading ? (
-                <div className="h-4 w-4 animate-spin rounded-full border-2 border-alpine-teal border-t-transparent" />
-              ) : (
-                <MagnifyingGlassIcon className="h-4 w-4" />
-              )}
-            </button>
-            <button
-              aria-label="Download trip data"
-              className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/20 text-rose-700 transition-all duration-200 hover:bg-rose-500/30 hover:shadow-md active:bg-rose-500/40 disabled:cursor-not-allowed disabled:border-gray-500/30 disabled:bg-gray-500/20 disabled:text-gray-500 disabled:hover:bg-gray-500/20"
-              disabled={!tripData}
-              onClick={handleExport}
-              title="Download your updated trip data with activity status and custom order"
-            >
-              <ArrowDownTrayIcon className="h-4 w-4" />
-            </button>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Activity create/edit modal - remounted per open so fields reset */}
