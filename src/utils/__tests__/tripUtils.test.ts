@@ -42,6 +42,17 @@ describe('partitionByVisit', () => {
     expect(planned.map((a) => a.activity_id)).toEqual(['a1', 'a2']);
     expect(plannedWaypoints.map((w) => w.activity_id)).toEqual(['w1', 'w2']);
   });
+
+  it('keeps a leaving done item in its planned slot until it has folded away', () => {
+    const { planned, plannedWaypoints } = partitionByVisit(
+      [act('a1', { order: 0, ...done() }), act('a2', { order: 1 }), act('a3', { order: 2, ...done() })],
+      [wp('w1', { order: 0, ...done() })],
+      ['a1', 'w1']
+    );
+
+    expect(planned.map((a) => a.activity_id)).toEqual(['a1', 'a2']);
+    expect(plannedWaypoints.map((w) => w.activity_id)).toEqual(['w1']);
+  });
 });
 
 describe('applyPlannedOrder', () => {

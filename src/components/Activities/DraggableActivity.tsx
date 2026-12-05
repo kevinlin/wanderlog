@@ -80,7 +80,7 @@ export const DraggableActivitiesList: React.FC<DraggableActivitiesListProps> = (
   return (
     <DndContext collisionDetection={closestCenter} onDragEnd={handleDragEnd} sensors={sensors}>
       <SortableContext items={activities.map((a) => a.activity_id)} strategy={verticalListSortingStrategy}>
-        <div className="space-y-3">
+        <div className="plan-list space-y-3">
           {activities.map((activity, index) => (
             // Presentational entrance wrapper — keeps the stagger off the card's
             // own drag transform. Replays only when the list remounts (stop change).

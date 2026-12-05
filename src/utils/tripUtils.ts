@@ -116,10 +116,18 @@ const byOrderThenId = (a: { activity_id: string; order?: number }, b: { activity
 /**
  * Keep the planned halves of a stop's items; done items belong to the Journal tab
  */
-export const partitionByVisit = (activities: Activity[], waypoints: ScenicWaypoint[]): VisitPartition => ({
-  planned: activities.filter((activity) => !isDone(activity)).sort(byOrderThenId),
-  plannedWaypoints: waypoints.filter((waypoint) => !isDone(waypoint)).sort(byOrderThenId),
-});
+export const partitionByVisit = (
+  activities: Activity[],
+  waypoints: ScenicWaypoint[],
+  // Just-ticked items stay a moment longer, so their card can fold out of the Plan
+  leaving: readonly string[] = []
+): VisitPartition => {
+  const isPlanned = (item: Activity | ScenicWaypoint) => !isDone(item) || leaving.includes(item.activity_id);
+  return {
+    planned: activities.filter(isPlanned).sort(byOrderThenId),
+    plannedWaypoints: waypoints.filter(isPlanned).sort(byOrderThenId),
+  };
+};
 
 /**
  * Fold a drag over the planned subset back into a full-list id order

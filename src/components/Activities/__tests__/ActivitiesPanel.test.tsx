@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, act as rtlAct, screen, within } from '@testing-library/react';
+import { render, act as rtlAct, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -598,6 +598,29 @@ describe('ActivitiesPanel planned/journal split', () => {
     expect(within(screen.getByRole('tab', { name: 'Journal (2)' })).getByText('2')).toHaveClass('visited-count-tick');
     expect(region()).toHaveTextContent('Moved to Journal, 2 so far');
     expect(screen.getByRole('tab', { name: 'Journal (2)' })).toBeInTheDocument();
+  });
+});
+
+describe('ActivitiesPanel Plan to Journal handoff', () => {
+  it('holds a ticked card in the Plan while it folds away, then greets it once in the Journal', async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderPanel({ activities: [act('Ramen'), act('Sushi', { order: 1 })] });
+
+    await user.click(screen.getByRole('button', { name: /Activities \(2\)/ }));
+    await user.click(screen.getByLabelText('Mark "Ramen" done'));
+    rerender({ activities: [act('Ramen', { status: { done: true }, visited_at: '2026-07-15 09:10' }), act('Sushi', { order: 1 })] });
+
+    // Still listed, ticked, so the check lands before the card goes.
+    expect(screen.getByLabelText('Ramen, done')).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByLabelText('Ramen, done')).not.toBeInTheDocument());
+    expect(screen.getByLabelText('Sushi')).toBeInTheDocument();
+
+    await openJournal(user);
+    expect(document.querySelector('[data-event-key="activity:Ramen"]')).toHaveClass('journal-arrive');
+
+    await user.click(screen.getByRole('tab', { name: 'Plan' }));
+    await openJournal(user);
+    expect(document.querySelector('.journal-arrive')).toBeNull();
   });
 });
 

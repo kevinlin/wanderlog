@@ -334,6 +334,19 @@ describe('JournalTab scroll to today', () => {
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ behavior: 'auto', block: 'start' });
   });
 
+  it('scrolls to what was just ticked instead, and greets only that', () => {
+    vi.setSystemTime(new Date('2026-12-12T16:30:00Z'));
+    reduceMotion(false);
+    const { container } = renderTab(journalTrip(), { arrivedIds: ['a2'] });
+
+    const scroll = Element.prototype.scrollIntoView as ReturnType<typeof vi.fn>;
+    const arrived = container.querySelector('[data-event-key="activity:a2"]');
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toBe(arrived);
+    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'center' });
+    expect([...container.querySelectorAll('.journal-arrive')]).toEqual([arrived]);
+  });
+
   it('does not scroll when today is not in this stop', () => {
     vi.setSystemTime(new Date('2026-12-30T12:00:00Z'));
     renderTab();

@@ -128,6 +128,60 @@ body {
   animation: visited-count-tick 320ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
 
+/* Out of the plan: a ticked card holds while its check lands and its visit time
+   stamps in, fades up and away, then the cards below close the gap into empty
+   space. ActivitiesPanel keeps it listed for 720ms (LEAVE_MS), just past the
+   end. Only a just-ticked card is checked in the Plan, so the selector needs
+   nothing from React. The delays (not 0%-40% hold keyframes) leave the margin
+   at its own value until the fold. Reduced motion: the global rule at the end
+   keeps the delays and drops the motion, so the ticked card shows, then goes. */
+@keyframes plan-fade {
+  to {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+@keyframes plan-fold {
+  to {
+    grid-template-rows: 0fr;
+    margin-block-end: 0;
+  }
+}
+
+.plan-list > :has(:checked) {
+  display: grid;
+  grid-template-rows: 1fr;
+  animation:
+    plan-fade 180ms cubic-bezier(0.22, 1, 0.36, 1) 300ms forwards,
+    plan-fold 280ms cubic-bezier(0.22, 1, 0.36, 1) 420ms forwards;
+}
+
+.plan-list > :has(:checked) > * {
+  min-height: 0;
+}
+
+/* Into the journal: the next time the Journal opens, what was just ticked lands
+   in its day. The rail draws down to it and its node stamps done. */
+@keyframes rail-draw {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.journal-arrive {
+  animation: activity-enter 360ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+:has(+ .journal-arrive)::before {
+  transform-origin: top;
+  animation: rail-draw 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.journal-arrive > [role="img"] {
+  animation: check-pop 380ms cubic-bezier(0.22, 1, 0.36, 1) 260ms both;
+}
+
 /* Stop-hop arrival: the activities for the stop you just reached rise in,
    staggered, so the plan for this place "appears". The resting style is fully
    visible — the animation only enhances it, so content is never gated on it. */
@@ -253,6 +307,9 @@ html[data-stop-direction="backward"]::view-transition-new(panel-content) {
   .animate-check-pop,
   .animate-check-draw,
   .visited-count-tick,
+  .journal-arrive,
+  .journal-arrive > [role="img"],
+  :has(+ .journal-arrive)::before,
   .activity-enter,
   .threshold-enter,
   .timeline-pointer-enter {

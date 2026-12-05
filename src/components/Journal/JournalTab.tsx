@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { type ReactNode, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import type { ActivityTodo } from '@/components/Todos/todoSelectors';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useSignedMediaUrls } from '@/hooks/useSignedMediaUrls';
@@ -12,6 +12,8 @@ import { JournalDaySection } from './JournalDaySection';
 
 interface JournalTabProps {
   accommodation?: Accommodation;
+  // Items just ticked in the Plan, which land in their day with a greeting
+  arrivedIds?: string[];
   onDeleteActivity?: (activity: Activity) => void;
   onDeleteWaypoint?: (waypoint: ScenicWaypoint) => void;
   onEditActivity?: (activity: Activity) => void;
@@ -33,6 +35,7 @@ export const JournalTab = ({
   stopId,
   trip,
   accommodation,
+  arrivedIds,
   onDeleteActivity,
   onDeleteWaypoint,
   onEditActivity,
@@ -50,6 +53,8 @@ export const JournalTab = ({
   const today = useTripToday(trip.timezone);
   const queryClient = useQueryClient();
   const containerRef = useRef<HTMLDivElement>(null);
+  // Kept from when the tab opened: the panel clears its list once the Journal shows, and the greeting plays once.
+  const [arrived] = useState(() => new Set(arrivedIds));
 
   const days = useMemo(() => buildJournalDays(trip, { stopId }), [trip, stopId]);
 
@@ -75,21 +80,24 @@ export const JournalTab = ({
   const loading = paths.length > 0 && queryClient.getQueryState(mediaKeys.signed(paths))?.status === 'pending';
 
   // Once per stop and day, when today's heading first exists: opening the
-  // Journal lands on today. Trip-local, never the device's date.
+  // Journal lands on today. Trip-local, never the device's date. What was just
+  // ticked in the Plan comes first, since that is what the user came to see;
+  // the rail runs in time order, so the last one is the newest.
   const scrolledFor = useRef<string | null>(null);
   const hasToday = days.some((day) => day.date === today);
   useEffect(() => {
     const key = `${stopId}|${today}`;
-    if (!hasToday || scrolledFor.current === key) {
+    if (scrolledFor.current === key) {
       return;
     }
-    const heading = containerRef.current?.querySelector(`[data-journal-day="${today}"]`);
-    if (!heading) {
+    const arrival = [...(containerRef.current?.querySelectorAll('[data-arrived]') ?? [])].at(-1);
+    const target = arrival ?? (hasToday ? containerRef.current?.querySelector(`[data-journal-day="${today}"]`) : null);
+    if (!target) {
       return;
     }
     scrolledFor.current = key;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    heading.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+    target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: arrival ? 'center' : 'start' });
   }, [hasToday, stopId, today]);
 
   const hasContent = days.some((day) => day.events.length > 0 || day.loose.length > 0);
@@ -112,6 +120,7 @@ export const JournalTab = ({
       {days.map((day) => (
         <JournalDaySection
           accommodation={accommodation}
+          arrivedIds={arrived}
           day={day}
           key={day.date ?? 'undated'}
           onDeleteActivity={onDeleteActivity}

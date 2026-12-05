@@ -35,6 +35,7 @@ const MOBILE_MIN_PANEL_HEIGHT = 40; // Just the handle visible
 // strip, out of reach.
 const MOBILE_TIMELINE_HEIGHT = 88;
 const MOBILE_DEFAULT_PANEL_RATIO = 0.5; // Default to 50% of available height
+const LEAVE_MS = 720;
 
 type PanelTab = 'plan' | 'journal' | 'todo';
 const PANEL_TABS: PanelTab[] = ['plan', 'journal', 'todo'];
@@ -104,10 +105,18 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   const [waypointModal, setWaypointModal] = useState<{ mode: 'create' } | { mode: 'edit'; waypoint: ScenicWaypoint } | null>(null);
   const [deletingWaypoint, setDeletingWaypoint] = useState<ScenicWaypoint | null>(null);
 
+  // A ticked item vanishes from the cache's planned list at once. It stays listed
+  // for LEAVE_MS so its card can hold for the check, then fold out (.plan-list in
+  // index.css, same 720ms). A timer, not animationend, ends it: under reduced
+  // motion no animation runs, and a stale id would misfire on the next stop.
+  const [leaving, setLeaving] = useState<string[]>([]);
+  // Ticked in the Plan since the Journal last showed them; the Journal greets them once.
+  const [unseen, setUnseen] = useState<string[]>([]);
+
   // Done items leave both planned lists and reappear in the Journal tab, ordered
   // by when they happened (Req 3.1). The full arrays stay untouched for the map,
   // the timeline, and the sort orders new items are appended with.
-  const { planned, plannedWaypoints } = partitionByVisit(activities, scenicWaypoints);
+  const { planned, plannedWaypoints } = partitionByVisit(activities, scenicWaypoints, leaving);
 
   // Plan is the default, and the choice rides out stop changes: this component
   // outlives them. Not persisted.
@@ -137,18 +146,20 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     tabRefs.current[PANEL_TABS[next]]?.focus();
   };
 
-  // A ticked item vanishes from the planned list, so the Journal tab takes it in
-  // visibly. A timer, not animationend, clears the flag: under reduced motion
-  // no animation runs, and a stale flag would misfire on the next stop.
-  const [journalArrived, setJournalArrived] = useState(false);
-  const arrivalTimerRef = useRef<ReturnType<typeof setTimeout>>(undefined);
-  useEffect(() => () => clearTimeout(arrivalTimerRef.current), []);
+  // While a card leaves, the Journal tab's count turns over to show where it went.
+  const journalArrived = leaving.length > 0;
   const handleItemDone = (itemId: string) => {
-    clearTimeout(arrivalTimerRef.current);
-    setJournalArrived(true);
-    arrivalTimerRef.current = setTimeout(() => setJournalArrived(false), 700);
+    setLeaving((ids) => [...ids, itemId]);
+    setUnseen((ids) => [...ids, itemId]);
+    setTimeout(() => setLeaving((ids) => ids.filter((id) => id !== itemId)), LEAVE_MS);
     onItemDone(itemId);
   };
+  // JournalTab keeps its own copy from when it opened, so clearing here doesn't cut the greeting short.
+  useEffect(() => {
+    if (tab === 'journal') {
+      setUnseen([]);
+    }
+  }, [tab]);
 
   // Screen size detection
   const { isMobile } = useScreenSize();
@@ -535,6 +546,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
           {tab === 'journal' && (
             <JournalTab
               accommodation={accommodation}
+              arrivedIds={unseen}
               onDeleteActivity={isOnline ? setDeletingActivity : undefined}
               onDeleteWaypoint={isOnline ? setDeletingWaypoint : undefined}
               onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
@@ -588,20 +600,24 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
 
                   {isScenicWaypointsExpanded && (
                     <>
-                      {plannedWaypoints.map((waypoint) => (
-                        <WaypointListItem
-                          accommodation={accommodation}
-                          isSelected={selectedActivityId === waypoint.activity_id}
-                          key={waypoint.activity_id}
-                          onDelete={isOnline ? setDeletingWaypoint : undefined}
-                          onDone={handleItemDone}
-                          onEdit={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
-                          onSelect={onActivitySelect}
-                          trip={tripData}
-                          tripId={tripId}
-                          waypoint={waypoint}
-                        />
-                      ))}
+                      <div className="plan-list space-y-3">
+                        {plannedWaypoints.map((waypoint) => (
+                          // A wrapper per card, like the activities': the fold-out animates it, not the card
+                          <div key={waypoint.activity_id}>
+                            <WaypointListItem
+                              accommodation={accommodation}
+                              isSelected={selectedActivityId === waypoint.activity_id}
+                              onDelete={isOnline ? setDeletingWaypoint : undefined}
+                              onDone={handleItemDone}
+                              onEdit={isOnline ? (waypoint) => setWaypointModal({ mode: 'edit', waypoint }) : undefined}
+                              onSelect={onActivitySelect}
+                              trip={tripData}
+                              tripId={tripId}
+                              waypoint={waypoint}
+                            />
+                          </div>
+                        ))}
+                      </div>
                       {isOnline && (
                         <button
                           className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"

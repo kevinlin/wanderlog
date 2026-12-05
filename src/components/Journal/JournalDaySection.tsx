@@ -12,6 +12,7 @@ import { type MediaSigning, MediaStrip } from './MediaStrip';
 
 export interface JournalDaySectionProps {
   accommodation?: Accommodation;
+  arrivedIds?: ReadonlySet<string>;
   day: JournalDay;
   onDeleteActivity?: (activity: Activity) => void;
   onDeleteWaypoint?: (waypoint: ScenicWaypoint) => void;
@@ -46,6 +47,7 @@ const dayTitle = (date: string | null): string => (date ? formatVisitDay(date) :
 export const JournalDaySection = ({
   day,
   accommodation,
+  arrivedIds,
   selectedActivityId,
   todoByActivity,
   trip,
@@ -124,17 +126,22 @@ export const JournalDaySection = ({
       </h3>
       {day.events.length > 0 && (
         <ol className="space-y-3">
-          {day.events.map((event) => (
-            // Each event draws the line down to the next node (its own 12px offset plus the 12px gap),
-            // and the last draws none, so the rail ends at the day's final event instead of trailing past it.
-            <li
-              className="relative pl-9 before:absolute before:top-3 before:-bottom-6 before:left-[11px] before:w-0.5 before:bg-gray-300 last:before:hidden"
-              data-event-key={eventKey(event)}
-              key={eventKey(event)}
-            >
-              {renderEvent(event)}
-            </li>
-          ))}
+          {day.events.map((event) => {
+            // Just ticked in the Plan: the rail draws down to it and its node stamps done (.journal-arrive in index.css)
+            const arrived = event.kind !== 'entry' && (arrivedIds?.has(event.item.activity_id) ?? false);
+            return (
+              // Each event draws the line down to the next node (its own 12px offset plus the 12px gap),
+              // and the last draws none, so the rail ends at the day's final event instead of trailing past it.
+              <li
+                className={`relative pl-9 before:absolute before:top-3 before:-bottom-6 before:left-[11px] before:w-0.5 before:bg-gray-300 last:before:hidden ${arrived ? 'journal-arrive' : ''}`}
+                data-arrived={arrived || undefined}
+                data-event-key={eventKey(event)}
+                key={eventKey(event)}
+              >
+                {renderEvent(event)}
+              </li>
+            );
+          })}
         </ol>
       )}
       {day.loose.length > 0 && (
