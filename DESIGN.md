@@ -135,7 +135,7 @@ Meaning-bearing colors used consistently across cards, panels, and the map. This
 - **Success Emerald** (#10b981): Done / complete. The done-status tint on activity and todo cards (`emerald/10` fill, muted text, strike-through), the checkbox accent, journal visit nodes, and the collapsible Done section toggle (`emerald/20` fill, `emerald/30` border, emerald-700/800 text). Emerald means finished.
 - **Danger Red** (#ef4444): Destructive and error. Delete affordances (`red/10` hover fill, `red-600` icon), error messaging, and overdue todo chips (`red-50` fill, `red-800` text, `red-300` ring).
 - **Active Orange** (#f97316): Press / active feedback. The momentary tint while a card is being tapped (`active:bg-orange-500/10`). Orange is touch, not state.
-- **Warning Amber** (#f59e0b): Needs attention now. The ready-todo count badge on the To do button (solid amber-500, gray-900 numerals), Ready todo chips (`amber-100` fill, `amber-900` text, `amber-300` ring), location warnings and other non-blocking alerts. Amber is the nudge color: it marks what can be acted on today, so spend it on nothing else.
+- **Warning Amber** (#f59e0b): Needs attention now. The ready-todo count on the To do tab and the no-stops To do button (solid amber-500, gray-900 numerals), Ready todo chips (`amber-100` fill, `amber-900` text, `amber-300` ring), location warnings and other non-blocking alerts. Amber is the nudge color: it marks what can be acted on today, so spend it on nothing else.
 
 ### Map Marker Families
 Seven colors for activity markers on the map, and nowhere else. None of them is a functional color. A marker's color tells you the sort of place; state has its own colors. Every family carries a white glyph at 3.9:1 or better.
@@ -184,7 +184,7 @@ The tokens are the `--marker-*` custom properties in `src/assets/styles/map-mark
 
 ## 4. Elevation
 
-Floating chrome, flat content. Content surfaces (cards, panels, modals) are essentially flat, lifted only by a soft `shadow-md` at rest that grows to `shadow-lg` on hover. Depth on content is a gentle response to interaction, not a permanent ornament. Glass and blur are reserved for one job: UI that floats over the live map (the timeline strip, map controls, the To do button and panel, the offline indicator) uses a translucent white with `backdrop-blur` so the map stays visible behind it. This is the deliberate, narrow exception to the "no decorative glass" line.
+Floating chrome, flat content. Content surfaces (cards, panels, modals) are essentially flat, lifted only by a soft `shadow-md` at rest that grows to `shadow-lg` on hover. Depth on content is a gentle response to interaction, not a permanent ornament. Glass and blur are reserved for one job: UI that floats over the live map (the timeline strip, the activities panel, the profile menu, map controls, the offline indicator) uses a translucent white with `backdrop-blur` so the map stays visible behind it. This is the deliberate, narrow exception to the "no decorative glass" line.
 
 ### Shadow Vocabulary
 - **Resting card** (`box-shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06)` / shadow-md): Default lift for content cards.
@@ -200,8 +200,18 @@ Floating chrome, flat content. Content surfaces (cards, panels, modals) are esse
 
 ## 5. Components
 
+### Layout and Spacing
+One rule for every floating piece and every panel, so nothing sits a few pixels off its neighbour.
+- **Floating chrome to the viewport edge:** 8px on a phone, 16px from `sm` up. The phone bottom sheet is the one edge-to-edge exception.
+- **Between floating pieces:** 8px. The desktop panel starts 8px under the avatar. On a phone the timeline stops at least 8px short of the avatar, and from `sm` up at least 8px short of the panel.
+- **Inside a panel:** a 12px inset, and 12px between stacked blocks, set once on the container. Blocks carry no padding or margin of their own for that gap.
+- **Panel sections:** header (handle and tabs), content and footer, each separated by a `gray-900/10` hairline.
+- **Touch targets:** every panel control is at least 44px tall, and inputs are `text-base` so iOS doesn't zoom on focus.
+
+**The Corner Rule.** The top-right corner holds the profile avatar and nothing else. A new action goes into the profile menu or a panel tab, so the panel keeps its room.
+
 ### Buttons
-- **Shape:** Gently rounded (rounded-lg, 8px); the floating agent button is more pill-like (rounded-xl, 12px). Touch targets are ≥44px tall.
+- **Shape:** Gently rounded (rounded-lg, 8px); floating chrome buttons (the profile avatar, the no-stops To do button) are rounded-xl, 12px. Touch targets are ≥44px tall.
 - **Primary:** Deep-teal fill (`bg-alpine-teal-deep`), white text, `font-medium`, padding 8px 16px. Hover lightens to 90% opacity (still 4.7:1), active returns to the solid fill; disabled drops to 50% opacity. This is the main-action button everywhere (sign in, confirm, send).
 - **Secondary / Tinted:** Teal-tint fill (`bg-alpine-teal/10`) with a teal border (`/40`) and deep-teal text (`text-alpine-teal-deep`) — the quieter "add" and toolbar action.
 - **In-card action links:** Small (min-h 30px, rounded-sm), sky-200 border and sky-700 text, used for Details / Maps / Direction rows. A link with nothing to open is left out, not shown dead. The Direction button is a solid sky-700 fill (violet-600 on waypoint cards). White on sky-500 is 2.8:1, so text never sits on the -500 shade.
@@ -256,7 +266,7 @@ Ticking is the core gesture and stays one tap; details are opt-in.
 
 ### Journal
 The trip as it happened, read back like a notebook.
-- **Tabs:** Plan and Journal sit at the top of the activities panel as a tablist, each tab at least 44px tall. The Journal tab carries its event count; ticking in Plan plays the count-tick on it and announces "Moved to Journal" politely.
+- **Tabs:** Plan, Journal and To do sit at the top of the activities panel as underline tabs on a light band (`bg-white/80` with a hairline below). The phone drag handle shares the band. Each tab is at least 44px tall. The selected tab is ink, semibold, with a 2px deep-teal underline. The others are gray-700. Tabs have no fill or border, unlike the buttons below them. The Journal tab carries its event count in a neutral pill; ticking in Plan plays the count-tick on it and announces "Moved to Journal" politely.
 - **Rail:** one section per day, headed by the day, with a vertical line and one node per event. A visit is a filled emerald node with a check glyph, a Hermes entry a teal ring; shape and glyph carry the meaning, not colour alone. Entries show "from Hermes" and their note in full.
 - **Media strip:** square thumbnails three across in the desktop panel, from display copies only. Videos carry a play glyph and their length. A thumbnail that can't load becomes a neutral placeholder, never a broken image. Loose photos sit under "More from the day".
 - **Viewer:** full-screen and dark, stepping through one event's media or one day's loose photos with arrows and buttons. Videos play their preview with controls, never autoplaying with sound. Escape closes it and focus returns to the thumbnail.
@@ -264,15 +274,16 @@ The trip as it happened, read back like a notebook.
 
 ### Trip Todos
 The nudge surface. It shows what can be done today and stays quiet about the rest.
-- **To do button:** floating glass chrome in the top-right cluster (`bg-white/90 backdrop-blur-md`, rounded-xl, shadow-lg), icon plus "To do" from `sm` up. Open state flips to a solid deep-teal fill. The ready count sits in a solid amber badge at the top-right; with nothing ready there is no badge at all, not a zero. It stays enabled offline, since reading works offline.
-- **Panel:** a bottom sheet on mobile (rounded-t-xl, up to 75vh, slides up, tap-outside backdrop) and a 384px side panel under the top bar on desktop. Sections: Ready, Upcoming, then a collapsed emerald Done toggle.
+- **To do tab:** the third tab of the activities panel. The ready count sits in a solid amber pill (gray-900 numerals) after the label. With nothing ready there is no pill at all, not a zero. It stays readable offline, since reading works offline.
+- **List:** the tab's content. A full-width "Add to do", then Ready, Upcoming, and a collapsed emerald Done toggle. An open form survives a tab switch.
+- **No stops yet:** a trip with no stops has no panel, so a To do button sits left of the avatar instead. It's floating glass chrome (`bg-white/90 backdrop-blur-md`, rounded-xl) with the same amber badge. On mobile it opens the list as a bottom sheet (rounded-t-xl, up to 75vh, tap-outside backdrop). On desktop it opens a 384px panel under the avatar.
 - **Chips:** state is a word first and a tint second: "Ready · by 27 Nov" (amber), "Overdue · was due 3 Dec" (red), "Opens 13 Nov" (gray). Rounded-full, text-xs, `ring-1 ring-inset`. Never a bare colored dot.
 - **Empty state:** an emoji, one warm line ("Nothing to book yet."), and the add action. No illustrations, no guilt.
 
 ### Agent
 The agent edits the same plan the family does, so what it did has to read back clearly.
-- **Agent button:** solid deep teal, rounded-xl, sits with the floating chrome; disabled offline.
-- **Modal:** white, rounded-xl, max-w-md. While running it shows a small teal spinner, "Working on it…", one plain line per tool call, and a Cancel button.
+- **Entry:** "Ask the agent", the first item in the profile menu on the library and trip pages, with a sparkles icon. Offline it's disabled and says "Needs a connection" under the label.
+- **Modal:** white, rounded-xl, max-w-md. The prompt takes focus when it opens, and Escape closes it. While running it shows a small teal spinner, "Working on it…", one plain line per tool call, and a Cancel button.
 - **Result:** the answer as body text, then a **Changes** list grouped by entity (stops, activities, …), one row per change in the form "Added: Panda Base". The progress lines drop to small gray text once the run ends so the change list carries the weight. There is no undo, so the change list is the record.
 
 ## 6. Do's and Don'ts
@@ -287,6 +298,7 @@ The agent edits the same plan the family does, so what it did has to read back c
 - **Do** build hierarchy from Inter weight and size alone.
 - **Do** say state in words (Ready, Overdue, Opens 13 Nov, Added: …) and let color back the words up.
 - **Do** list what an agent changed after every run, grouped and named, so anyone in the family can see what is now current.
+- **Do** keep the top-right corner to the profile avatar. A new action goes into the profile menu or a panel tab.
 
 ### Don't:
 - **Don't** ship a **generic SaaS dashboard**: no cold gray card-grid of identical tiles, no charts for their own sake.

@@ -77,7 +77,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 
 **User Story:** As a traveller, I want to see what we did at each stop, day by day, without losing the map.
 
-1. The activities panel has two tabs, Plan and Journal, on phone and desktop. Plan keeps everything it shows today except the Visited section, which is removed.
+1. The activities panel has two tabs, Plan and Journal, on phone and desktop. (4.0.1 added a third, To do; see [requirements_trip-todos.md](requirements_trip-todos.md#3-active-count).) Plan keeps everything it shows today except the Visited section, which is removed.
 2. Journal shows the stop picked on the timeline strip, with one section per day that has something in it, oldest first, then the "No date" group. A day shared by two stops (the transfer day) appears under both. An entry or day photo linked to a stop appears only under that stop. One dated outside every stop goes to the nearest stop (the earlier one when the date falls between two stops), so nothing is left where the family can't see it.
 3. Within a day, events that have a time come first in time order, followed by events without one. Visits and entries share one order. The day's photos that aren't attached to anything come after the events, under "More from the day".
 4. Each event shows its title, plus its time and duration when known. Its note appears in full, in the writer's words, and then its place. Entries carry a source label such as "from Hermes". Thumbnails of the event's media come from the display copies. Ticked items keep their done check. Video thumbnails show a play marker and the length.
@@ -153,3 +153,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 2. **M2 - Journal tab.** Tabs, Visited removed, rail assembly, thumbnails with signed URLs, the viewer, the count bump, tap-to-map. *Verify: seeded journal data renders correctly at phone and desktop widths. A transfer day appears under both stops. Offline shows text with placeholders.*
 3. **M3 - Tidying.** Entry edit and delete, media caption, move and delete, file cleanup on media and trip delete. *Verify: each edit rolls back on a forced failure, a deleted entry's photos become day photos, and a deleted trip's files are gone from the bucket.*
 4. **M4 - Export and release.** Export script and manifest, docs, version 4.0.0, changelog. *Verify: an export of the seeded trip produces a manifest that matches the rail, a second run downloads nothing, an interrupted run recovers, and a tampered or foreign file is fetched again.*
+
+## Changelog
+
+- 2026-12-05: Req 4.1 notes the To do tab that 4.0.1 added beside Plan and Journal.

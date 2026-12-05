@@ -1,6 +1,6 @@
 # Wanderlog Phase 5 - Design Document
 
-Design for [requirements_trip-todos.md](requirements_trip-todos.md): trip todos with a "from"/"by" window, an always-visible active count, one trip-wide list, and a REST contract for Hermes. Phases 2-4 ([design_supabase-auth-editing.md](design_supabase-auth-editing.md), [design_ai-trip-agent.md](design_ai-trip-agent.md), [design_visit-records.md](design_visit-records.md)) carry over except where amended here.
+Design for [requirements_trip-todos.md](requirements_trip-todos.md): trip todos with a "from"/"by" window, an active count on the trip page, one trip-wide list, and a REST contract for Hermes. Phases 2-4 ([design_supabase-auth-editing.md](design_supabase-auth-editing.md), [design_ai-trip-agent.md](design_ai-trip-agent.md), [design_visit-records.md](design_visit-records.md)) carry over except where amended here.
 
 Revised after an independent spec review; see the changelog for what moved.
 
@@ -26,6 +26,7 @@ In addition to the Scope Decisions in the requirements doc.
 | Ids | `text` PK with a `gen_random_uuid()::text` default | Hermes can omit the id. The app generates its own uuid and passes it in, so the optimistic row and the stored row share an id and nothing flickers on settle. |
 | Text safety | DB checks `title ~ '\S'` and `url ~* '^https?://'`. The client trims the title and renders a link only for `http(s)` | `btrim` strips spaces only, so a tab- or newline-only title would pass it. Hermes writes free text, and an unchecked `javascript:` URL in an `href` is script injection. |
 | Missing-row updates | A zero-row update counts as success | Someone else deleted the todo. The settle refetch shows the truth, which matches how `updateById` treats every other entity. |
+| Where the list lives (4.0.1) | A To do tab in the activities panel. The standalone button and sheet remain only for a trip with no stops | It frees the top-right corner for the profile menu and gives the panel the room. A trip with no stops never mounts the panel, so it keeps the button. |
 | UI label | "To do" | The mockup said "To book", but not every item is a booking. Checking that the drone show is confirmed is a check, not a booking. |
 
 ## Data Model
@@ -167,9 +168,17 @@ Ordering for the list lives here too, so the components only render:
 
 New folder `src/components/Todos/` with an `index.ts` barrel.
 
-- **`TodoButton`** sits in the top-right cluster on `TripPage`, left of `AgentButton`. The two share one fixed container so they never overlap at narrow widths. It's a white floating chip with a clipboard-check icon, the "To do" label (icon-only below `sm`), and an amber count badge (Warning Amber, `gray-900` text) when the count is above zero. Accessible name: "To do, 3 ready" or "To do". Tapping toggles `TodoPanel`. It works offline, since reading is allowed. It also renders in `TripPage`'s no-stops view, because trip-level todos don't need stops.
-- **`TodoPanel`** is a bottom sheet with a backdrop on a phone. On desktop it's a panel anchored under the cluster, stacked above the activities panel.
-  - The header holds the title and an Add button, which is disabled offline.
+- **To do tab** (4.0.1): the third tab in `ActivitiesPanel`, after Plan and Journal. The label is "To do" plus a solid amber count pill (`bg-amber-500`, `gray-900` numerals) when the count is above zero. Its accessible name is "To do, 3 ready" or "To do". The count is `countActiveTodos` against the panel's `useTripToday`, so the tab, the list and the card chips judge the same day. The panel takes the route trip id as a required prop for every write, for the same reason `TodoControls` does.
+- **`TodoList`** (4.0.1) is the list itself, shared by the tab and the sheet:
+  - It holds Add to do (full width, dashed teal tint, disabled offline), the offline note and the empty state.
+  - It also holds the three groups with counts and Done collapsed, the rows, the form and the delete confirm.
+  - The form and the confirm portal to `document.body`. Both hosts use `backdrop-blur`, which would make them the containing block for those fixed overlays.
+  - Focus returns to the list after either closes. `onCoveredChange` tells a host that owns Escape when the form or the confirm is open.
+  - In the panel it's mounted once and hidden with `hidden` while another tab is selected. An open form then survives a tab switch, a POI search or a marker tap.
+- **No-stops view**: `TodoControls` keeps the `TodoButton` and `TodoPanel` below, because a trip with no stops has no activities panel. Until 4.0.1 they also served the main view.
+- **`TodoButton`** sits in the top-right cluster of `TripPage`'s no-stops view, 8px left of the profile menu. Until 4.0.1 it also sat in the main view, sharing one fixed container with `AgentButton`. It's a white floating chip with a clipboard-check icon, the "To do" label (icon-only below `sm`), and an amber count badge (Warning Amber, `gray-900` text) when the count is above zero. Accessible name: "To do, 3 ready" or "To do". Tapping toggles `TodoPanel`. It works offline, since reading is allowed. Trip-level todos don't need stops, which is why the no-stops view has it.
+- **`TodoPanel`** is a bottom sheet with a backdrop on a phone. On desktop it's a panel anchored under the cluster. Since 4.0.1 it's a shell around `TodoList`.
+  - The header holds the title and the close control. Add lives in `TodoList`.
   - The three groups (Requirement 4.1) have counts. The Done group starts collapsed when it's non-empty.
   - The empty state invites adding the first booking.
   - It closes on Escape, the close control, and a backdrop tap. Escape is ignored while the form or a confirm dialog is open on top of it.
@@ -327,3 +336,4 @@ Source items from the plan, as an example Hermes batch (2026 trip, Asia/Shanghai
 - 2026-10-17: Initial design (brainstormed and approved: Hermes-owned reminders over Supabase REST, trip-wide list behind a top-bar badge, from/by window, shared state).
 - 2026-10-17: Invariant audit after M2: a todo write queued in its scope counts as paused and was persisted with no way to resume it. Added `shouldPersistMutation` so only revivable (visit) mutations are saved.
 - 2026-10-17: Revised after spec review round 1 (deep_reasoner). Added offline fail-fast with `networkMode: 'always'` (a paused mutation would persist without a way to revive it), `useTripToday` for midnight, and a per-trip mutation scope. Narrowed the library count to settle-time freshness. Changed the title check to `title ~ '\S'` (`btrim` misses tabs and newlines). Moved the library projection into the mappers. Bumped the buster. Covered the no-stops view, focus and Escape handling, and the `DoneCheckbox` disabled state. Wrote the release order (migration before any deploy) and relative-date gate fixtures. Made the curl examples complete.
+- 2026-12-05: 4.0.1 moved the list into a To do tab in the activities panel. `TodoList` was extracted from `TodoPanel` and is shared by the tab and the no-stops sheet. Its overlays portal out of the blurred hosts, and it stays mounted while hidden so a draft survives a tab switch. The corner button remains only on a trip with no stops. Requirement 3 amended to match.

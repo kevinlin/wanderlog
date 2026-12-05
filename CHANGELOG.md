@@ -4,6 +4,22 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-05
+
+### Changed
+
+- **To do is a tab now.** The activities panel has three tabs: Plan, Journal and To do. The To do tab holds the whole trip's list, and the number ready to book sits on the tab. The To do button in the corner is gone, except on a trip with no stops yet. On a phone, tap a stop to open the panel and see the count.
+- **The agent is in your profile menu.** Tap your initial at the top right and choose "Ask the agent". It works the same on the trips page and on a trip.
+- **More room on the map.** Only your initial sits in the top-right corner now. On a phone, the timeline moves up beside it instead of sitting below it. The panel's tabs are now plain labels with an underline.
+- **Tidier panel.** The panel keeps the same spacing throughout, and every button and the search box in it are at least 44px tall. Tapping the search box on an iPhone no longer zooms the page.
+- **Long lists scroll inside the panel.** On a wider screen the Journal and To do tabs always use the full-height panel.
+- **Keyboard.** Tab reaches the profile menu and Escape closes it. Forms, delete confirmations and the agent take the focus when they open, and the agent closes on Escape.
+- On the trips page, "New trip" keeps clear of your profile initial on a phone.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
+
 ## [4.0.0] - 2026-12-05
 
 ### Added

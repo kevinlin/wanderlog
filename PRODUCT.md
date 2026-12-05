@@ -50,10 +50,10 @@ Taken together: the trip should always look like a trip — a map, a timeline, r
 - Map and timeline at once: a trip is ordered stops, each with at most one accommodation plus activities and scenic waypoints.
 - Editing in the app: add, reorder, edit and delete, with optimistic updates that roll back with a retry prompt on failure.
 - Trip import from a Wanderlog export or TripIt file. Agent-created and imported trips are structurally identical.
-- In-app agent: one prompt per request, no stored conversation, no undo. Creates and updates run immediately; item deletes only on explicit request; it cannot delete a trip. After a run the app shows the list of changes.
+- In-app agent: opened from the profile menu. One prompt per request, no stored conversation, no undo. Creates and updates run immediately; item deletes only on explicit request; it cannot delete a trip. After a run the app shows the list of changes.
 - Visit records: ticking stays instant. Time, duration and a note are opt-in, offered only on ticked items, and the form works offline. Time is auto-stamped only when today falls inside the trip's dates. Visited items move to the Journal tab, sorted by when they happened.
 - Journal: each stop's days as a timeline of what happened: the family's ticks and Hermes's off-plan entries, photos and videos. The family can tidy it in the app but not add to it. Hermes captures everything; at the end the journal exports as an asset pack for the trip video.
-- Trip todos: booking tasks with optional "from" and "by" dates and optional stop/activity links. A todo counts as active once it can be acted on, and the active count shows wherever you land. Wanderlog never sends reminders; Hermes does. Todos of ended trips stop counting.
+- Trip todos: booking tasks with optional "from" and "by" dates and optional stop/activity links. A todo counts as active once it can be acted on. The list is the To do tab of the activities panel. The active count shows on that tab and on each trip in the library. Wanderlog never sends reminders; Hermes does. Todos of ended trips stop counting.
 - Signed-in only. Everything except sign-in and password reset sits behind auth.
 - No push notifications, no service worker, no per-user state.
 
