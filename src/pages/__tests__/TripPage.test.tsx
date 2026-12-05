@@ -105,7 +105,7 @@ describe('TripPage', () => {
     expect(screen.getByRole('button', { name: 'To do' })).toBeInTheDocument();
   });
 
-  it('keeps the To do button in the main view, with the agent in the user menu instead', async () => {
+  it('leaves the corner to the user menu in the main view: To do lives in the panel, the agent in the menu', async () => {
     mockUseTripData.mockReturnValue({
       tripData: {
         trip_id: 'full',
@@ -129,7 +129,8 @@ describe('TripPage', () => {
     });
     renderTripPage();
 
-    expect(screen.getByRole('button', { name: 'To do, 1 ready' })).toBeInTheDocument();
+    // The panel is mocked here, so any To do button on the page would be the corner one.
+    expect(screen.queryByRole('button', { name: /^To do/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /agent/i })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'User menu' })).toBeInTheDocument();
 

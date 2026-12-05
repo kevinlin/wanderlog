@@ -308,9 +308,6 @@ export const TripPage = () => {
           tripId={tripId}
         />
 
-        {/* Floating To do button - pinned left of the user menu */}
-        <TodoControls tripData={tripData} tripId={tripId} />
-
         {isEditTripModalOpen && tripSummary && (
           <TripMetadataFormModal isOpen onClose={() => setIsEditTripModalOpen(false)} trip={tripSummary} />
         )}
@@ -334,6 +331,7 @@ export const TripPage = () => {
             selectedActivityId={state.selectedActivity}
             stopName={currentStop.name}
             tripData={tripData}
+            tripId={tripId}
           />
         )}
 

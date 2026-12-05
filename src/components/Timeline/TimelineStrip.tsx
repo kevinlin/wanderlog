@@ -182,13 +182,13 @@ export const TimelineStrip: React.FC<TimelineStripProps> = ({ stops, currentStop
 
   return (
     <div
-      className={`absolute left-0 z-20 touch-pan-x select-none overflow-hidden bg-white/30 p-1.5 shadow-md backdrop-blur-sm transition-all duration-300 ease-in-out sm:top-4 sm:left-2 sm:rounded-xl sm:border sm:p-2 ${
+      className={`absolute top-2 left-2 z-20 touch-pan-x select-none overflow-hidden rounded-xl border border-white/20 bg-white/30 p-1.5 shadow-md backdrop-blur-sm transition-all duration-300 ease-in-out sm:top-4 sm:left-4 sm:p-2 ${
         isExpanded
-          ? // Full width on a phone, so it drops below the top-right buttons instead of running under them
-            'top-14 right-0 w-full rounded-none border-white/20 border-b sm:right-auto sm:w-auto'
-          : 'top-0 w-auto rounded-xl border border-white/20'
-      } sm:max-w-[calc(100vw-26rem)] ${className}`}
-      // From sm up it shares the top row with the buttons and the 24rem panel, so it stops short of both
+          ? // Beside the 40px avatar on a phone, top-aligned with it: 8px inset + 40px + 8px gap = right-14. Floating chrome sits 8px from the edge on a phone, 16px from sm.
+            'right-14 sm:right-auto sm:w-auto'
+          : 'w-auto'
+      } sm:max-w-[calc(100vw-26.5rem)] ${className}`}
+      // From sm up it shares the top row with the avatar and the panel's column, so it stops short of both: 16px left + 384px panel + 8px gap + 16px right
       onTouchEnd={isExpanded ? handleTouchEnd : undefined}
       onTouchMove={isExpanded ? handleTouchMove : undefined}
       onTouchStart={isExpanded ? handleTouchStart : undefined}

@@ -98,7 +98,7 @@ export const JournalTab = ({
   const notLoaded = trip.journal_entries === undefined;
 
   return (
-    <div className="px-3 pb-3" ref={containerRef}>
+    <div ref={containerRef}>
       {notLoaded && (
         <p className="mb-3 rounded-lg bg-white/70 p-3 text-gray-700 text-sm">
           <span aria-hidden="true">☁️</span> Hermes's entries and photos will appear once the app is back online.

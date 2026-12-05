@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, act as rtlAct, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,9 +9,18 @@ import { tripKeys } from '@/lib/queryClient';
 import { signMediaPaths } from '@/services/supabaseService';
 import type { ScenicWaypoint } from '@/types/map';
 import type { Activity, Todo, TripData } from '@/types/trip';
+import { todo as makeTodo, makeTrip, renderWithTrip } from '../../Todos/__tests__/harness';
 import { ActivitiesPanel } from '../ActivitiesPanel';
 
-vi.mock('@/services/supabaseService', () => ({ signMediaPaths: vi.fn(), writeVisitFields: vi.fn() }));
+const mockSetTodoDone = vi.hoisted(() => vi.fn());
+vi.mock('@/services/supabaseService', () => ({
+  signMediaPaths: vi.fn(),
+  writeVisitFields: vi.fn(),
+  createTodo: vi.fn(),
+  updateTodo: vi.fn(),
+  setTodoDone: (...args: unknown[]) => mockSetTodoDone(...args),
+  deleteTodo: vi.fn(),
+}));
 // The signed-URL query waits for a session, like every read hook.
 vi.mock('@/contexts/AuthContext', () => ({ useAuth: () => ({ session: { access_token: 'test' } }) }));
 vi.mock('@/hooks/useWeather', () => ({
@@ -75,6 +84,7 @@ const baseProps = {
   selectedActivityId: null,
   stopName: 'Tokyo',
   tripData: trip,
+  tripId: 't1',
 };
 
 // The Journal reads the stop's items off the trip, the Plan off the props. In the
@@ -131,11 +141,22 @@ describe('ActivitiesPanel tabs', () => {
     expect(screen.getByRole('tab', { name: 'Journal (1)' })).toHaveAttribute('aria-selected', 'false');
   });
 
+  it('has three tabs in order: Plan, Journal (n), To do', () => {
+    renderPanel({ activities: [act('Museum', { status: { done: true } })] });
+
+    const tabs = screen.getAllByRole('tab');
+    expect(tabs).toHaveLength(3);
+    expect(tabs[0]).toBe(screen.getByRole('tab', { name: 'Plan' }));
+    expect(tabs[1]).toBe(screen.getByRole('tab', { name: 'Journal (1)' }));
+    expect(tabs[2]).toBe(screen.getByRole('tab', { name: 'To do' }));
+  });
+
   it('moves between the tabs with the arrow keys, wrapping at the ends', async () => {
     const user = userEvent.setup();
     renderPanel();
     const plan = screen.getByRole('tab', { name: 'Plan' });
     const journal = screen.getByRole('tab', { name: 'Journal (0)' });
+    const todo = screen.getByRole('tab', { name: 'To do' });
 
     plan.focus();
     await user.keyboard('{ArrowRight}');
@@ -144,15 +165,23 @@ describe('ActivitiesPanel tabs', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', journal.id);
 
     await user.keyboard('{ArrowRight}');
+    expect(todo).toHaveFocus();
+    expect(todo).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', todo.id);
+
+    await user.keyboard('{ArrowRight}');
     expect(plan).toHaveFocus();
     expect(plan).toHaveAttribute('aria-selected', 'true');
 
+    await user.keyboard('{ArrowLeft}');
+    expect(todo).toHaveFocus();
+    expect(todo).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{ArrowLeft}');
     expect(journal).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{Home}');
     expect(plan).toHaveAttribute('aria-selected', 'true');
     await user.keyboard('{End}');
-    expect(journal).toHaveAttribute('aria-selected', 'true');
+    expect(todo).toHaveAttribute('aria-selected', 'true');
   });
 
   it('keeps only the selected tab in the tab order', () => {
@@ -160,6 +189,33 @@ describe('ActivitiesPanel tabs', () => {
 
     expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('tab', { name: 'Journal (0)' })).toHaveAttribute('tabindex', '-1');
+    expect(screen.getByRole('tab', { name: 'To do' })).toHaveAttribute('tabindex', '-1');
+  });
+
+  it('marks the selected tab with an underline, and leaves the others plain', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const plan = screen.getByRole('tab', { name: 'Plan' });
+    const journal = screen.getByRole('tab', { name: 'Journal (0)' });
+
+    expect(plan).toHaveClass('font-semibold');
+    expect(plan.querySelector('span[aria-hidden="true"]')).toHaveClass('bg-alpine-teal-deep');
+    expect(journal).toHaveClass('font-medium');
+    expect(journal.querySelector('span[aria-hidden="true"]')).toBeNull();
+
+    await user.click(journal);
+
+    expect(journal.querySelector('span[aria-hidden="true"]')).toHaveClass('bg-alpine-teal-deep');
+    expect(plan.querySelector('span[aria-hidden="true"]')).toBeNull();
+  });
+
+  it('shows the Journal count as a pill, and none while the Journal is empty', () => {
+    const { rerender } = renderPanel();
+    expect(within(screen.getByRole('tab', { name: 'Journal (0)' })).queryByText('0')).not.toBeInTheDocument();
+
+    rerender({ activities: [act('Museum', { status: { done: true } })] });
+
+    expect(within(screen.getByRole('tab', { name: 'Journal (1)' })).getByText('1')).toHaveClass('rounded-full');
   });
 
   it('makes each tab at least 44px tall', () => {
@@ -218,6 +274,176 @@ describe('ActivitiesPanel tabs', () => {
 
     expect(screen.getByLabelText('Edit activity')).toBeInTheDocument();
     expect(screen.getByLabelText('Delete activity')).toBeInTheDocument();
+  });
+});
+
+describe('ActivitiesPanel To do tab', () => {
+  // 12:00 on 14 Jul in Asia/Tokyo, inside the trip's dates.
+  beforeEach(() => {
+    vi.setSystemTime(new Date('2026-07-14T03:00:00Z'));
+    mockSetTodoDone.mockReset();
+    mockSetTodoDone.mockResolvedValue(undefined);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  const withTodos = (todos: Todo[], over: Partial<TripData> = {}): TripData => ({ ...trip, todos, ...over });
+  const ready = (id: string, over: Partial<Todo> = {}): Todo => ({ todo_id: id, title: id, done: false, ...over });
+
+  // Through the query cache, like the page: ticking has to move the tab's name without a rerender.
+  const renderLive = (todos: Todo[], over: Partial<TripData> = {}) =>
+    renderWithTrip(makeTrip(todos, over), (live) => (
+      <ActivitiesPanel {...baseProps} activities={live.stops[0].activities} baseId="s1" tripData={live} />
+    ));
+
+  it('names itself with the number of todos that are ready', () => {
+    renderPanel({ tripData: withTodos([ready('a'), ready('b'), ready('c', { done: true }), ready('d', { opens_on: '2026-07-20' })]) });
+
+    expect(screen.getByRole('tab', { name: 'To do, 2 ready' })).toBeInTheDocument();
+  });
+
+  it('shows the count as an amber pill', () => {
+    renderPanel({ tripData: withTodos([ready('a'), ready('b')]) });
+
+    expect(within(screen.getByRole('tab', { name: 'To do, 2 ready' })).getByText('2')).toHaveClass('rounded-full', 'bg-amber-500');
+  });
+
+  it('shows no pill and a plain name when nothing is ready', () => {
+    renderPanel({ tripData: withTodos([ready('a', { done: true }), ready('b', { opens_on: '2026-07-20' })]) });
+
+    const tab = screen.getByRole('tab', { name: 'To do' });
+    expect(tab).toHaveTextContent(/^To do$/);
+  });
+
+  it('shows no number for a trip that has ended, whatever its todos', () => {
+    renderPanel({ tripData: withTodos([ready('a')], { end_date: '2026-07-10' }) });
+
+    expect(screen.getByRole('tab', { name: 'To do' })).toBeInTheDocument();
+  });
+
+  it('renders the Ready now group when the tab is opened', async () => {
+    const user = userEvent.setup();
+    renderLive([makeTodo('a', 'Book the train'), makeTodo('b', 'Book the hotel')]);
+
+    await user.click(screen.getByRole('tab', { name: 'To do, 2 ready' }));
+
+    expect(screen.getByRole('heading', { name: 'Ready now (2)' })).toBeInTheDocument();
+    expect(screen.getByRole('tabpanel')).toContainElement(screen.getByRole('heading', { name: 'Ready now (2)' }));
+  });
+
+  it('updates the tab name at once when a todo is ticked, through the query cache', async () => {
+    const user = userEvent.setup();
+    renderLive([makeTodo('a', 'Book the train'), makeTodo('b', 'Book the hotel')]);
+
+    await user.click(screen.getByRole('tab', { name: 'To do, 2 ready' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Book the train" done' }));
+
+    expect(mockSetTodoDone).toHaveBeenCalledWith('a', true);
+    expect(screen.getByRole('tab', { name: 'To do, 1 ready' })).toBeInTheDocument();
+  });
+
+  it('writes to the route trip id when the trip carries none of its own', async () => {
+    const user = userEvent.setup();
+    renderLive([makeTodo('a', 'Book the train'), makeTodo('b', 'Book the hotel')], { trip_id: undefined });
+
+    await user.click(screen.getByRole('tab', { name: 'To do, 2 ready' }));
+    await user.click(screen.getByRole('checkbox', { name: 'Mark "Book the train" done' }));
+
+    expect(screen.getByRole('tab', { name: 'To do, 1 ready' })).toBeInTheDocument();
+  });
+
+  it('keeps an open form, and the title typed into it, when the tab changes', async () => {
+    const user = userEvent.setup();
+    renderLive([makeTodo('a', 'Book the train')]);
+
+    await user.click(screen.getByRole('tab', { name: 'To do, 1 ready' }));
+    await user.click(screen.getByRole('button', { name: 'Add to do' }));
+    await user.type(screen.getByLabelText('Title'), 'Book the ferry');
+    await user.click(screen.getByRole('tab', { name: 'Plan' }));
+
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('heading', { name: 'Add to-do' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Title')).toHaveValue('Book the ferry');
+  });
+
+  describe('across trip-local midnight', () => {
+    // 15:59:30Z is 23:59:30 on 5 Dec in Asia/Shanghai, the harness trip's zone. useTripToday checks once a minute.
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: new Date('2026-12-05T15:59:30Z') });
+    });
+
+    it('picks up a todo that opens at midnight, without a refetch', () => {
+      renderLive([makeTodo('opens-tomorrow', 'Panda base tickets', { opens_on: '2026-12-06' })]);
+      expect(screen.getByRole('tab', { name: 'To do' })).toBeInTheDocument();
+
+      rtlAct(() => {
+        vi.advanceTimersByTime(60_000);
+      });
+
+      expect(screen.getByRole('tab', { name: 'To do, 1 ready' })).toBeInTheDocument();
+    });
+
+    it('does not change before the date rolls over', () => {
+      renderLive([makeTodo('opens-tomorrow', 'Panda base tickets', { opens_on: '2026-12-06' })]);
+
+      rtlAct(() => {
+        vi.advanceTimersByTime(20_000);
+      });
+
+      expect(screen.getByRole('tab', { name: 'To do' })).toBeInTheDocument();
+    });
+  });
+});
+
+describe('ActivitiesPanel desktop height', () => {
+  const panelRoot = () => screen.getByRole('tablist').closest('.fixed');
+
+  it('shrinks to its content on the Plan tab while both sections are collapsed', () => {
+    renderPanel();
+
+    expect(panelRoot()).toHaveClass('h-auto');
+    expect(panelRoot()).not.toHaveClass('h-[calc(100vh-4rem)]');
+  });
+
+  it.each([
+    ['Journal', /^Journal/],
+    ['To do', /^To do/],
+  ])('takes the full height on the %s tab, so a long list scrolls inside the panel', async (_name, tabName) => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('tab', { name: tabName }));
+
+    expect(panelRoot()).toHaveClass('h-[calc(100vh-4rem)]', 'sm:h-[calc(100vh-5rem)]');
+    expect(panelRoot()).not.toHaveClass('h-auto');
+  });
+
+  it('goes back to its content height when the Plan tab returns with both sections collapsed', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+
+    await user.click(screen.getByRole('tab', { name: /^To do/ }));
+    await user.click(screen.getByRole('tab', { name: 'Plan' }));
+
+    expect(panelRoot()).toHaveClass('h-auto');
+  });
+});
+
+describe('ActivitiesPanel footer', () => {
+  it('keeps the search and download controls at 44px, with an input that does not zoom iOS', async () => {
+    const user = userEvent.setup();
+    renderPanel();
+    const input = screen.getByPlaceholderText('Search nearby places...');
+
+    expect(input).toHaveClass('h-11', 'text-base', 'pr-11');
+    expect(screen.getByRole('button', { name: 'Search' })).toHaveClass('h-11', 'w-11');
+    expect(screen.getByRole('button', { name: 'Download trip data' })).toHaveClass('h-11', 'w-11');
+
+    await user.type(input, 'ramen');
+
+    expect(screen.getByRole('button', { name: 'Clear search' })).toHaveClass('w-11');
   });
 });
 
@@ -388,6 +614,10 @@ describe('ActivitiesPanel todo chips', () => {
   const openActivities = (user: ReturnType<typeof userEvent.setup>) =>
     user.click(screen.getByRole('button', { name: /Activities \(\d+\)/ }));
 
+  // The To do tab stays mounted, hidden, and lists the same todos with the same chips,
+  // so a chip is looked for on its card rather than anywhere in the panel.
+  const onCard = (label: string) => within(screen.getByLabelText(label));
+
   it('shows the most urgent linked todo on the card: overdue before ready before upcoming', async () => {
     const user = userEvent.setup();
     renderPanel({
@@ -397,9 +627,9 @@ describe('ActivitiesPanel todo chips', () => {
 
     await openActivities(user);
 
-    expect(screen.getByText('Overdue · was due 1 Dec')).toBeInTheDocument();
-    expect(screen.queryByText('Ready now')).not.toBeInTheDocument();
-    expect(screen.queryByText(/^Opens/)).not.toBeInTheDocument();
+    expect(onCard('Ramen').getByText('Overdue · was due 1 Dec')).toBeInTheDocument();
+    expect(onCard('Ramen').queryByText('Ready now')).not.toBeInTheDocument();
+    expect(onCard('Ramen').queryByText(/^Opens/)).not.toBeInTheDocument();
   });
 
   it('prefers a ready todo to an upcoming one', async () => {
@@ -411,8 +641,8 @@ describe('ActivitiesPanel todo chips', () => {
 
     await openActivities(user);
 
-    expect(screen.getByText('Ready · by 20 Dec')).toBeInTheDocument();
-    expect(screen.queryByText(/^Opens/)).not.toBeInTheDocument();
+    expect(onCard('Ramen').getByText('Ready · by 20 Dec')).toBeInTheDocument();
+    expect(onCard('Ramen').queryByText(/^Opens/)).not.toBeInTheDocument();
   });
 
   it('shows no chip when every linked todo is done', async () => {
@@ -424,8 +654,7 @@ describe('ActivitiesPanel todo chips', () => {
 
     await openActivities(user);
 
-    expect(screen.getByLabelText('Ramen')).toBeInTheDocument();
-    expect(screen.queryByText(/Ready|Overdue|^Opens/)).not.toBeInTheDocument();
+    expect(onCard('Ramen').queryByText(/Ready|Overdue|^Opens/)).not.toBeInTheDocument();
   });
 
   it('chips only the activity the todo is linked to', async () => {
@@ -437,7 +666,8 @@ describe('ActivitiesPanel todo chips', () => {
 
     await openActivities(user);
 
-    expect(screen.getAllByText('Ready now')).toHaveLength(1);
+    expect(onCard('Ramen').getByText('Ready now')).toBeInTheDocument();
+    expect(onCard('Museum').queryByText('Ready now')).not.toBeInTheDocument();
   });
 
   it('keeps the chip on a visited activity whose todo is still open', async () => {
@@ -449,7 +679,7 @@ describe('ActivitiesPanel todo chips', () => {
 
     await openJournal(user);
 
-    expect(screen.getByText('Ready now')).toBeInTheDocument();
+    expect(onCard('Ramen, done').getByText('Ready now')).toBeInTheDocument();
   });
 });
 

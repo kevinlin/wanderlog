@@ -10,7 +10,7 @@ import { ActivityFormModal } from '@/components/Editing/ActivityFormModal';
 import { WaypointFormModal } from '@/components/Editing/WaypointFormModal';
 import { JournalEntryActions, JournalMediaActions, JournalTab } from '@/components/Journal';
 import { ConfirmDialog } from '@/components/Layout/ConfirmDialog';
-import { buildActivityTodoMap } from '@/components/Todos/todoSelectors';
+import { buildActivityTodoMap, TodoList } from '@/components/Todos';
 import { useAppStateContext } from '@/contexts/AppStateContext';
 import { useOnlineStatus } from '@/hooks/useOnlineStatus';
 import { useScreenSize } from '@/hooks/useScreenSize';
@@ -24,18 +24,20 @@ import type { Coordinates, ScenicWaypoint } from '@/types/map';
 import type { POIDetails } from '@/types/poi';
 import { inferActivityType } from '@/utils/activityUtils';
 import { countStopEvents } from '@/utils/journalUtils';
+import { countActiveTodos } from '@/utils/todoUtils';
 import { partitionByVisit } from '@/utils/tripUtils';
 import { DraggableActivitiesList } from './DraggableActivity';
 
 // Constants for mobile panel resize
 const MOBILE_MIN_PANEL_HEIGHT = 40; // Just the handle visible
-// The expanded strip sits at top-14 under the buttons and ends near 125px. A
-// taller sheet would slide its drag handle under the strip, out of reach.
-const MOBILE_TIMELINE_HEIGHT = 128;
+// On a phone the expanded strip sits at top-2 beside the avatar and ends near
+// 78px, plus an 8px gap. A taller sheet would slide its drag handle under the
+// strip, out of reach.
+const MOBILE_TIMELINE_HEIGHT = 88;
 const MOBILE_DEFAULT_PANEL_RATIO = 0.5; // Default to 50% of available height
 
-type PanelTab = 'plan' | 'journal';
-const PANEL_TABS: PanelTab[] = ['plan', 'journal'];
+type PanelTab = 'plan' | 'journal' | 'todo';
+const PANEL_TABS: PanelTab[] = ['plan', 'journal', 'todo'];
 
 interface ActivitiesPanelProps {
   accommodation?: Accommodation;
@@ -53,6 +55,9 @@ interface ActivitiesPanelProps {
   selectedActivityId?: string | null;
   stopName: string;
   tripData: TripData;
+  // The route id, not tripData.trip_id: that field is optional, and an empty one
+  // would aim every write at the wrong query key.
+  tripId: string;
 }
 
 export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
@@ -64,6 +69,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   baseLocation,
   selectedActivityId,
   tripData,
+  tripId,
   isVisible = true,
   onActivitySelect,
   onItemDone,
@@ -83,11 +89,11 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
 
   // Editing state (M4): pencil/add open the form modal, trash opens a confirm
   const isOnline = useOnlineStatus();
-  const tripId = tripData?.trip_id ?? '';
 
-  // Built once here and handed down, so every card judges its todos against the
-  // same trip-local day the badge and the list use.
+  // Built once here and handed down, so every card, the To do tab and its list
+  // judge their todos against the same trip-local day.
   const today = useTripToday(tripData.timezone);
+  const readyCount = countActiveTodos(tripData.todos, today, tripData.end_date);
   const todoByActivity = useMemo(() => buildActivityTodoMap(tripData.todos, today), [tripData.todos, today]);
   const createActivityMutation = useCreateActivity(tripId);
   const deleteActivityMutation = useDeleteActivity(tripId);
@@ -107,7 +113,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   // outlives them. Not persisted.
   const [tab, setTab] = useState<PanelTab>('plan');
   const tabIds = useId();
-  const tabRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({ plan: null, journal: null });
+  const tabRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({ plan: null, journal: null, todo: null });
   const journalCount = useMemo(() => countStopEvents(tripData, baseId), [tripData, baseId]);
 
   const handleTabKeyDown = (event: React.KeyboardEvent) => {
@@ -382,15 +388,59 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   const mobilePanelStyle: React.CSSProperties | undefined =
     isMobile && mobilePanelHeight !== null ? { height: `${mobilePanelHeight}px` } : undefined;
 
+  const journalPill = (
+    <span
+      className={`inline-block rounded-full bg-gray-900/10 px-1.5 text-gray-700 text-xs tabular-nums ${journalArrived ? 'visited-count-tick' : ''}`}
+      key={journalCount}
+    >
+      {journalCount}
+    </span>
+  );
+
+  const tabLabel = (name: PanelTab) => {
+    if (name === 'plan') {
+      return 'Plan';
+    }
+    if (name === 'journal') {
+      return (
+        <>
+          Journal
+          {journalCount > 0 && journalPill}
+        </>
+      );
+    }
+    return (
+      <>
+        To do
+        {readyCount > 0 && (
+          <span className="rounded-full bg-amber-500 px-1.5 font-bold text-gray-900 text-xs tabular-nums">{readyCount}</span>
+        )}
+      </>
+    );
+  };
+
+  // The visible text is a word and a pill, which would read as "Journal 3". The
+  // label keeps the names the tabs have always had.
+  const tabAriaLabel = (name: PanelTab) => {
+    if (name === 'journal') {
+      return `Journal (${journalCount})`;
+    }
+    if (name === 'todo') {
+      return readyCount > 0 ? `To do, ${readyCount} ready` : 'To do';
+    }
+    return;
+  };
+
   return (
     <div
-      className={`fixed right-0 bottom-0 left-0 z-10 rounded-t-xl border-white/20 border-t bg-white/30 shadow-md backdrop-blur-sm transition-all duration-400 ease-in-out sm:absolute sm:top-16 sm:right-2 sm:bottom-auto sm:left-auto sm:rounded-xl sm:border ${mobileClasses}
+      className={`fixed right-0 bottom-0 left-0 z-10 rounded-t-xl border-white/20 border-t bg-white/30 shadow-md backdrop-blur-sm transition-all duration-400 ease-in-out sm:absolute sm:top-16 sm:right-4 sm:bottom-auto sm:left-auto sm:rounded-xl sm:border ${mobileClasses}
         ${
           isMobile
             ? 'w-full max-w-full overflow-hidden'
-            : isExpanded || isScenicWaypointsExpanded
-              ? 'h-[calc(100vh-4rem)] w-full max-w-full overflow-hidden sm:bottom-2 sm:bottom-4 sm:h-[calc(100vh-5rem)] sm:w-96 sm:max-w-96'
-              : 'h-auto max-h-[60vh] w-full max-w-full sm:max-h-[calc(100vh-8rem)] sm:w-96 sm:max-w-96'
+            : // The Journal and To do lists scroll inside the panel, so they get the full height too
+              isExpanded || isScenicWaypointsExpanded || tab !== 'plan'
+              ? 'h-[calc(100vh-4rem)] w-full max-w-full overflow-hidden sm:bottom-4 sm:h-[calc(100vh-5rem)] sm:w-96 sm:max-w-96'
+              : 'h-auto max-h-[60vh] w-full max-w-full sm:max-h-[calc(100vh-5rem)] sm:w-96 sm:max-w-96'
         }
         ${className}
       `}
@@ -398,79 +448,81 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
     >
       {/* Panel Content */}
       <div className="flex h-full flex-col">
-        {/* Mobile Resize Handle */}
-        {isMobile && (
-          <div
-            aria-label="Resize panel"
-            aria-valuemax={getMaxPanelHeight()}
-            aria-valuemin={MOBILE_MIN_PANEL_HEIGHT}
-            aria-valuenow={mobilePanelHeight ?? Math.round(getMaxPanelHeight() * MOBILE_DEFAULT_PANEL_RATIO)}
-            className="flex shrink-0 cursor-grab touch-none justify-center py-3 active:cursor-grabbing"
-            onKeyDown={handleResizeKeyDown}
-            onMouseDown={handleMouseDown}
-            onTouchEnd={handleTouchEnd}
-            onTouchMove={handleTouchMove}
-            onTouchStart={handleTouchStart}
-            role="slider"
-            tabIndex={0}
-          >
-            <div className="h-1.5 w-10 rounded-full bg-gray-400" />
-          </div>
-        )}
+        {/* The handle and the tabs share one band, outside the scroller so the tabs stay in reach while the content scrolls.
+            Its corners match the panel's, which doesn't clip while it is collapsed on desktop. */}
+        <div className="shrink-0 rounded-t-xl border-gray-900/10 border-b bg-white/80">
+          {/* Mobile Resize Handle */}
+          {isMobile && (
+            <div
+              aria-label="Resize panel"
+              aria-valuemax={getMaxPanelHeight()}
+              aria-valuemin={MOBILE_MIN_PANEL_HEIGHT}
+              aria-valuenow={mobilePanelHeight ?? Math.round(getMaxPanelHeight() * MOBILE_DEFAULT_PANEL_RATIO)}
+              className="flex shrink-0 cursor-grab touch-none justify-center py-3 active:cursor-grabbing"
+              onKeyDown={handleResizeKeyDown}
+              onMouseDown={handleMouseDown}
+              onTouchEnd={handleTouchEnd}
+              onTouchMove={handleTouchMove}
+              onTouchStart={handleTouchStart}
+              role="slider"
+              tabIndex={0}
+            >
+              <div className="h-1.5 w-10 rounded-full bg-gray-400" />
+            </div>
+          )}
 
-        {/* Plan and Journal. Outside the scroller so the tabs stay in reach while the content scrolls. */}
-        <div aria-label="Stop views" className="flex shrink-0 gap-1 px-3 pb-2" onKeyDown={handleTabKeyDown} role="tablist">
-          {PANEL_TABS.map((name) => {
-            const selected = tab === name;
-            return (
-              <button
-                aria-controls={`${tabIds}-panel`}
-                aria-selected={selected}
-                className={`min-h-[44px] flex-1 touch-manipulation rounded-lg px-4 py-2 font-medium text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:outline-offset-2 ${
-                  selected
-                    ? 'bg-alpine-teal-deep text-white'
-                    : 'border border-alpine-teal/40 bg-alpine-teal/10 text-alpine-teal-deep hover:bg-alpine-teal/20'
-                }`}
-                id={`${tabIds}-${name}`}
-                key={name}
-                onClick={() => setTab(name)}
-                ref={(node) => {
-                  tabRefs.current[name] = node;
-                }}
-                role="tab"
-                tabIndex={selected ? 0 : -1}
-                type="button"
-              >
-                {name === 'plan' ? (
-                  'Plan'
-                ) : (
-                  <>
-                    Journal (
-                    <span className={`inline-block tabular-nums ${journalArrived ? 'visited-count-tick' : ''}`} key={journalCount}>
-                      {journalCount}
-                    </span>
-                    )
-                  </>
-                )}
-              </button>
-            );
-          })}
+          {/* Plan, Journal and To do */}
+          <div aria-label="Stop views" className="flex px-3" onKeyDown={handleTabKeyDown} role="tablist">
+            {PANEL_TABS.map((name) => {
+              const selected = tab === name;
+              return (
+                <button
+                  aria-controls={`${tabIds}-panel`}
+                  aria-label={tabAriaLabel(name)}
+                  aria-selected={selected}
+                  className={`relative flex min-h-[44px] flex-1 touch-manipulation items-center justify-center gap-1.5 px-2 text-sm transition-colors duration-200 focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:-outline-offset-2 ${
+                    selected ? 'font-semibold text-gray-900' : 'font-medium text-gray-700 hover:text-gray-900'
+                  }`}
+                  id={`${tabIds}-${name}`}
+                  key={name}
+                  onClick={() => setTab(name)}
+                  ref={(node) => {
+                    tabRefs.current[name] = node;
+                  }}
+                  role="tab"
+                  tabIndex={selected ? 0 : -1}
+                  type="button"
+                >
+                  {tabLabel(name)}
+                  {selected && <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-0.5 rounded-full bg-alpine-teal-deep" />}
+                </button>
+              );
+            })}
+          </div>
         </div>
         {/* The live region sits outside both panels and stays mounted, so the first announcement is read. */}
         <span aria-live="polite" className="sr-only">
           {journalArrived ? `Moved to Journal, ${journalCount} so far` : ''}
         </span>
 
-        {/* Scrollable Content Area — named so stop changes page-turn the content while the glass frame stays put */}
+        {/* Scrollable Content Area — named so stop changes page-turn the content while the glass frame stays put.
+            It owns the inset and the gap between blocks, so the content inside adds neither. */}
         <div
           aria-labelledby={`${tabIds}-${tab}`}
-          className="flex-1 overflow-y-auto overscroll-contain"
+          className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-3"
           id={`${tabIds}-panel`}
           ref={scrollContainerRef}
           role="tabpanel"
           style={{ viewTransitionName: 'panel-content' }}
         >
-          {tab === 'journal' ? (
+          {/* Mounted once and only hidden, never unmounted by a tab switch: an open form or
+              delete confirm (portaled out of here) then survives a tab switch, a POI search
+              or a marker tap, so a draft is never lost. First, because space-y-3 skips only
+              the last child: hidden at the end, it would leave a gap under the last block. */}
+          <div hidden={tab !== 'todo'}>
+            <TodoList today={today} tripData={tripData} tripId={tripId} />
+          </div>
+          {tab === 'journal' && (
             <JournalTab
               accommodation={accommodation}
               onDeleteActivity={isOnline ? setDeletingActivity : undefined}
@@ -488,37 +540,34 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               trip={tripData}
               tripId={tripId}
             />
-          ) : (
+          )}
+          {tab === 'plan' && (
             <>
               {/* Accommodation Card - Visible when accommodation exists */}
               {accommodation ? (
-                <div className="px-3 py-3">
-                  <AccommodationCard
-                    accommodation={accommodation}
-                    onEdit={isOnline ? () => setIsAccommodationModalOpen(true) : undefined}
-                    stopName={stopName}
-                  />
-                </div>
+                <AccommodationCard
+                  accommodation={accommodation}
+                  onEdit={isOnline ? () => setIsAccommodationModalOpen(true) : undefined}
+                  stopName={stopName}
+                />
               ) : (
                 isOnline && (
-                  <div className="px-3 py-3">
-                    <button
-                      className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                      onClick={() => setIsAccommodationModalOpen(true)}
-                      type="button"
-                    >
-                      <PlusIcon className="h-4 w-4" />
-                      Add accommodation
-                    </button>
-                  </div>
+                  <button
+                    className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
+                    onClick={() => setIsAccommodationModalOpen(true)}
+                    type="button"
+                  >
+                    <PlusIcon className="h-4 w-4" />
+                    Add accommodation
+                  </button>
                 )
               )}
 
               {/* Scenic Waypoints Section */}
               {plannedWaypoints.length > 0 && (
-                <div className="px-3 pb-3">
+                <div className="space-y-3">
                   <button
-                    className="mb-3 flex min-h-[30px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/20 px-4 py-3 font-medium text-violet-700 transition-all duration-200 hover:bg-violet-500/30 hover:shadow-md active:bg-violet-500/40"
+                    className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/20 px-4 py-2 font-medium text-violet-700 transition-all duration-200 hover:bg-violet-500/30 hover:shadow-md active:bg-violet-500/40"
                     onClick={toggleScenicWaypoints}
                   >
                     <span>🏞️ Scenic Waypoints ({plannedWaypoints.length})</span>
@@ -526,7 +575,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
                   </button>
 
                   {isScenicWaypointsExpanded && (
-                    <div className="space-y-3">
+                    <>
                       {plannedWaypoints.map((waypoint) => (
                         <WaypointListItem
                           accommodation={accommodation}
@@ -543,7 +592,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
                       ))}
                       {isOnline && (
                         <button
-                          className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
+                          className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
                           onClick={() => setWaypointModal({ mode: 'create' })}
                           type="button"
                         >
@@ -551,128 +600,111 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
                           Add waypoint
                         </button>
                       )}
-                    </div>
+                    </>
                   )}
                 </div>
               )}
 
               {/* Add-waypoint affordance when the stop has none yet */}
               {plannedWaypoints.length === 0 && isOnline && (
-                <div className="px-3 pb-3">
-                  <button
-                    className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                    onClick={() => setWaypointModal({ mode: 'create' })}
-                    type="button"
-                  >
-                    <PlusIcon className="h-4 w-4" />
-                    Add waypoint
-                  </button>
-                </div>
+                <button
+                  className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
+                  onClick={() => setWaypointModal({ mode: 'create' })}
+                  type="button"
+                >
+                  <PlusIcon className="h-4 w-4" />
+                  Add waypoint
+                </button>
               )}
 
               {/* Activities Toggle Button */}
               {!isExpanded && (
-                <div className="px-3 pb-3">
-                  <button
-                    className="flex min-h-[30px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/20 px-4 py-3 font-medium text-sky-700 transition-all duration-200 hover:bg-sky-500/30 hover:shadow-md active:bg-sky-500/40"
-                    onClick={toggleExpanded}
-                  >
-                    <span>📋 Activities ({planned.length})</span>
-                    <ChevronDownIcon className="h-4 w-4" />
-                  </button>
-                </div>
+                <button
+                  className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/20 px-4 py-2 font-medium text-sky-700 transition-all duration-200 hover:bg-sky-500/30 hover:shadow-md active:bg-sky-500/40"
+                  onClick={toggleExpanded}
+                >
+                  <span>📋 Activities ({planned.length})</span>
+                  <ChevronDownIcon className="h-4 w-4" />
+                </button>
               )}
 
               {/* Activities Section - Expanded State */}
               {isExpanded && (
                 <>
                   {/* Activities Header */}
-                  <div className="shrink-0 px-3 pb-3">
-                    <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-gray-900 text-lg">📋 Activities ({planned.length})</h3>
-                      <button
-                        aria-label="Collapse activities panel"
-                        className="min-h-[30px] min-w-[44px] touch-manipulation rounded-lg p-2 transition-colors hover:bg-orange-500/20 active:bg-orange-500/30"
-                        onClick={toggleExpanded}
-                      >
-                        <ChevronUpIcon className="h-5 w-5 text-gray-600" />
-                      </button>
-                    </div>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-gray-900 text-lg">📋 Activities ({planned.length})</h3>
+                    <button
+                      aria-label="Collapse activities panel"
+                      className="min-h-11 min-w-11 touch-manipulation rounded-lg p-2 transition-colors hover:bg-orange-500/20 active:bg-orange-500/30"
+                      onClick={toggleExpanded}
+                    >
+                      <ChevronUpIcon className="h-5 w-5 text-gray-600" />
+                    </button>
                   </div>
 
                   {/* Weather Card */}
-                  <div className="px-3 pb-3">
-                    <WeatherCard isStale={isWeatherStale} updatedAt={weatherUpdatedAt} weatherData={weatherData} />
-                  </div>
+                  <WeatherCard isStale={isWeatherStale} updatedAt={weatherUpdatedAt} weatherData={weatherData} />
 
                   {/* Activities List */}
-                  <div className="px-3 pb-3">
-                    <DraggableActivitiesList
-                      accommodation={accommodation}
-                      activities={planned}
-                      emptyMessage={activities.length > 0 ? 'Everything here is ticked off. Find it in the Journal.' : undefined}
-                      // A draggable card is touch-none, which stops a swipe from scrolling the sheet on a phone
-                      isDragDisabled={!isOnline || isMobile}
-                      key={baseId}
-                      onActivitySelect={onActivitySelect}
-                      onDeleteActivity={isOnline ? setDeletingActivity : undefined}
-                      onDone={handleItemDone}
-                      onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
-                      onReorder={onReorder}
-                      selectedActivityId={selectedActivityId}
-                      todoByActivity={todoByActivity}
-                      trip={tripData}
-                      tripId={tripId}
-                    />
-                  </div>
+                  <DraggableActivitiesList
+                    accommodation={accommodation}
+                    activities={planned}
+                    emptyMessage={activities.length > 0 ? 'Everything here is ticked off. Find it in the Journal.' : undefined}
+                    // A draggable card is touch-none, which stops a swipe from scrolling the sheet on a phone
+                    isDragDisabled={!isOnline || isMobile}
+                    key={baseId}
+                    onActivitySelect={onActivitySelect}
+                    onDeleteActivity={isOnline ? setDeletingActivity : undefined}
+                    onDone={handleItemDone}
+                    onEditActivity={isOnline ? (activity) => setActivityModal({ mode: 'edit', activity }) : undefined}
+                    onReorder={onReorder}
+                    selectedActivityId={selectedActivityId}
+                    todoByActivity={todoByActivity}
+                    trip={tripData}
+                    tripId={tripId}
+                  />
 
                   {/* Add Activity */}
                   {isOnline && (
-                    <div className="px-3 pb-3">
-                      <button
-                        className="flex min-h-[36px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
-                        onClick={() => setActivityModal({ mode: 'create' })}
-                        type="button"
-                      >
-                        <PlusIcon className="h-4 w-4" />
-                        Add activity
-                      </button>
-                    </div>
+                    <button
+                      className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-alpine-teal/30 border-dashed bg-alpine-teal/10 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-all duration-200 hover:bg-alpine-teal/20"
+                      onClick={() => setActivityModal({ mode: 'create' })}
+                      type="button"
+                    >
+                      <PlusIcon className="h-4 w-4" />
+                      Add activity
+                    </button>
                   )}
                 </>
               )}
 
               {/* POI Search Results */}
               {poiSearch.results.length > 0 && (
-                <div className="px-3 pb-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="font-semibold text-gray-900 text-sm">🔍 Search Results ({poiSearch.results.length})</h3>
-                  </div>
-                  <div className="space-y-3">
-                    {poiSearch.results.map((poi) => (
-                      <POISearchResultCard key={poi.place_id} onAddToActivities={handleAddActivityFromPOI} poi={poi} />
-                    ))}
-                  </div>
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-gray-900 text-sm">🔍 Search Results ({poiSearch.results.length})</h3>
+                  {poiSearch.results.map((poi) => (
+                    <POISearchResultCard key={poi.place_id} onAddToActivities={handleAddActivityFromPOI} poi={poi} />
+                  ))}
                 </div>
               )}
 
               {/* Search Error */}
               {poiSearch.error && (
-                <div className="px-3 pb-3">
-                  <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 text-sm">{poiSearch.error}</div>
-                </div>
+                <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-red-700 text-sm">{poiSearch.error}</div>
               )}
             </>
           )}
         </div>
 
         {/* Panel Footer: Search & Download */}
-        <div className="shrink-0 px-3 pt-3">
+        <div className="shrink-0 border-gray-900/10 border-t p-3 max-sm:pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {/* Search Row */}
-          <div className="mb-2 flex gap-2">
+          <div className="flex gap-2">
             <div className="relative flex-1">
+              {/* text-base: iOS zooms the page on focus below 16px */}
               <input
-                className="h-9 w-full rounded-lg border border-gray-300/50 bg-white/70 pr-8 pl-3 text-sm placeholder-gray-500 focus:border-alpine-teal focus:outline-hidden focus:ring-1 focus:ring-alpine-teal/30"
+                className="h-11 w-full rounded-lg border border-gray-300/50 bg-white/70 pr-11 pl-3 text-base placeholder-gray-500 focus:border-alpine-teal focus:outline-hidden focus:ring-1 focus:ring-alpine-teal/30"
                 onChange={(e) => setSearchInputValue(e.target.value)}
                 onKeyDown={handleSearchKeyDown}
                 placeholder="Search nearby places..."
@@ -682,7 +714,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               {(searchInputValue || poiSearch.results.length > 0) && (
                 <button
                   aria-label="Clear search"
-                  className="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-gray-400 hover:text-gray-600"
+                  className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-sm text-gray-400 hover:text-gray-600"
                   onClick={handleClearSearch}
                 >
                   <XMarkIcon className="h-4 w-4" />
@@ -691,7 +723,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
             </div>
             <button
               aria-label="Search"
-              className="flex h-9 w-9 touch-manipulation items-center justify-center rounded-lg border border-alpine-teal/30 bg-alpine-teal/10 text-alpine-teal-deep transition-all hover:bg-alpine-teal/20 active:bg-alpine-teal/30 disabled:cursor-not-allowed disabled:opacity-50"
+              className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-alpine-teal/30 bg-alpine-teal/10 text-alpine-teal-deep transition-all hover:bg-alpine-teal/20 active:bg-alpine-teal/30 disabled:cursor-not-allowed disabled:opacity-50"
               disabled={!searchInputValue.trim() || poiSearch.loading}
               onClick={handleSearch}
             >
@@ -702,7 +734,8 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               )}
             </button>
             <button
-              className="flex min-h-[36px] touch-manipulation items-center justify-center gap-2 rounded-lg border border-rose-500/30 bg-rose-500/20 px-4 py-2 font-medium text-rose-700 text-sm transition-all duration-200 hover:bg-rose-500/30 hover:shadow-md active:bg-rose-500/40 disabled:cursor-not-allowed disabled:border-gray-500/30 disabled:bg-gray-500/20 disabled:text-gray-500 disabled:hover:bg-gray-500/20"
+              aria-label="Download trip data"
+              className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/20 text-rose-700 transition-all duration-200 hover:bg-rose-500/30 hover:shadow-md active:bg-rose-500/40 disabled:cursor-not-allowed disabled:border-gray-500/30 disabled:bg-gray-500/20 disabled:text-gray-500 disabled:hover:bg-gray-500/20"
               disabled={!tripData}
               onClick={handleExport}
               title="Download your updated trip data with activity status and custom order"

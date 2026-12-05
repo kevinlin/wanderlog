@@ -12,8 +12,9 @@ interface TodoControlsProps {
   tripId: string;
 }
 
-// The button, the badge and the panel it opens, for both TripPage views. One
-// hook call supplies "today" to the count and the list, so they cannot disagree.
+// The button, the badge and the sheet it opens, for TripPage's no-stops view:
+// it has no activities panel to hold the To do tab. One hook call supplies
+// "today" to the count and the list, so they cannot disagree.
 export function TodoControls({ tripData, tripId }: TodoControlsProps): ReactElement {
   const [isOpen, setIsOpen] = useState(false);
   const buttonRef = useRef<HTMLButtonElement>(null);

@@ -14,11 +14,12 @@ vi.mock('@/services/supabaseService', () => ({
 }));
 
 import type { Todo } from '@/types/trip';
+import { TodoList } from '../TodoList';
 import { TodoPanel } from '../TodoPanel';
 import { makeTrip, renderWithTrip, TODAY, TRIP_ID, todo } from './harness';
 
-const renderPanel = (todos: Todo[], onClose = vi.fn()) =>
-  renderWithTrip(makeTrip(todos), (trip) => <TodoPanel onClose={onClose} today={TODAY} tripData={trip} tripId={TRIP_ID} />);
+const renderList = (todos: Todo[]) =>
+  renderWithTrip(makeTrip(todos), (trip) => <TodoList today={TODAY} tripData={trip} tripId={TRIP_ID} />);
 
 // The checkbox label carries each row's title, so it gives a row order without a test-only hook.
 const titlesIn = (regionName: string): string[] =>
@@ -48,9 +49,9 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('TodoPanel grouping', () => {
+describe('TodoList grouping', () => {
   it('shows Ready now, Coming up and Done, each with its count', () => {
-    renderPanel(mixed);
+    renderList(mixed);
 
     expect(screen.getByRole('heading', { name: 'Ready now (4)' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Coming up (2)' })).toBeInTheDocument();
@@ -58,7 +59,7 @@ describe('TodoPanel grouping', () => {
   });
 
   it('orders Ready now with the overdue todo first, then by deadline, with no deadline last', () => {
-    renderPanel(mixed);
+    renderList(mixed);
 
     expect(titlesIn('Ready now (4)')).toEqual([
       'Buy cruise tickets',
@@ -69,19 +70,19 @@ describe('TodoPanel grouping', () => {
   });
 
   it('orders Coming up by the day each one opens', () => {
-    renderPanel(mixed);
+    renderList(mixed);
 
     expect(titlesIn('Coming up (2)')).toEqual(['Panda Valley charter', 'Panda base tickets']);
   });
 
   it('spells out Overdue on the late row, so colour is not the only signal', () => {
-    renderPanel(mixed);
+    renderList(mixed);
 
     expect(screen.getByText('Overdue · was due 1 Dec')).toBeInTheDocument();
   });
 
   it('starts with Done collapsed and opens it on demand', async () => {
-    renderPanel(mixed);
+    renderList(mixed);
     expect(screen.queryByText('Book the hotel')).not.toBeInTheDocument();
 
     const toggle = screen.getByRole('button', { name: 'Done (1)' });
@@ -93,7 +94,7 @@ describe('TodoPanel grouping', () => {
   });
 
   it('has no Done or Coming up group when there is nothing in them', () => {
-    renderPanel([todo('only', 'Book the train')]);
+    renderList([todo('only', 'Book the train')]);
 
     expect(screen.getByRole('heading', { name: 'Ready now (1)' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Coming up/ })).not.toBeInTheDocument();
@@ -101,16 +102,16 @@ describe('TodoPanel grouping', () => {
   });
 
   it('says so when nothing is ready but other todos exist', () => {
-    renderPanel([todo('later', 'Panda base tickets', { opens_on: '2026-12-09' })]);
+    renderList([todo('later', 'Panda base tickets', { opens_on: '2026-12-09' })]);
 
     expect(screen.getByRole('heading', { name: 'Ready now (0)' })).toBeInTheDocument();
     expect(screen.getByText('Nothing to book right now.')).toBeInTheDocument();
   });
 });
 
-describe('TodoPanel rows', () => {
+describe('TodoList rows', () => {
   it('shows the link line, chip and notes on a row', () => {
-    renderPanel([
+    renderList([
       todo('t1', 'Book panda base tickets', {
         activity_id: 'a1',
         stop_id: 's1',
@@ -125,13 +126,13 @@ describe('TodoPanel rows', () => {
   });
 
   it('names the stop when the todo links to a stop only', () => {
-    renderPanel([todo('t1', 'Book the train', { stop_id: 's2' })]);
+    renderList([todo('t1', 'Book the train', { stop_id: 's2' })]);
 
     expect(screen.getByText('Chongqing')).toBeInTheDocument();
   });
 
   it('gives a done row the strike-through treatment', async () => {
-    renderPanel([todo('d', 'Book the hotel', { done: true })]);
+    renderList([todo('d', 'Book the hotel', { done: true })]);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Done (1)' }));
 
@@ -140,7 +141,7 @@ describe('TodoPanel rows', () => {
   });
 
   it('offers no chip on a done row', async () => {
-    renderPanel([todo('d', 'Book the hotel', { done: true, due_on: '2026-12-01' })]);
+    renderList([todo('d', 'Book the hotel', { done: true, due_on: '2026-12-01' })]);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Done (1)' }));
 
@@ -148,9 +149,9 @@ describe('TodoPanel rows', () => {
   });
 });
 
-describe('TodoPanel links', () => {
+describe('TodoList links', () => {
   it('opens an http(s) URL in a new tab without leaking the opener', () => {
-    renderPanel([todo('t1', 'Book the train', { url: 'https://www.12306.cn/en/index.html' })]);
+    renderList([todo('t1', 'Book the train', { url: 'https://www.12306.cn/en/index.html' })]);
 
     const link = screen.getByRole('link', { name: 'Open link for "Book the train"' });
     expect(link).toHaveAttribute('href', 'https://www.12306.cn/en/index.html');
@@ -159,7 +160,7 @@ describe('TodoPanel links', () => {
   });
 
   it('accepts plain http and any letter case, as the database check does', () => {
-    renderPanel([todo('a', 'Plain http', { url: 'http://example.com/a' }), todo('b', 'Upper case', { url: 'HTTPS://EXAMPLE.COM/B' })]);
+    renderList([todo('a', 'Plain http', { url: 'http://example.com/a' }), todo('b', 'Upper case', { url: 'HTTPS://EXAMPLE.COM/B' })]);
 
     expect(screen.getAllByRole('link')).toHaveLength(2);
   });
@@ -170,16 +171,16 @@ describe('TodoPanel links', () => {
     ['data:', 'data:text/html,<script>alert(1)</script>'],
     ['a scheme-less string', 'www.example.com'],
   ])('renders no link for %s', (_name, url) => {
-    renderPanel([todo('t1', 'Sketchy', { url })]);
+    renderList([todo('t1', 'Sketchy', { url })]);
 
     expect(screen.getByText('Sketchy')).toBeInTheDocument();
     expect(screen.queryByRole('link')).not.toBeInTheDocument();
   });
 });
 
-describe('TodoPanel empty state', () => {
+describe('TodoList empty state', () => {
   it('invites adding the first booking when the trip has no todos', () => {
-    renderPanel([]);
+    renderList([]);
 
     expect(screen.getByText('Nothing to book yet.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Add the first one' })).toBeEnabled();
@@ -187,7 +188,7 @@ describe('TodoPanel empty state', () => {
   });
 
   it('opens the form from the empty state', async () => {
-    renderPanel([]);
+    renderList([]);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Add the first one' }));
 
@@ -195,23 +196,23 @@ describe('TodoPanel empty state', () => {
   });
 });
 
-describe('TodoPanel offline', () => {
+describe('TodoList offline', () => {
   beforeEach(() => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
   });
 
   it('still renders the list', () => {
-    renderPanel(mixed);
+    renderList(mixed);
 
     expect(screen.getByText('Buy cruise tickets')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Ready now (4)' })).toBeInTheDocument();
   });
 
   it('disables Add, edit, delete and every checkbox, including those in Done', async () => {
-    renderPanel(mixed);
+    renderList(mixed);
     await userEvent.setup().click(screen.getByRole('button', { name: 'Done (1)' }));
 
-    expect(screen.getByRole('button', { name: 'Add' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Add to do' })).toBeDisabled();
     for (const button of screen.getAllByRole('button', { name: /^(Edit|Delete) "/ })) {
       expect(button).toBeDisabled();
     }
@@ -223,23 +224,22 @@ describe('TodoPanel offline', () => {
   });
 
   it('disables the empty-state add button too', () => {
-    renderPanel([]);
+    renderList([]);
 
     expect(screen.getByRole('button', { name: 'Add the first one' })).toBeDisabled();
   });
 
-  it('keeps reading controls working: Close, the Done toggle and open-link', () => {
-    renderPanel([todo('t1', 'Book the train', { url: 'https://example.com' }), todo('d', 'Book the hotel', { done: true })]);
+  it('keeps reading controls working: the Done toggle and open-link', () => {
+    renderList([todo('t1', 'Book the train', { url: 'https://example.com' }), todo('d', 'Book the hotel', { done: true })]);
 
-    expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
     expect(screen.getByRole('button', { name: 'Done (1)' })).toBeEnabled();
     expect(screen.getByRole('link', { name: 'Open link for "Book the train"' })).toBeInTheDocument();
   });
 });
 
-describe('TodoPanel writes', () => {
+describe('TodoList writes', () => {
   it('writes a tick through setTodoDone and updates the list at once', async () => {
-    renderPanel([todo('t1', 'Book the train'), todo('t2', 'Book the hotel')]);
+    renderList([todo('t1', 'Book the train'), todo('t2', 'Book the hotel')]);
 
     await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark "Book the train" done' }));
 
@@ -249,7 +249,7 @@ describe('TodoPanel writes', () => {
   });
 
   it('opens the form pre-filled from the pencil', async () => {
-    renderPanel([todo('t1', 'Book the train', { notes: 'Early one' })]);
+    renderList([todo('t1', 'Book the train', { notes: 'Early one' })]);
 
     await userEvent.setup().click(screen.getByRole('button', { name: 'Edit "Book the train"' }));
 
@@ -260,7 +260,7 @@ describe('TodoPanel writes', () => {
 
   it('asks before deleting, and deletes on confirm', async () => {
     const user = userEvent.setup();
-    renderPanel([todo('t1', 'Book the train')]);
+    renderList([todo('t1', 'Book the train')]);
 
     await user.click(screen.getByRole('button', { name: 'Delete "Book the train"' }));
     expect(screen.getByRole('heading', { name: 'Delete to-do' })).toBeInTheDocument();
@@ -274,7 +274,7 @@ describe('TodoPanel writes', () => {
 
   it('leaves the todo alone when the delete is cancelled', async () => {
     const user = userEvent.setup();
-    renderPanel([todo('t1', 'Book the train')]);
+    renderList([todo('t1', 'Book the train')]);
 
     await user.click(screen.getByRole('button', { name: 'Delete "Book the train"' }));
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -284,11 +284,86 @@ describe('TodoPanel writes', () => {
   });
 });
 
-describe('TodoPanel celebration', () => {
+describe('TodoList add button', () => {
+  it('sits above the groups, full width, when the list has todos', () => {
+    const { container } = renderList(mixed);
+
+    const add = screen.getByRole('button', { name: 'Add to do' });
+    expect(add).toBeEnabled();
+    expect(add).toHaveClass('w-full', 'min-h-11', 'border-dashed');
+    const inOrder = [...container.querySelectorAll('button, h3')];
+    expect(inOrder.indexOf(add)).toBeLessThan(inOrder.indexOf(screen.getByRole('heading', { name: 'Ready now (4)' })));
+  });
+
+  it('leaves the empty state with its own button only', () => {
+    renderList([]);
+
+    expect(screen.queryByRole('button', { name: 'Add to do' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add the first one' })).toBeInTheDocument();
+  });
+
+  it('opens the create form', async () => {
+    renderList([todo('t1', 'Book the train')]);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add to do' }));
+
+    expect(screen.getByRole('heading', { name: 'Add to-do' })).toBeInTheDocument();
+  });
+});
+
+describe('TodoList overlays', () => {
+  it('puts focus on the list root after the form closes', async () => {
+    const user = userEvent.setup();
+    const { container } = renderList([todo('t1', 'Book the train')]);
+
+    await user.click(screen.getByRole('button', { name: 'Add to do' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(container.firstElementChild).toHaveFocus();
+  });
+
+  it('puts focus on the list root after the delete confirm closes', async () => {
+    const user = userEvent.setup();
+    const { container } = renderList([todo('t1', 'Book the train')]);
+
+    await user.click(screen.getByRole('button', { name: 'Delete "Book the train"' }));
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+
+    expect(container.firstElementChild).toHaveFocus();
+  });
+
+  it('portals the form to the body, outside any container that blurs and clips', async () => {
+    const { container } = renderList([todo('t1', 'Book the train')]);
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Add to do' }));
+
+    expect(container).not.toContainElement(screen.getByRole('heading', { name: 'Add to-do' }));
+    expect(document.body).toContainElement(screen.getByRole('heading', { name: 'Add to-do' }));
+  });
+
+  it('reports when the form or the confirm covers the list', async () => {
+    const user = userEvent.setup();
+    const onCoveredChange = vi.fn();
+    renderWithTrip(makeTrip([todo('t1', 'Book the train')]), (trip) => (
+      <TodoList onCoveredChange={onCoveredChange} today={TODAY} tripData={trip} tripId={TRIP_ID} />
+    ));
+    expect(onCoveredChange).toHaveBeenLastCalledWith(false);
+
+    await user.click(screen.getByRole('button', { name: 'Add to do' }));
+    expect(onCoveredChange).toHaveBeenLastCalledWith(true);
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(onCoveredChange).toHaveBeenLastCalledWith(false);
+
+    await user.click(screen.getByRole('button', { name: 'Delete "Book the train"' }));
+    expect(onCoveredChange).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe('TodoList celebration', () => {
   const CELEBRATION = 'All booked. Now the fun part. 🎉';
 
   it('celebrates when the last active todo is ticked', async () => {
-    renderPanel([todo('last', 'Book the train'), todo('done', 'Book the hotel', { done: true })]);
+    renderList([todo('last', 'Book the train'), todo('done', 'Book the hotel', { done: true })]);
 
     await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark "Book the train" done' }));
 
@@ -296,7 +371,7 @@ describe('TodoPanel celebration', () => {
   });
 
   it('stays quiet while other todos are still active', async () => {
-    renderPanel([todo('a', 'Book the train'), todo('b', 'Book the hotel')]);
+    renderList([todo('a', 'Book the train'), todo('b', 'Book the hotel')]);
 
     await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark "Book the train" done' }));
 
@@ -305,7 +380,7 @@ describe('TodoPanel celebration', () => {
   });
 
   it('stays quiet when an upcoming todo is ticked', async () => {
-    renderPanel([todo('later', 'Panda base tickets', { opens_on: '2026-12-09' })]);
+    renderList([todo('later', 'Panda base tickets', { opens_on: '2026-12-09' })]);
 
     await userEvent.setup().click(screen.getByRole('checkbox', { name: 'Mark "Panda base tickets" done' }));
 
@@ -315,12 +390,36 @@ describe('TodoPanel celebration', () => {
 
   it('never celebrates an untick', async () => {
     const user = userEvent.setup();
-    renderPanel([todo('d', 'Book the train', { done: true })]);
+    renderList([todo('d', 'Book the train', { done: true })]);
 
     await user.click(screen.getByRole('button', { name: 'Done (1)' }));
     await user.click(screen.getByRole('checkbox', { name: 'Mark "Book the train" done' }));
 
     await waitFor(() => expect(mockSetTodoDone).toHaveBeenCalledWith('d', false));
     expect(screen.queryByText(CELEBRATION)).not.toBeInTheDocument();
+  });
+});
+
+describe('TodoPanel', () => {
+  const renderShell = (todos: Todo[], onClose = vi.fn()) =>
+    renderWithTrip(makeTrip(todos), (trip) => <TodoPanel onClose={onClose} today={TODAY} tripData={trip} tripId={TRIP_ID} />);
+
+  it('keeps reading controls working: Close, the Done toggle and open-link', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
+    renderShell([todo('t1', 'Book the train', { url: 'https://example.com' }), todo('d', 'Book the hotel', { done: true })]);
+
+    expect(screen.getByRole('button', { name: 'Close' })).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Done (1)' })).toBeEnabled();
+    expect(screen.getByRole('link', { name: 'Open link for "Book the train"' })).toBeInTheDocument();
+  });
+
+  it('is a dialog titled To do that closes from its Close control', async () => {
+    const onClose = vi.fn();
+    renderShell([todo('t1', 'Book the train')], onClose);
+
+    expect(screen.getByRole('dialog', { name: 'To do' })).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

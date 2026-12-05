@@ -154,7 +154,7 @@ describe('TodoControls panel', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'To do, 1 ready' }));
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: 'Add to do' }));
     await user.keyboard('{Escape}');
 
     expect(panel()).toBeInTheDocument();
@@ -185,7 +185,7 @@ describe('TodoControls panel', () => {
     const user = userEvent.setup();
 
     await user.click(screen.getByRole('button', { name: 'To do, 1 ready' }));
-    await user.click(screen.getByRole('button', { name: 'Add' }));
+    await user.click(screen.getByRole('button', { name: 'Add to do' }));
     const form = screen.getByRole('heading', { name: 'Add to-do' }).closest('form') as HTMLElement;
     await user.click(within(form).getByRole('button', { name: 'Close' }));
 
