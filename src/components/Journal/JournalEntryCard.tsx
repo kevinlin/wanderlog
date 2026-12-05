@@ -23,16 +23,17 @@ export const JournalEntryCard = ({ entry, onSelect, actions, children }: Journal
 
   return (
     <div className={`${CARD} ${onSelect ? 'hover:shadow-lg active:bg-orange-500/10' : ''}`}>
-      {meta && <p className="text-gray-600 text-xs tabular-nums">{meta}</p>}
       <h4 className="font-semibold text-base text-gray-900">
         {onSelect ? (
-          <button className={`${SELECT_BUTTON} min-h-[44px] touch-manipulation`} onClick={() => onSelect(entry.entry_id)} type="button">
+          <button className={`${SELECT_BUTTON} touch-manipulation`} onClick={() => onSelect(entry.entry_id)} type="button">
             {entry.title}
           </button>
         ) : (
           entry.title
         )}
       </h4>
+      {/* Under the title, where a visit card puts its time, so times line up down the rail. */}
+      {meta && <p className="mt-0.5 text-gray-600 text-xs tabular-nums">{meta}</p>}
       {/* As written: the note is the journal, so it is never truncated or restyled as meta. */}
       {entry.note && <p className="mt-1 whitespace-pre-line text-gray-700 text-sm">{entry.note}</p>}
       {entry.place?.name && (

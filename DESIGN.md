@@ -132,7 +132,7 @@ A calm teal identity over a bright, high-signal functional palette; neutrals are
 ### Tertiary — The Functional Palette
 Meaning-bearing colors used consistently across cards, panels, and the map. This is where most of the app's color actually lives.
 - **Selection Sky** (#0ea5e9): Selected / interactive. A selected card gets a `ring-2` in sky with an offset; in-card icon actions and links tint sky on hover. Sky is the "you are looking at this" color.
-- **Success Emerald** (#10b981): Done / complete. The done-status tint on activity and todo cards (`emerald/10` fill, muted text, strike-through), the checkbox accent, journal visit nodes, and the collapsible Done section toggle (`emerald/20` fill, `emerald/30` border, emerald-700/800 text). Emerald means finished.
+- **Success Emerald** (#10b981): Done / complete. The done-status tint on todo cards (`emerald/10` fill, muted text, strike-through), the checkbox accent and visit times on journal visits, journal visit nodes, and the collapsible Done section toggle (`emerald/20` fill, `emerald/30` border, emerald-700/800 text). Emerald means finished.
 - **Danger Red** (#ef4444): Destructive and error. Delete affordances (`red/10` hover fill, `red-600` icon), error messaging, and overdue todo chips (`red-50` fill, `red-800` text, `red-300` ring).
 - **Active Orange** (#f97316): Press / active feedback. The momentary tint while a card is being tapped (`active:bg-orange-500/10`). Orange is touch, not state.
 - **Warning Amber** (#f59e0b): Needs attention now. The ready-todo count on the To do tab and the no-stops To do button (solid amber-500, gray-900 numerals), Ready todo chips (`amber-100` fill, `amber-900` text, `amber-300` ring), location warnings and other non-blocking alerts. Amber is the nudge color: it marks what can be acted on today, so spend it on nothing else.
@@ -222,7 +222,7 @@ One rule for every floating piece and every panel, so nothing sits a few pixels 
 - **Corner Style:** rounded-lg (8px); larger containers and modals use rounded-xl (12px).
 - **Background:** White surface on the slate-50 canvas.
 - **Shadow Strategy:** shadow-md at rest → shadow-lg on hover (see Elevation).
-- **State overlays:** Selected → `bg-sky-500/10` + `ring-2 ring-sky-500 ring-offset-2`. Done → `bg-emerald-500/10` + 75% opacity + strike-through title. Pressed → `active:bg-orange-500/10`. Dragging → `scale-105 opacity-50 z-50`.
+- **State overlays:** Selected → `bg-sky-500/10` + `ring-2 ring-sky-500 ring-offset-2`. Done → none on activity and waypoint cards. Done items leave Plan and show only in the Journal, where the card stays solid white with an ink title so a visit reads back like the rest of the notebook. The ticked checkbox, the emerald visit time and the rail's check node say done. Pressed → `active:bg-orange-500/10`. Dragging → `scale-105 opacity-50 z-50`.
 - **Internal Padding:** 12px (p-3) for cards, 24px (p-6) for modals/panels.
 - **Content markers:** Emoji lead inline facts (📍 address, 💡 remark) and label actions (🧭 Direction). Emoji is a first-class part of the card language, not a gimmick — it is where the playful register shows up.
 

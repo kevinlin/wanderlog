@@ -266,7 +266,8 @@ export const JournalEntryActions = ({ entry, trip, tripId }: JournalEntryActions
       </button>
       <button
         aria-label={`Delete ${entry.title}`}
-        className={`${ACTION} text-red-600 hover:bg-red-500/10`}
+        // Gray until hovered, like the visit cards' trash: a red Delete on every entry would be the loudest thing in the rail
+        className={`${ACTION} text-gray-700 hover:bg-red-500/10 hover:text-red-700`}
         disabled={!online}
         onClick={() => setOpen('delete')}
         ref={deleteRef}

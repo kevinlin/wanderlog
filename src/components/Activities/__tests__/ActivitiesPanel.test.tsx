@@ -468,6 +468,29 @@ describe('ActivitiesPanel footer', () => {
   });
 });
 
+describe('ActivitiesPanel activities toggle', () => {
+  // The toggle and the collapse button replace each other, so without a hand-off focus falls to the page.
+  it('hands focus between the toggle and the collapse button', async () => {
+    const user = userEvent.setup();
+    renderPanel({ activities: [act('Ramen')] });
+
+    await user.click(screen.getByRole('button', { name: /Activities \(1\)/ }));
+    expect(screen.getByRole('button', { name: 'Collapse activities panel' })).toHaveFocus();
+
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('button', { name: /Activities \(1\)/ })).toHaveFocus();
+  });
+
+  it('leaves focus alone when a selection on the map expands the list', () => {
+    const ramen = act('Ramen');
+    const { rerender } = renderPanel({ activities: [ramen] });
+
+    rerender({ selectedActivityId: ramen.activity_id });
+
+    expect(screen.getByRole('button', { name: 'Collapse activities panel' })).not.toHaveFocus();
+  });
+});
+
 describe('ActivitiesPanel planned/journal split', () => {
   it('counts and lists only planned waypoints in the scenic group', async () => {
     const user = userEvent.setup();

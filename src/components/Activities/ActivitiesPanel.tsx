@@ -253,7 +253,18 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   // Weather data management (cached and refreshed by TanStack Query)
   const { weather: weatherData, isStale: isWeatherStale, updatedAt: weatherUpdatedAt } = useWeather(baseLocation, baseId);
 
+  // The Activities toggle and the header's collapse button swap places, so the one that mounts
+  // takes focus. A marker picked on the map expands the list too, and must not pull focus here.
+  const focusAfterToggleRef = useRef(false);
+  const focusIfToggled = (node: HTMLButtonElement | null) => {
+    if (node && focusAfterToggleRef.current) {
+      focusAfterToggleRef.current = false;
+      node.focus();
+    }
+  };
+
   const toggleExpanded = () => {
+    focusAfterToggleRef.current = true;
     setIsExpanded(!isExpanded);
   };
 
@@ -566,8 +577,10 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               {plannedWaypoints.length > 0 && (
                 <div className="space-y-3">
                   <button
+                    aria-expanded={isScenicWaypointsExpanded}
                     className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-violet-500/30 bg-violet-500/20 px-4 py-2 font-medium text-violet-700 transition-all duration-200 hover:bg-violet-500/30 hover:shadow-md active:bg-violet-500/40"
                     onClick={toggleScenicWaypoints}
+                    type="button"
                   >
                     <span>🏞️ Scenic Waypoints ({plannedWaypoints.length})</span>
                     {isScenicWaypointsExpanded ? <ChevronUpIcon className="h-4 w-4" /> : <ChevronDownIcon className="h-4 w-4" />}
@@ -619,8 +632,11 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               {/* Activities Toggle Button */}
               {!isExpanded && (
                 <button
+                  aria-expanded={false}
                   className="flex min-h-11 w-full touch-manipulation items-center justify-center gap-2 rounded-lg border border-sky-500/30 bg-sky-500/20 px-4 py-2 font-medium text-sky-700 transition-all duration-200 hover:bg-sky-500/30 hover:shadow-md active:bg-sky-500/40"
                   onClick={toggleExpanded}
+                  ref={focusIfToggled}
+                  type="button"
                 >
                   <span>📋 Activities ({planned.length})</span>
                   <ChevronDownIcon className="h-4 w-4" />
@@ -634,11 +650,14 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-gray-900 text-lg">📋 Activities ({planned.length})</h3>
                     <button
+                      aria-expanded={true}
                       aria-label="Collapse activities panel"
-                      className="min-h-11 min-w-11 touch-manipulation rounded-lg p-2 transition-colors hover:bg-orange-500/20 active:bg-orange-500/30"
+                      className="flex min-h-11 min-w-11 touch-manipulation items-center justify-center rounded-lg p-2 text-gray-700 transition hover:bg-white/30 focus-visible:outline-2 focus-visible:outline-alpine-teal motion-safe:active:scale-95"
                       onClick={toggleExpanded}
+                      ref={focusIfToggled}
+                      type="button"
                     >
-                      <ChevronUpIcon className="h-5 w-5 text-gray-600" />
+                      <ChevronUpIcon className="h-5 w-5" />
                     </button>
                   </div>
 
@@ -735,7 +754,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               </button>
               <button
                 aria-label="Download trip data"
-                className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-rose-500/30 bg-rose-500/20 text-rose-700 transition-all duration-200 hover:bg-rose-500/30 hover:shadow-md active:bg-rose-500/40 disabled:cursor-not-allowed disabled:border-gray-500/30 disabled:bg-gray-500/20 disabled:text-gray-500 disabled:hover:bg-gray-500/20"
+                className="flex h-11 w-11 touch-manipulation items-center justify-center rounded-lg border border-alpine-teal/30 bg-alpine-teal/10 text-alpine-teal-deep transition-all hover:bg-alpine-teal/20 active:bg-alpine-teal/30 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={!tripData}
                 onClick={handleExport}
                 title="Download your updated trip data with activity status and custom order"

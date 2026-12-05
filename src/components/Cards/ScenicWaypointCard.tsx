@@ -1,4 +1,4 @@
-import { PencilIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ClockIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import type React from 'react';
 import { useState } from 'react';
 import { DoneCheckbox } from '@/components/Cards/DoneCheckbox';
@@ -52,14 +52,9 @@ export const ScenicWaypointCard: React.FC<ScenicWaypointCardProps> = ({
     <>
       <div
         aria-label={`${waypoint.activity_name}, scenic waypoint${isDone ? ', done' : ''}${isSelected ? ', selected' : ''}`}
+        // Solid when done, like ActivityCard: done cards only show in the Journal
         className={`min-h-[60px] cursor-pointer touch-manipulation rounded-lg border border-violet-200/50 p-3 shadow-md transition-all duration-200 hover:shadow-lg active:bg-violet-500/10 ${
-          isSelected && isDone
-            ? 'bg-emerald-500/10 opacity-75 ring-2 ring-sky-500 ring-offset-2'
-            : isSelected
-              ? 'bg-sky-500/10 ring-2 ring-sky-500 ring-offset-2'
-              : isDone
-                ? 'bg-emerald-500/10 opacity-75'
-                : 'bg-white hover:bg-gray-50'
+          isSelected ? 'bg-sky-500/10 ring-2 ring-sky-500 ring-offset-2' : 'bg-white hover:bg-gray-50'
         }`}
         data-activity-id={waypoint.activity_id}
         onClick={() => onSelect(waypoint.activity_id)}
@@ -88,9 +83,7 @@ export const ScenicWaypointCard: React.FC<ScenicWaypointCardProps> = ({
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="mb-2 flex items-center justify-between">
-                  <h4 className={`font-semibold text-base ${isDone ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
-                    {waypoint.activity_name}
-                  </h4>
+                  <h4 className="font-semibold text-base text-gray-900">{waypoint.activity_name}</h4>
                   {(onEdit || onDelete || onLogVisit) && (
                     <div className="ml-2 flex shrink-0 gap-1">
                       {onLogVisit && (
@@ -103,7 +96,7 @@ export const ScenicWaypointCard: React.FC<ScenicWaypointCardProps> = ({
                           }}
                           type="button"
                         >
-                          <PencilSquareIcon className="h-4 w-4" />
+                          <ClockIcon className="h-4 w-4" />
                         </button>
                       )}
                       {onEdit && (

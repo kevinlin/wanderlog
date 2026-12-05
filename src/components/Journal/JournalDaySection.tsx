@@ -119,13 +119,19 @@ export const JournalDaySection = ({
 
   return (
     <section className="pb-4">
-      <h3 className="mb-2 font-semibold text-gray-900 text-sm" data-journal-day={day.date ?? 'none'}>
+      <h3 className="mb-2 font-semibold text-base text-gray-900" data-journal-day={day.date ?? 'none'}>
         {title}
       </h3>
       {day.events.length > 0 && (
-        <ol className="relative space-y-3 before:absolute before:top-3 before:bottom-3 before:left-[11px] before:w-0.5 before:bg-gray-300">
+        <ol className="space-y-3">
           {day.events.map((event) => (
-            <li className="relative pl-9" data-event-key={eventKey(event)} key={eventKey(event)}>
+            // Each event draws the line down to the next node (its own 12px offset plus the 12px gap),
+            // and the last draws none, so the rail ends at the day's final event instead of trailing past it.
+            <li
+              className="relative pl-9 before:absolute before:top-3 before:-bottom-6 before:left-[11px] before:w-0.5 before:bg-gray-300 last:before:hidden"
+              data-event-key={eventKey(event)}
+              key={eventKey(event)}
+            >
               {renderEvent(event)}
             </li>
           ))}

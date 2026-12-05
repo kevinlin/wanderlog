@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { PencilIcon, PencilSquareIcon, TrashIcon } from '@heroicons/react/24/outline';
+import { ClockIcon, PencilIcon, TrashIcon } from '@heroicons/react/24/outline';
 import type React from 'react';
 import { useState } from 'react';
 import { DoneCheckbox } from '@/components/Cards/DoneCheckbox';
@@ -77,14 +77,10 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
       >
         <div
           aria-label={`${activity.activity_name}${isDone ? ', done' : ''}${isSelected ? ', selected' : ''}`}
+          // Done cards live only in the Journal, where a visit is a memory rather than a crossed-off task:
+          // the rail node, the ticked box and the visit time say done, so the card stays solid and legible.
           className={`relative min-h-[60px] w-full cursor-pointer touch-manipulation rounded-lg p-3 shadow-md transition-all duration-200 hover:shadow-lg active:bg-orange-500/10 ${
-            isSelected && isDone
-              ? 'bg-emerald-500/10 opacity-75 ring-2 ring-sky-500 ring-offset-2'
-              : isSelected
-                ? 'bg-sky-500/10 ring-2 ring-sky-500 ring-offset-2'
-                : isDone
-                  ? 'bg-emerald-500/10 opacity-75'
-                  : 'bg-white'
+            isSelected ? 'bg-sky-500/10 ring-2 ring-sky-500 ring-offset-2' : 'bg-white'
           }`}
           data-activity-id={activity.activity_id}
           onClick={() => onSelect(activity.activity_id)}
@@ -140,7 +136,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
               <div className="min-w-0 flex-1">
                 <div className="flex items-start justify-between">
                   <div className="flex-1">
-                    <h4 className={`font-semibold text-base ${isDone ? 'text-gray-500 line-through' : 'text-gray-900'}`}>
+                    <h4 className="font-semibold text-base text-gray-900">
                       <span className="mr-2">{getActivityTypeIcon(activity.activity_type ?? ActivityType.OTHER)}</span>
                       {activity.activity_name}
                     </h4>
@@ -170,7 +166,7 @@ export const ActivityCard: React.FC<ActivityCardProps> = ({
                           }}
                           type="button"
                         >
-                          <PencilSquareIcon className="h-4 w-4" />
+                          <ClockIcon className="h-4 w-4" />
                         </button>
                       )}
                       {onEdit && (
