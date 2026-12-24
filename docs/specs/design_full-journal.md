@@ -96,6 +96,7 @@ Reading position to map:
 | Visit with coordinates | `SELECT_ACTIVITY` |
 | Entry with coordinates | `SELECT_JOURNAL_ENTRY` |
 | Anything else | `SELECT_JOURNAL_ENTRY` with null, which clears both |
+| The sign-off (`end`) | Nothing. `onEndChange(true)` tells `TripPage`, which passes `isWholeTrip` to `MapContainer` |
 
 A loose block's stop is its chapter's stop. Only a scroll starts the settle timer, so a refetch moves nothing. A click on a title or a marker selects at once. A day jump leaves the selection to the settle timer, because on a reload `TripPage` sets its starting stop in the same commit and would clear it. Both hold their event as the one being read. The next scroll after that settle measures again. A marker with nothing in the journal holds too, so a waiting follow can't take the map back.
 
@@ -118,6 +119,7 @@ Hash: an effect on `location.key` finds the element whose id is the hash, focuse
 1. When the stop changes together with a selection, the hop lands on the selected place, and the selection's own pan is skipped. Before, the two camera moves would compete.
 2. A pick during a hop ends the hop and counts as the landing. Before, the hop's next frame pulled the camera back.
 3. `centerAndZoomOnLocation` uses `applyCamera` under reduced motion.
+4. `isWholeTrip` pulls the camera back to every stop and place. Leaving it clears the last stop the hop effect saw, so that effect flies back to the selected place or the stop. The selection itself is kept, and only its pin is hidden, because "Back to map" opens on it. The zoom is computed in `overviewCamera`, because `fitBounds` cuts and never says where it will land.
 
 ## Testing
 
@@ -145,4 +147,5 @@ Existing tests change only in their harness: whatever renders `JournalTab` now n
 
 ## Changelog
 
+- 2026-12-24: the page gets an ending, with the whole trip on the map.
 - 2026-12-24: first version. Revised after the spec review: stillness timed from the last scroll, clicks hold, markers go to events, the address follows the reader, the way back is defined. Revised after the browser gate and the diff review: the reading position is measured, clicks and day jumps hold, tidy edits are followed, days keep their own keys.

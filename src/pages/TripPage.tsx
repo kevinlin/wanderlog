@@ -31,6 +31,7 @@ export const TripPage = () => {
   const tripId = tripIdParam ?? '';
   const isJournalOpen = Boolean(useMatch('/trips/:tripId/journal'));
   const storyRef = useRef<JournalStoryHandle>(null);
+  const [isAtJournalEnd, setIsAtJournalEnd] = useState(false);
   // The panel is unmounted while the full journal is open, and comes back on the tab the reader left it from.
   const panelTabRef = useRef<'plan' | 'journal'>('plan');
   if (isJournalOpen) {
@@ -303,6 +304,7 @@ export const TripPage = () => {
           <MapContainer
             activityStatus={activityStatus}
             currentBaseId={state.currentBase}
+            isWholeTrip={isAtJournalEnd}
             onActivitySelect={handleActivitySelect}
             onBaseSelect={handleStopSelect}
             selectedActivityId={state.selectedActivity}
@@ -310,7 +312,7 @@ export const TripPage = () => {
           />
         </div>
 
-        {isJournalOpen && <JournalStory ref={storyRef} trip={tripData} tripId={tripId} />}
+        {isJournalOpen && <JournalStory onEndChange={setIsAtJournalEnd} ref={storyRef} trip={tripData} tripId={tripId} />}
 
         {/* Floating Timeline Strip */}
         {!isJournalOpen && (

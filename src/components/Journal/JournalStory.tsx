@@ -1,12 +1,21 @@
-import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ArrowUpIcon } from '@heroicons/react/24/outline';
 import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAppStateContext } from '@/contexts/AppStateContext';
+import { useTripToday } from '@/hooks/useTripToday';
 import type { Activity, TripBase, TripData } from '@/types';
 import { ActivityType } from '@/types/trip';
 import { getActivityTypeIcon } from '@/utils/activityUtils';
-import { formatDateRange } from '@/utils/dateUtils';
-import { buildChapters, dayAnchor, eventKey, eventStopId, type JournalDay, type RailEvent } from '@/utils/journalUtils';
+import { formatDateRange, getStopTimeStatus } from '@/utils/dateUtils';
+import {
+  buildChapters,
+  dayAnchor,
+  eventKey,
+  eventStopId,
+  type JournalChapter,
+  type JournalDay,
+  type RailEvent,
+} from '@/utils/journalUtils';
 import { getStopColor, getStopInitials } from '@/utils/stopPalette';
 import { formatMinutes, formatVisitDay } from '@/utils/tripUtils';
 import { EntryNode, VisitNode } from './JournalDaySection';
@@ -21,8 +30,10 @@ import { useMediaSigning } from './useMediaSigning';
 const SETTLE_MS = 200;
 // The row 35% down the window is the one being read.
 const READING_LINE = 0.35;
+// The sign-off below the last day. Reading it shows the whole trip on the map.
+const END_KEY = 'end';
 
-// One event, or one day's loose photos: what the reading line can rest on.
+// One event, one day's loose photos, or the sign-off: what the reading line can rest on.
 interface StoryUnit {
   dayId: string;
   event?: RailEvent;
@@ -206,6 +217,32 @@ const StoryDay = ({ day, isSelected, onSelect, trip, tripId }: StoryDayProps) =>
   );
 };
 
+const StoryEnd = ({ chapters, trip }: { chapters: JournalChapter[]; trip: TripData }) => {
+  const today = useTripToday(trip.timezone);
+  const isOver = trip.stops.every((stop) => getStopTimeStatus(stop, today) === 'past');
+  const names = chapters.flatMap(({ stop }) => stop?.name ?? []);
+  const way = [...new Set([names[0], names.at(-1)])].filter(Boolean).join(' to ');
+
+  return (
+    <section aria-labelledby="journal-end" className="mt-8 border-gray-900/10 border-t pt-10" data-story-key={END_KEY}>
+      <h2 className="text-balance font-bold text-3xl text-gray-900 leading-tight tracking-tight" id="journal-end">
+        {isOver ? 'And that was the trip.' : "That's the trip so far."}
+      </h2>
+      {/* The map is beside the text from lg only. */}
+      {isOver && way && <p className="mt-2 hidden text-base text-gray-600 lg:block">There it is on the map, {way}.</p>}
+      {!isOver && <p className="mt-2 text-base text-gray-600">The next page fills in as you go.</p>}
+      <Link
+        className="mt-3 -ml-2 inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-medium text-alpine-teal-deep text-sm transition-colors hover:bg-alpine-teal/10 focus-visible:outline-2 focus-visible:outline-alpine-teal"
+        replace
+        to={{ hash: dayAnchor(chapters[0].days[0]) }}
+      >
+        <ArrowUpIcon aria-hidden="true" className="h-4 w-4" />
+        Read it again from the start
+      </Link>
+    </section>
+  );
+};
+
 export interface JournalStoryHandle {
   // Bring a marker's event, or a stop's first event, to the reader.
   // False when the journal doesn't hold it.
@@ -214,6 +251,8 @@ export interface JournalStoryHandle {
 }
 
 interface JournalStoryProps {
+  // Whether the reader has stopped at the sign-off.
+  onEndChange?: (isAtEnd: boolean) => void;
   ref?: Ref<JournalStoryHandle>;
   trip: TripData;
   // The route id, not trip.trip_id: that field is optional, and an empty one
@@ -221,7 +260,7 @@ interface JournalStoryProps {
   tripId: string;
 }
 
-export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
+export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryProps) => {
   const { state, dispatch } = useAppStateContext();
   const { hash, key: locationKey } = useLocation();
   const rootRef = useRef<HTMLElement>(null);
@@ -241,14 +280,23 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
         }
       }
     }
+    const last = days.at(-1);
+    if (last) {
+      map.set(END_KEY, { dayId: dayAnchor(last) });
+    }
     return map;
-  }, [chapters, trip.stops]);
+  }, [chapters, days, trip.stops]);
 
   const [readingKey, setReadingKey] = useState<string | null>(null);
   const currentDayId = readingKey ? units.get(readingKey)?.dayId : undefined;
   const select = (key: string) => {
     const unit = units.get(key);
     if (!unit) {
+      return;
+    }
+    onEndChange?.(key === END_KEY);
+    if (key === END_KEY) {
+      // The last place stays selected: it is where "Back to map" returns to.
       return;
     }
     const { event, stopId } = unit;
@@ -322,6 +370,9 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
       waitForStillness.current();
     }
   }, [units]);
+
+  // The map belongs to the trip page, and outlives the journal.
+  useEffect(() => () => onEndChange?.(false), [onEndChange]);
 
   // Marks a unit as followed, so the settle after a click leaves the map where the click put it.
   const hold = (key: string | null) => {
@@ -455,6 +506,7 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
             <StoryDay day={day} isSelected={isSelected} key={dayAnchor(day)} onSelect={pick} trip={trip} tripId={tripId} />
           )),
         ])}
+        {days.length > 0 && <StoryEnd chapters={chapters} trip={trip} />}
       </div>
     </main>
   );

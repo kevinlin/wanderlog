@@ -4,6 +4,10 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- **The journal has an ending.** At the bottom of the full journal, the map pulls back from the last place to the whole trip. When the trip is over, a pulse travels the route once from start to finish. A trip still under way says "so far" and retraces nothing. A link takes you back to the first day. With reduced motion on, the map goes straight to the whole trip.
+
 ## [4.1.0] - 2026-12-24
 
 ### Added

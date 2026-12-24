@@ -75,6 +75,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first thing in the journal that belongs to that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows only while the entry is selected and is not a button, as in Phase 6.
 6. The event selected on the map is marked in the text.
 7. Under reduced motion the map jumps and does not glide.
+8. Below the last day a sign-off says that the trip is over, or that this is the trip so far, and links back to the first day. When the reader stops there, the map shows the whole trip. Once every stop is past, it also retraces the route one time. Scrolling back up, or "Back to map", returns to the last place read.
 
 ### 5. Tidy and Offline
 
