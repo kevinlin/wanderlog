@@ -1,0 +1,426 @@
+import { ArrowLeftIcon } from '@heroicons/react/24/outline';
+import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router';
+import { useAppStateContext } from '@/contexts/AppStateContext';
+import type { Activity, TripBase, TripData } from '@/types';
+import { ActivityType } from '@/types/trip';
+import { getActivityTypeIcon } from '@/utils/activityUtils';
+import { formatDateRange } from '@/utils/dateUtils';
+import { buildChapters, eventKey, eventStopId, type JournalDay, type RailEvent } from '@/utils/journalUtils';
+import { getStopColor, getStopInitials } from '@/utils/stopPalette';
+import { formatMinutes, formatVisitDay } from '@/utils/tripUtils';
+import { EntryNode, VisitNode } from './JournalDaySection';
+import { capitalise } from './JournalEntryCard';
+import { JournalEntryActions } from './JournalEntryFormModal';
+import { JournalNotice } from './JournalNotice';
+import { JournalMediaActions } from './MediaFormModal';
+import { MediaStrip } from './MediaStrip';
+import { useMediaSigning } from './useMediaSigning';
+
+// The map waits until the page has been still this long.
+const SETTLE_MS = 200;
+// The row 35% down the window is the one being read.
+const READING_LINE = 0.35;
+
+// One event, or one day's loose photos: what the reading line can rest on.
+interface StoryUnit {
+  dayId: string;
+  event?: RailEvent;
+  stopId?: string;
+}
+
+const dayId = (day: JournalDay): string => day.date ?? 'undated';
+const dayTitle = (day: JournalDay): string => (day.date ? formatVisitDay(day.date) : 'No date');
+const looseKey = (day: JournalDay): string => `loose:${dayId(day)}`;
+const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
+
+const hasPlace = (event: RailEvent): boolean => {
+  const place = event.kind === 'entry' ? event.entry.place : event.item.location;
+  return typeof place?.lat === 'number' && typeof place?.lng === 'number';
+};
+
+const summarise = (trip: TripData, days: JournalDay[]): string => {
+  const media = days.flatMap((day) => [...day.events.flatMap((event) => event.media), ...day.loose]);
+  const videos = media.filter((item) => item.kind === 'video').length;
+  const photos = media.length - videos;
+  const moments = days.reduce((sum, day) => sum + day.events.length, 0);
+  return [
+    trip.start_date && trip.end_date && formatDateRange(trip.start_date, trip.end_date),
+    moments > 0 && plural(moments, 'moment'),
+    photos > 0 && plural(photos, 'photo'),
+    videos > 0 && plural(videos, 'video'),
+  ]
+    .filter(Boolean)
+    .join(' · ');
+};
+
+// Measured, not observed: a jump can put the line on a heading, where no row
+// crosses it. The next row down counts then, and the last one at the very end.
+const findReadingKey = (root: HTMLElement | null): string | null => {
+  const rows = [...(root?.querySelectorAll<HTMLElement>('[data-story-key]') ?? [])];
+  const line = window.innerHeight * READING_LINE;
+  return (rows.find((row) => row.getBoundingClientRect().bottom > line) ?? rows.at(-1))?.dataset.storyKey ?? null;
+};
+
+const StopTile = ({ className, stop, stops }: { className: string; stop: TripBase; stops: TripBase[] }) => {
+  const color = getStopColor(stops.indexOf(stop));
+  return (
+    <span aria-hidden="true" className={`flex shrink-0 items-center justify-center font-bold ${color.base} ${color.text} ${className}`}>
+      {getStopInitials(stop.name)}
+    </span>
+  );
+};
+
+interface StoryEventProps {
+  event: RailEvent;
+  onSelect: () => void;
+  trip: TripData;
+  tripId: string;
+}
+
+const StoryEvent = ({ event, onSelect, trip, tripId }: StoryEventProps) => {
+  const isEntry = event.kind === 'entry';
+  const title = isEntry ? event.entry.title : event.item.activity_name;
+  const minutes = isEntry ? event.entry.duration_minutes : event.item.visit_duration_minutes;
+  const note = isEntry ? event.entry.note : event.item.remarks;
+  const place = isEntry ? event.entry.place?.name : event.item.location?.address;
+  const meta = [event.time, minutes ? formatMinutes(minutes) : undefined].filter(Boolean).join(' · ');
+
+  return (
+    <>
+      {isEntry ? <EntryNode /> : <VisitNode />}
+      <h4 className={`font-semibold text-base text-gray-900 ${isEntry ? 'lg:pr-44' : ''}`}>
+        {!isEntry && event.itemKind === 'activity' && (
+          <span aria-hidden="true" className="mr-2">
+            {getActivityTypeIcon((event.item as Activity).activity_type ?? ActivityType.OTHER)}
+          </span>
+        )}
+        {hasPlace(event) ? (
+          <button
+            className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:outline-offset-2"
+            onClick={onSelect}
+            type="button"
+          >
+            {title}
+          </button>
+        ) : (
+          title
+        )}
+      </h4>
+      {meta && <p className={`mt-0.5 text-sm tabular-nums ${isEntry ? 'text-gray-600' : 'text-emerald-700'}`}>{meta}</p>}
+      {/* As written: the note is the journal, so it is never truncated or restyled as meta. */}
+      {note && <p className="mt-2 max-w-[65ch] whitespace-pre-line text-pretty text-base text-gray-700">{note}</p>}
+      {place && (
+        <p className="mt-2 text-gray-600 text-sm">
+          <span aria-hidden="true">📍</span> {place}
+        </p>
+      )}
+      {isEntry && event.entry.source && <p className="mt-1 text-gray-600 text-sm">from {capitalise(event.entry.source)}</p>}
+      {isEntry && (
+        // Beside the title on a desktop, where it shows on demand and must not hold a gap open above the photos.
+        <div className="mt-1 -ml-3 pointer-fine:opacity-0 transition-opacity duration-150 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 lg:absolute lg:top-0.5 lg:right-0 lg:mt-0">
+          <JournalEntryActions entry={event.entry} trip={trip} tripId={tripId} />
+        </div>
+      )}
+    </>
+  );
+};
+
+interface StoryDayProps {
+  day: JournalDay;
+  isSelected: (event: RailEvent) => boolean;
+  onSelect: (key: string) => void;
+  trip: TripData;
+  tripId: string;
+}
+
+// Its own component because each day signs its own photos: one key for the whole
+// trip would re-sign, and download again, every photo when one is deleted.
+const StoryDay = ({ day, isSelected, onSelect, trip, tripId }: StoryDayProps) => {
+  const signing = useMediaSigning(useMemo(() => [day], [day]));
+  const stopNames = trip.stops.filter((stop) => day.stopIds.includes(stop.stop_id)).map((stop) => stop.name);
+  const strip = {
+    ...signing,
+    large: true,
+    renderActions: (media: JournalDay['loose'][number]) => (
+      <JournalMediaActions key={media.media_id} media={media} trip={trip} tripId={tripId} />
+    ),
+  };
+
+  return (
+    <section aria-labelledby={`${dayId(day)}-title`} className="scroll-mt-4 pt-6 outline-hidden" id={dayId(day)} tabIndex={-1}>
+      <h3 className="font-bold text-gray-900 text-xl" id={`${dayId(day)}-title`}>
+        {dayTitle(day)}
+        {stopNames.length > 1 && <span className="ml-3 font-normal text-base text-gray-600">{stopNames.join(' to ')}</span>}
+      </h3>
+      {day.events.length > 0 && (
+        <ol className="mt-1">
+          {day.events.map((event) => {
+            const key = eventKey(event);
+            const selected = isSelected(event);
+            return (
+              // Rows touch, so the reading line is always on one, and each draws the rail to the next node.
+              // The scroll margin puts a row just over that line, so a marker's event is also the one being read.
+              <li
+                aria-current={selected || undefined}
+                className={`group relative scroll-mt-[34vh] pt-3 pb-5 pl-10 before:absolute before:top-3 before:-bottom-3 before:left-[11px] before:w-0.5 before:bg-gray-300 last:before:hidden ${
+                  selected ? '[&>[role=img]]:ring-2 [&>[role=img]]:ring-sky-500 [&>[role=img]]:ring-offset-2' : ''
+                }`}
+                data-story-key={key}
+                key={key}
+              >
+                <StoryEvent event={event} onSelect={() => onSelect(key)} trip={trip} tripId={tripId} />
+                {event.media.length > 0 && (
+                  <div className="mt-3">
+                    <MediaStrip
+                      {...strip}
+                      media={event.media}
+                      title={event.kind === 'entry' ? event.entry.title : event.item.activity_name}
+                    />
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      )}
+      {day.loose.length > 0 && (
+        <div className="scroll-mt-[34vh] pt-3 pb-5" data-story-key={looseKey(day)}>
+          <h4 className="mb-3 font-semibold text-base text-gray-900">More from the day</h4>
+          <MediaStrip {...strip} media={day.loose} title={dayTitle(day)} />
+        </div>
+      )}
+    </section>
+  );
+};
+
+export interface JournalStoryHandle {
+  // Bring a marker's event, or a stop's first event, to the reader.
+  // False when the journal doesn't hold it.
+  showItem: (itemId: string) => boolean;
+  showStop: (stopId: string) => boolean;
+}
+
+interface JournalStoryProps {
+  ref?: Ref<JournalStoryHandle>;
+  trip: TripData;
+  // The route id, not trip.trip_id: that field is optional, and an empty one
+  // would aim every write at the wrong query key.
+  tripId: string;
+}
+
+export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
+  const { state, dispatch } = useAppStateContext();
+  const { hash, key: locationKey } = useLocation();
+  const rootRef = useRef<HTMLElement>(null);
+  const navRef = useRef<HTMLElement>(null);
+
+  const chapters = useMemo(() => buildChapters(trip), [trip]);
+  const days = useMemo(() => chapters.flatMap((chapter) => chapter.days), [chapters]);
+  const units = useMemo(() => {
+    const map = new Map<string, StoryUnit>();
+    for (const { days: chapterDays, stop } of chapters) {
+      for (const day of chapterDays) {
+        for (const event of day.events) {
+          map.set(eventKey(event), { dayId: dayId(day), event, stopId: eventStopId(trip.stops, event) });
+        }
+        if (day.loose.length > 0) {
+          map.set(looseKey(day), { dayId: dayId(day), stopId: stop?.stop_id });
+        }
+      }
+    }
+    return map;
+  }, [chapters, trip.stops]);
+
+  const [readingKey, setReadingKey] = useState<string | null>(null);
+  const currentDayId = readingKey ? units.get(readingKey)?.dayId : undefined;
+  // Again when the units change: the row being read may be the one just deleted.
+  useEffect(() => {
+    if (units) {
+      setReadingKey(findReadingKey(rootRef.current));
+    }
+  }, [units]);
+
+  const select = (key: string) => {
+    const unit = units.get(key);
+    if (!unit) {
+      return;
+    }
+    const { event, stopId } = unit;
+    // First, because a stop change clears the selection.
+    if (stopId && stopId !== state.currentBase) {
+      dispatch({ type: 'SELECT_BASE', payload: stopId });
+    }
+    if (event?.kind === 'visit' && hasPlace(event)) {
+      dispatch({ type: 'SELECT_ACTIVITY', payload: event.item.activity_id });
+    } else {
+      // Null clears an activity too, so the map never marks a place the reader has left.
+      dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: event?.kind === 'entry' && hasPlace(event) ? event.entry.entry_id : null });
+    }
+  };
+
+  // What the listener below needs from the latest render.
+  const latest = useRef({ currentDayId, readingKey, select });
+  latest.current = { currentDayId, readingKey, select };
+  const followedKey = useRef<string | null>(null);
+  const isPickHeld = useRef(false);
+  const waitForStillness = useRef(() => {});
+
+  // Only scrolling moves the map, once it stops. A refetch rebuilds the units but
+  // scrolls nothing, so it never undoes a click.
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout>;
+    const settle = () => {
+      const { currentDayId: day, readingKey: key, select: follow } = latest.current;
+      if (key && key !== followedKey.current && !isPickHeld.current) {
+        follow(key);
+      }
+      followedKey.current = key;
+      isPickHeld.current = false;
+      // The address keeps up with the reading, so a reload, Back or a copied link opens here.
+      // Past the router on purpose: it would treat this as a jump.
+      const { history, location, scrollY } = window;
+      history.replaceState(history.state, '', day && scrollY > 0 ? `#${day}` : location.pathname);
+    };
+    const wait = () => {
+      clearTimeout(timer);
+      timer = setTimeout(settle, SETTLE_MS);
+    };
+    const read = () => {
+      setReadingKey(findReadingKey(rootRef.current));
+      wait();
+    };
+    waitForStillness.current = wait;
+    wait();
+    window.addEventListener('scroll', read, { passive: true });
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', read);
+    };
+  }, []);
+
+  // A click wins over the reading position, until the reader scrolls on.
+  const pick = (key: string) => {
+    select(key);
+    isPickHeld.current = true;
+    waitForStillness.current();
+  };
+
+  const show = (key: string | undefined): boolean => {
+    const row = key && rootRef.current?.querySelector(`[data-story-key="${key}"]`);
+    if (!row) {
+      return false;
+    }
+    row.scrollIntoView();
+    pick(key);
+    return true;
+  };
+
+  useImperativeHandle(ref, () => ({
+    showItem: (itemId) => show([`activity:${itemId}`, `waypoint:${itemId}`].find((key) => units.has(key))),
+    // An event of that stop, not its chapter: a shared day opens the chapter with the stop before.
+    showStop: (stopId) => show([...units].find(([, unit]) => unit.stopId === stopId)?.[0]),
+  }));
+
+  // Every navigation has its own key, so a second click on the same day jumps again.
+  useEffect(() => {
+    const day = hash && locationKey ? document.getElementById(hash.slice(1)) : null;
+    (day ?? rootRef.current)?.focus({ preventScroll: true });
+    day?.scrollIntoView();
+  }, [hash, locationKey]);
+
+  // Scrolls the list alone: scrollIntoView could move the page under the reader too.
+  useEffect(() => {
+    const nav = navRef.current;
+    const current = nav?.querySelector<HTMLElement>('[aria-current]');
+    if (nav && current && currentDayId) {
+      nav.scrollTop = current.offsetTop - nav.clientHeight / 2;
+    }
+  }, [currentDayId]);
+
+  const isSelected = (event: RailEvent): boolean =>
+    event.kind === 'entry' ? state.selectedJournalEntry === event.entry.entry_id : state.selectedActivity === event.item.activity_id;
+
+  return (
+    <main
+      className="relative z-10 min-h-screen bg-white outline-hidden lg:mr-[36%] lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)]"
+      ref={rootRef}
+      tabIndex={-1}
+    >
+      <nav
+        aria-label="Days"
+        className="border-gray-900/10 p-3 lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto lg:overscroll-contain lg:border-r"
+        ref={navRef}
+      >
+        <Link
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 font-medium text-alpine-teal-deep text-sm transition-colors hover:bg-alpine-teal/10 focus-visible:outline-2 focus-visible:outline-alpine-teal"
+          to={`/trips/${tripId}`}
+        >
+          <ArrowLeftIcon aria-hidden="true" className="h-4 w-4" />
+          Back to map
+        </Link>
+        <ol className="mt-3 hidden space-y-4 lg:block">
+          {chapters.map((chapter) => (
+            <li key={dayId(chapter.days[0])}>
+              {chapter.stop && (
+                <p className="flex items-center gap-2 px-2 pb-1 font-semibold text-gray-900 text-sm">
+                  <StopTile className="h-6 w-6 rounded-md text-xs" stop={chapter.stop} stops={trip.stops} />
+                  <span className="min-w-0 truncate">{chapter.stop.name}</span>
+                </p>
+              )}
+              <ol>
+                {chapter.days.map((day) => {
+                  const isCurrent = dayId(day) === currentDayId;
+                  return (
+                    <li key={dayId(day)}>
+                      <Link
+                        aria-current={isCurrent || undefined}
+                        className={`flex min-h-[44px] items-center rounded-lg px-2 text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:-outline-offset-2 ${
+                          isCurrent ? 'bg-alpine-teal/10 font-semibold text-gray-900' : 'text-gray-700 hover:bg-gray-100'
+                        }`}
+                        replace
+                        to={{ hash: dayId(day) }}
+                      >
+                        {dayTitle(day)}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ol>
+            </li>
+          ))}
+        </ol>
+      </nav>
+
+      {/* The space below the last day lets its last event reach the reading line. */}
+      <div className="threshold-enter mx-auto w-full max-w-3xl px-4 pt-4 pb-[60vh] sm:px-8 lg:pt-10">
+        <header>
+          <h1 className="text-balance font-bold text-3xl text-gray-900 leading-tight tracking-tight">{trip.trip_name}</h1>
+          <p className="mt-2 text-base text-gray-600 tabular-nums">{summarise(trip, days)}</p>
+        </header>
+        <div className="mt-6">
+          <JournalNotice isEmpty={days.length === 0} trip={trip} />
+        </div>
+        {chapters.map(({ days: chapterDays, stop }) => (
+          <div className="mt-6" key={dayId(chapterDays[0])}>
+            {stop && (
+              <div className="flex items-center gap-4 border-gray-900/10 border-t pt-8">
+                <StopTile className="h-12 w-12 rounded-xl text-base" stop={stop} stops={trip.stops} />
+                <div className="min-w-0">
+                  <h2 className="text-balance font-bold text-3xl text-gray-900 leading-tight tracking-tight">{stop.name}</h2>
+                  <p className="text-gray-600 text-sm">
+                    {formatVisitDay(stop.date.from)} to {formatVisitDay(stop.date.to)}
+                    {stop.accommodation?.name && ` · ${stop.accommodation.name}`}
+                  </p>
+                </div>
+              </div>
+            )}
+            {chapterDays.map((day) => (
+              <StoryDay day={day} isSelected={isSelected} key={dayId(day)} onSelect={pick} trip={trip} tripId={tripId} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </main>
+  );
+};

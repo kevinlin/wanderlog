@@ -1,7 +1,8 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, act as rtlAct, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, render, act as rtlAct, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '@/components/Layout/Toast';
 import { registerMutationDefaults } from '@/lib/mutationDefaults';
@@ -38,9 +39,10 @@ vi.mock('@/services/placesService', () => ({
   PlacesService: { getInstance: () => ({ textSearchWithLocationBias: vi.fn().mockResolvedValue([]) }) },
 }));
 const dispatch = vi.hoisted(() => vi.fn());
+const appState = vi.hoisted(() => ({ query: '' }));
 vi.mock('@/contexts/AppStateContext', () => ({
   useAppStateContext: () => ({
-    state: { poiSearch: { query: '', results: [], loading: false, error: null } },
+    state: { poiSearch: { query: appState.query, results: [], loading: false, error: null } },
     dispatch,
   }),
 }));
@@ -76,6 +78,7 @@ const wp = (name: string, over: Partial<ScenicWaypoint> = {}): ScenicWaypoint =>
 const baseProps = {
   activities: [] as Activity[],
   baseId: 's1',
+  initialTab: 'plan' as 'plan' | 'journal',
   baseLocation: { lat: 1, lng: 2 },
   onActivitySelect: vi.fn(),
   onItemDone: vi.fn(),
@@ -111,9 +114,11 @@ const renderPanel = (overrides: Partial<typeof baseProps> = {}) => {
   registerMutationDefaults(client);
   client.setQueryData(tripKeys.detail('t1'), structuredClone(trip));
   const wrapper = ({ children }: { children: ReactNode }) => (
-    <QueryClientProvider client={client}>
-      <ToastProvider>{children}</ToastProvider>
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ToastProvider>{children}</ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>
   );
   const { rerender } = render(<ActivitiesPanel {...propsFor(overrides)} />, { wrapper });
   return {
@@ -812,11 +817,13 @@ describe('ActivitiesPanel journal tidy controls', () => {
     registerMutationDefaults(client);
     client.setQueryData(tripKeys.detail('t1'), structuredClone(tidyTrip));
     return render(
-      <QueryClientProvider client={client}>
-        <ToastProvider>
-          <ActivitiesPanel {...baseProps} tripData={tidyTrip} />
-        </ToastProvider>
-      </QueryClientProvider>
+      <MemoryRouter>
+        <QueryClientProvider client={client}>
+          <ToastProvider>
+            <ActivitiesPanel {...baseProps} tripData={tidyTrip} />
+          </ToastProvider>
+        </QueryClientProvider>
+      </MemoryRouter>
     );
   };
 
@@ -862,5 +869,19 @@ describe('ActivitiesPanel journal tidy controls', () => {
     await user.click(screen.getByRole('button', { name: 'Photo 1 of Noodles' }));
     expect(screen.getByRole('button', { name: 'Edit photo' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Delete photo' })).toBeDisabled();
+  });
+});
+
+describe('ActivitiesPanel after the full journal', () => {
+  it('opens on the tab it is given, with the words of a search that still shows results', () => {
+    appState.query = 'noodles';
+    renderPanel({ initialTab: 'journal' });
+    expect(screen.getByRole('tab', { name: /^Journal/ })).toHaveAttribute('aria-selected', 'true');
+    cleanup();
+
+    renderPanel();
+    expect(screen.getByRole('tab', { name: 'Plan' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByDisplayValue('noodles')).toBeInTheDocument();
+    appState.query = '';
   });
 });

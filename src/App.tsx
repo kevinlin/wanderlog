@@ -59,7 +59,7 @@ const App = () => (
                 <TripPage />
               </ProtectedRoute>
             }
-            path="/trips/:tripId"
+            path="/trips/:tripId/journal?"
           />
           <Route
             element={

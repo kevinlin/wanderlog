@@ -15,11 +15,13 @@ Design for [requirements_full-journal.md](requirements_full-journal.md): a readi
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
 | Route | One route, `/trips/:tripId/journal?`, with an optional static segment. `TripPage` reads `useMatch('/trips/:tripId/journal')` | One route object keeps one `TripPage` instance, so the map is never unmounted between the two views. |
-| Activities panel and timeline strip | Unmounted in the full journal | A hidden panel would keep a second copy of each thumbnail in the page, and the viewer returns focus to the first one it finds. On return, the panel already opens the Journal tab when a done item is selected. It now does the same for a selected entry. |
+| Activities panel and timeline strip | Unmounted in the full journal | A hidden panel would keep a second copy of each thumbnail in the page, and the viewer returns focus to the first one it finds. On return the panel opens on Journal. Open forms are modal, so no draft can be open when the link is clicked. |
 | Scroll | The document scrolls. The map is `position: fixed` on the right | Space, Page Down, find-in-page and scroll restoration work without extra code. |
-| Reading position | One `IntersectionObserver` with a zero-height band 35% down the window, over every event and loose-photo block | It feeds both the day list and the map. CSS `scroll-target-group` is not in Firefox or Safari and can't drive the map. |
+| Reading position | Measured on each scroll: the first event or loose-photo block whose bottom is below a line 35% down the window | It feeds both the day list and the map. An `IntersectionObserver` was built first and dropped in the browser gate: a jump can put the line on a heading, where no row crosses it. CSS `scroll-target-group` is not in Firefox or Safari and can't drive the map. |
 | Jumps | Instant, with no smooth scroll | A smooth scroll across the trip would pull in every lazy photo on the way. |
-| Settle time | The map follows 200ms after the reading position last changed | The map stays still during a scroll. |
+| Settle time | The map follows once the page has been still for 200ms, timed from the last scroll event | Timed from the last change of event, a slow scroll through one tall photo would move the map (spec review). |
+| Address | The settled day goes into the hash with `history.replaceState`, past the router. At the top of the page the hash is removed | A reload, Back and a copied link then open where the reader was. Through the router it would count as a jump. |
+| Stop markers | They go to the stop's first event | A shared day opens a chapter with an event of the stop before, so a jump to the chapter would send the map back there. A stop can also own two chapters, or none (spec review). |
 | Signed URLs | One query per day | The query key is the list of paths. With one key for the trip, deleting one photo would re-sign and download every photo again. |
 | Visits | Read-only | See the requirements. The way to edit one is short: read it, go "Back to map", and the panel opens on its card. |
 
@@ -41,8 +43,8 @@ export const buildChapters = (trip: TripData): JournalChapter[];
 export const eventStopId = (stops: TripBase[], event: RailEvent): string | undefined;
 ```
 
-- A day's stop is the last of `memberStopIds(stops, undefined, date)`: the later covering stop, or the nearest stop when none covers the date.
-- `eventStopId` returns a visit's `stopId`. For an entry it is the last of `memberStopIds(stops, entry.stop_id, entry.date)`.
+- A day's stop is the member of `memberStopIds(stops, undefined, date)` with the latest start date: the covering stop that starts last, or the nearest stop when none covers the date. It goes by date because an import can store its stops in any order.
+- `eventStopId` returns a visit's `stopId`. For an entry it applies the same rule to `memberStopIds(stops, entry.stop_id, entry.date)`.
 - `buildJournalDays` is unchanged, so the export manifest is too.
 
 `formatDateRange` moves from `TripLibraryCard.tsx` to `src/utils/dateUtils.ts`, because the header needs it too.
@@ -54,11 +56,13 @@ export const eventStopId = (stops: TripBase[], event: RailEvent): string | undef
 - `isJournalOpen = Boolean(useMatch('/trips/:tripId/journal'))`.
 - The map's wrapper stays the same element in both views, and only its classes change: `h-screen w-full` on the trip page, `invisible fixed inset-y-0 right-0 h-screen w-full lg:visible lg:w-[36%]` in the full journal. `invisible` takes the covered markers out of the tab order on a small screen.
 - In the full journal, `JournalStory` renders in place of `TimelineStrip` and `ActivitiesPanel`. `UserMenu`, the toast and the status indicators stay.
-- Marker clicks go to the story first. `handleActivitySelect` calls `scrollToStoryItem(id)`, and `handleStopSelect` calls `scrollToStoryStop(id)`. Each returns false when the story isn't open or doesn't hold the target, and then the existing code runs. A visited marker is always selected, never toggled off.
+- Marker clicks go to the story first, through a ref with `showItem(id)` and `showStop(id)`. Each returns false when the story doesn't hold the target, and then the existing code runs. A visited marker is always selected, never toggled off.
+- `ActivitiesPanel` gets `initialTab`: `journal` once the full journal has been open on this page. It passes the selected entry to `JournalTab`, which scrolls to it before today. A selected visit already scrolls into view. The search box starts from `poiSearch.query`, because the results outlive the panel.
+- `ProtectedRoute` keeps the hash in the address it returns to after sign-in.
 
 ### `JournalStory` (`src/components/Journal/JournalStory.tsx`)
 
-Props: `trip`, `tripId`. It reads and dispatches `AppStateContext` directly, like `ActivitiesPanel`.
+Props: `ref`, `trip`, `tripId`. It reads and dispatches `AppStateContext` directly, like `ActivitiesPanel`.
 
 ```
 +--------------+--------------------------------------+------------------+
@@ -78,10 +82,10 @@ Props: `trip`, `tripId`. It reads and dispatches `AppStateContext` directly, lik
 ```
 
 - **Frame.** `<main>` is white, `relative z-10 min-h-screen lg:mr-[36%]`. From `lg` it is a grid: day list 11rem (13rem from `xl`), then the text. The text column is at most 48rem wide. It ends with `pb-[60vh]`, so the last event can reach the reading line.
-- **Day list.** `<nav aria-label="Days">`, sticky, own scroll. "Back to map" is its first link and is the only part shown below `lg`. Day links are `<Link replace to={{ hash }}>`, 44px tall. The current one has `aria-current="true"`, ink semibold text and an `alpine-teal/10` fill, and is kept in view with `scrollIntoView({ block: 'nearest' })`.
+- **Day list.** `<nav aria-label="Days">`, sticky, own scroll. "Back to map" is its first link and is the only part shown below `lg`. Day links are `<Link replace to={{ hash }}>`, 44px tall. The current one has `aria-current="true"`, ink semibold text and an `alpine-teal/10` fill, and is kept in view by setting the list's own `scrollTop`, because `scrollIntoView` could move the page too.
 - **Headings.** `h1` trip name (Display). `h2` stop name (Display) beside its colour tile, with its dates and the accommodation name. `h3` day (Headline), followed by "Chongqing to Chengdu" when `stopIds` holds more than one. `h4` event title (Title).
 - **Events.** The rail, `VisitNode` and `EntryNode` come from `JournalDaySection`, which now exports the two nodes. There are no cards: the text sits on the white page. Visit times are `emerald-700` and entry times `gray-600`, as in the tab. A title is a button when the event has coordinates. The selected event's node gets a sky ring, and its row `aria-current="true"`.
-- **Actions.** `JournalEntryActions` under an entry, transparent for a fine pointer until the row is hovered or holds focus. `JournalMediaActions` go to the viewer.
+- **Actions.** `JournalEntryActions` beside an entry's title, transparent for a fine pointer until the row is hovered or holds focus. Below `lg` they sit under the text. `JournalMediaActions` go to the viewer.
 - **Day sections** are their own component, because each calls `useMediaSigning([day])`.
 
 Reading position to map:
@@ -93,9 +97,11 @@ Reading position to map:
 | Entry with coordinates | `SELECT_JOURNAL_ENTRY` |
 | Anything else | `SELECT_JOURNAL_ENTRY` with null, which clears both |
 
-A loose block's stop is its chapter's stop. The follow effect depends on the reading key alone, so a background refetch does not undo a click.
+A loose block's stop is its chapter's stop. Only a scroll starts the settle timer, so a refetch moves nothing. A click selects at once and holds: the next settle records the reading position without following it.
 
-Hash: an effect on `location.key` finds the element whose id is the hash, focuses it without scrolling, then scrolls it into view. Day sections carry `id={date}` (`undated` for the last group), `tabIndex={-1}` and a scroll margin. With no hash it focuses `<main>`. Events have a scroll margin of 30vh, so a marker click puts the event on the reading line and the follow effect agrees with it.
+Visit coordinates of exactly 0 are not handled apart from others. `MapContainer` already treats them as missing, and no visit has them.
+
+Hash: an effect on `location.key` finds the element whose id is the hash, focuses it without scrolling, then scrolls it into view. Day sections carry `id={date}` (`undated` for the last group), `tabIndex={-1}` and a scroll margin. With no hash it focuses `<main>`. Events and loose blocks have a scroll margin of 34vh, just over the reading line. Near the top of the page the line can still rest on a neighbour, which is why a click holds.
 
 ### Shared pieces
 
@@ -115,17 +121,24 @@ Hash: an effect on `location.key` finds the element whose id is the hash, focuse
 | File | Cases |
 |------|-------|
 | `journalUtils.test.ts` | Chapters: a shared day goes to the later stop; a date before the trip, in a gap and after it; a stop inside another gives A, B, A; undated last with no stop. `eventStopId`: linked entry, unlinked entry on a shared day, broken link, visit |
-| `JournalStory.test.tsx` | Every stop's days in order, each event once; heading levels; note in full; counts; day links and hash focus; reading position marks the day and, after the settle time only, dispatches the table above; a click selects; a refetch keeps a clicked selection; empty and not-loaded lines; tidy controls present and disabled offline |
+| `JournalStory.test.tsx` | Every stop's days in order, each event once; heading levels; note in full; counts; day links and hash focus; reading position marks the day; dispatches follow the table above, and only after stillness; a click beats a waiting follow; a marker's event and a stop's first event; the address follows; a refetch keeps a clicked selection; empty and not-loaded lines; tidy controls present and disabled offline |
 | `MediaStrip` (in `JournalStory.test.tsx`) | Proportions from the stored size, the 4:3 fallback, captions |
-| `JournalTab.test.tsx` | The link targets today, then the first day, then no day |
-| `ActivitiesPanel.test.tsx` | Opens on Journal when an entry is selected |
+| `JournalTab.test.tsx` | The link targets today, then the first day, then no day; opens at a selected entry |
+| `ActivitiesPanel.test.tsx` | Opens on the tab it is given; keeps the search words |
+| `ProtectedRoute.test.tsx` | Keeps the day through sign-in |
 | `TripPage.test.tsx` | Both addresses share one map instance; panel and strip are absent in the full journal; a marker click with and without a story target |
 | `MapContainer.test.tsx` | A stop and a place selected together hop once, to the place; the same for an entry; a pick during a hop cancels it and shows the places; reduced motion uses `moveCamera` |
 
-Existing tests change only in their harness: `JournalTab` and `ActivitiesPanel` now need a router around them.
+Existing tests change only in their harness: whatever renders `JournalTab` now needs a router around it.
 
-**Browser gate** (local stack, seeded trip with two stops, a shared day, 20 or more photos of mixed shapes, a video and an undated visit): 1440x900, 1024x768 and 390x844. It covers the way in and back with the map kept, the map following across stops, day jumps, reload on a day's address, the viewer and its focus return, a caption edit, offline, reduced motion, and keyboard use.
+**Browser gate** (local stack, seeded trip with two stops, a shared day, 20 or more photos of mixed shapes, a video and an undated visit): 1440x900, 1024x768 and 390x844. It covers:
+
+- the way in and back with the same map element, and the panel on Journal at the selected card
+- the map following across stops, a slow scroll inside one tall photo, and a marker click while a follow waits
+- a stop marker, a day jump, a reload, Back from the trip page, and a day link opened signed out
+- the viewer and its focus return, and deleting a photo without new requests for other days
+- page height before and after photos load, offline, reduced motion, keyboard use, and a Lighthouse accessibility audit
 
 ## Changelog
 
-- 2026-12-24: first version.
+- 2026-12-24: first version. Revised after the spec review: stillness timed from the last scroll, clicks hold, markers go to events, the address follows the reader, the way back is defined.

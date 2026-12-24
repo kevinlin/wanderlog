@@ -510,6 +510,87 @@ describe('MapContainer', () => {
     });
   });
 
+  // The full journal follows the reader: it can pick a stop and a place in it in one step.
+  describe('a pick and a hop together', () => {
+    const B1 = { lat: -45.1, lng: 170.9 };
+
+    it('hops once, to the place, when a stop and an activity in it are picked together', () => {
+      const { rerender } = render(ui());
+      land();
+      mockMap.panTo.mockClear();
+
+      rerender(ui({ currentBaseId: 'stop2', selectedActivityId: 'activity-b1' }));
+
+      expect(harness.hops).toHaveLength(2);
+      expect(harness.hops[1].opts.to).toEqual(B1);
+      expect(harness.hops[1].cancel).not.toHaveBeenCalled();
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+
+    it('does the same for a waypoint, and shows the places once the hop lands', () => {
+      const { rerender } = render(ui({ currentBaseId: 'stop2' }));
+      land();
+
+      rerender(ui({ currentBaseId: 'stop1', selectedActivityId: 'waypoint1' }));
+
+      expect(harness.hops[1].opts.to).toEqual({ lat: -44.7, lng: 170.2 });
+      expect(findMarker('Test Scenic Waypoint')).toBeUndefined();
+      land();
+      expect(faceOf('Test Scenic Waypoint')).toHaveClass('is-selected');
+    });
+
+    it('hops once, to the entry, when a stop and an entry are picked together', () => {
+      const tripData: TripData = {
+        ...mockTripData,
+        journal_entries: [
+          {
+            entry_id: 'e1',
+            date: '2024-01-03',
+            title: 'Drone show',
+            created_at: '2024-01-03T10:00:00Z',
+            place: { lat: -45.2, lng: 170.7 },
+          },
+        ],
+      };
+      const { rerender } = render(ui({ tripData }, <CaptureDispatch />));
+      land();
+      mockMap.panTo.mockClear();
+
+      act(() => {
+        dispatchApp({ type: 'SELECT_JOURNAL_ENTRY', payload: 'e1' });
+        rerender(ui({ currentBaseId: 'stop2', tripData }, <CaptureDispatch />));
+      });
+
+      expect(harness.hops).toHaveLength(2);
+      expect(harness.hops[1].opts.to).toEqual({ lat: -45.2, lng: 170.7 });
+      expect(harness.hops[1].cancel).not.toHaveBeenCalled();
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+
+    it('ends a hop in flight on a pick, and still shows the places of the stop', () => {
+      const { rerender } = render(ui());
+      land();
+
+      rerender(ui({ currentBaseId: 'stop2' }));
+      expect(findMarker(/^Second Stop Activity/)).toBeUndefined();
+      rerender(ui({ currentBaseId: 'stop2', selectedActivityId: 'activity-b1' }));
+
+      expect(harness.hops[1].cancel).toHaveBeenCalled();
+      expect(mockMap.panTo).toHaveBeenLastCalledWith(B1);
+      expect(findMarker(/^Second Stop Activity/)).toBeDefined();
+    });
+
+    it('jumps to a pick under reduced motion', () => {
+      harness.reduceMotion = true;
+      const { rerender } = render(ui({ currentBaseId: 'stop2' }));
+
+      rerender(ui({ currentBaseId: 'stop2', selectedActivityId: 'activity-b1' }));
+
+      expect(mockMap.moveCamera).toHaveBeenLastCalledWith({ center: B1, zoom: 14 });
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+  });
+
   describe('stop-hop travel viz', () => {
     it('draws the legacy dot, halo and trail from the previous stop, and clears them when the next hop starts', () => {
       const { rerender } = render(ui());

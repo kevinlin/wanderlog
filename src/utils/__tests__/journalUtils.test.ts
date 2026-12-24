@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ScenicWaypoint } from '@/types/map';
 import type { Activity, JournalEntry, JournalMedia, TripBase, TripData } from '@/types/trip';
-import { buildJournalDays, countStopEvents, eventKey, type JournalDay, type RailEvent } from '../journalUtils';
+import { buildChapters, buildJournalDays, countStopEvents, eventKey, eventStopId, type JournalDay, type RailEvent } from '../journalUtils';
 
 const activity = (id: string, extra: Partial<Activity> = {}): Activity => ({
   activity_id: id,
@@ -419,5 +419,71 @@ describe('eventKey', () => {
     });
     const all = buildJournalDays(t, 'trip').flatMap((d) => d.events.map(eventKey));
     expect(all.sort()).toEqual(['activity:a1', 'entry:e1', 'waypoint:w1']);
+  });
+});
+
+describe('buildChapters', () => {
+  const outline = (data: TripData) => buildChapters(data).map((c) => [c.stop?.stop_id, c.days.map((d) => d.date)]);
+  const entriesOn = (...dates: string[]) => dates.map((date) => entry(`e-${date}`, date));
+
+  it('files a shared day under the later stop', () => {
+    const stops = [stop('a', '2026-12-12', '2026-12-15'), stop('b', '2026-12-15', '2026-12-18')];
+    expect(outline(trip(stops, { entries: entriesOn('2026-12-14', '2026-12-15', '2026-12-16') }))).toEqual([
+      ['a', ['2026-12-14']],
+      ['b', ['2026-12-15', '2026-12-16']],
+    ]);
+  });
+
+  it('goes by date, not by the stored order of the stops', () => {
+    const stops = [stop('b', '2026-12-15', '2026-12-18'), stop('a', '2026-12-12', '2026-12-15')];
+    expect(outline(trip(stops, { entries: entriesOn('2026-12-14', '2026-12-15') }))).toEqual([
+      ['a', ['2026-12-14']],
+      ['b', ['2026-12-15']],
+    ]);
+  });
+
+  it('files a date outside every stop under the nearest one', () => {
+    const stops = [stop('a', '2026-12-12', '2026-12-13'), stop('b', '2026-12-16', '2026-12-18')];
+    expect(outline(trip(stops, { entries: entriesOn('2026-12-10', '2026-12-14', '2026-12-20') }))).toEqual([
+      ['a', ['2026-12-10', '2026-12-14']],
+      ['b', ['2026-12-20']],
+    ]);
+  });
+
+  it('returns to a stop whose dates hold another stop', () => {
+    const stops = [stop('a', '2026-12-12', '2026-12-18'), stop('b', '2026-12-14', '2026-12-15')];
+    expect(outline(trip(stops, { entries: entriesOn('2026-12-13', '2026-12-14', '2026-12-17') }))).toEqual([
+      ['a', ['2026-12-13']],
+      ['b', ['2026-12-14']],
+      ['a', ['2026-12-17']],
+    ]);
+  });
+
+  it('puts undated visits in a last chapter with no stop', () => {
+    const stops = [stop('a', '2026-12-12', '2026-12-13', { activities: [activity('undated')] })];
+    expect(outline(trip(stops, { entries: entriesOn('2026-12-12') }))).toEqual([
+      ['a', ['2026-12-12']],
+      [undefined, [null]],
+    ]);
+  });
+});
+
+describe('eventStopId', () => {
+  const stops = [
+    stop('a', '2026-12-12', '2026-12-15', { activities: [activity('v', { visited_at: '2026-12-15 09:00' })] }),
+    stop('b', '2026-12-15', '2026-12-18'),
+  ];
+  const idOf = (extra: Partial<JournalEntry>) =>
+    eventStopId(stops, { kind: 'entry', entry: entry('e', '2026-12-15', extra), date: '2026-12-15', media: [] });
+
+  it('follows an entry link, and the later stop when the link is missing or broken', () => {
+    expect(idOf({ stop_id: 'a' })).toBe('a');
+    expect(idOf({})).toBe('b');
+    expect(idOf({ stop_id: 'gone' })).toBe('b');
+  });
+
+  it('keeps a visit on its own stop on a shared day', () => {
+    const [event] = buildJournalDays(trip(stops), 'trip')[0].events;
+    expect(eventStopId(stops, event)).toBe('a');
   });
 });

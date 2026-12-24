@@ -10,7 +10,7 @@ interface JournalEntryCardProps {
   onSelect?: (entryId: string) => void;
 }
 
-const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+export const capitalise = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
 const CARD = 'relative rounded-lg bg-white p-3 shadow-md transition-all duration-200';
 // The title's own button covers the whole card, so the media strip and the

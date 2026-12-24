@@ -34,13 +34,15 @@ export interface JournalDaySectionProps {
 // filled node with a check, an entry is an open ring.
 const NODE = 'absolute top-3 left-0 flex h-6 w-6 items-center justify-center rounded-full';
 
-const VisitNode = () => (
+export const VisitNode = () => (
   <span aria-label="Visit" className={`${NODE} bg-emerald-600 text-white`} role="img">
     <CheckIcon aria-hidden="true" className="h-4 w-4" />
   </span>
 );
 
-const EntryNode = () => <span aria-label="Journal entry" className={`${NODE} border-[3px] border-alpine-teal bg-white`} role="img" />;
+export const EntryNode = () => (
+  <span aria-label="Journal entry" className={`${NODE} border-[3px] border-alpine-teal bg-white`} role="img" />
+);
 
 const dayTitle = (date: string | null): string => (date ? formatVisitDay(date) : 'No date');
 

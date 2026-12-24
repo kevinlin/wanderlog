@@ -29,7 +29,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 
 - **Full journal**: the full-window view.
 - **Chapter**: consecutive days filed under one stop.
-- **Reading line**: a line 35% down the window. The event that crosses it is the one being read.
+- **Reading line**: a line 35% down the window. The event on it, or the next one below it, is the one being read.
 
 ## Requirements
 
@@ -38,9 +38,9 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 **User Story:** As a family member at a desk, I want to go from the Journal tab to the whole trip and back, so that I don't lose my place.
 
 1. On a window at least 1024px wide, the Journal tab shows a "Read the whole trip" link above its content.
-2. The link opens the full journal at today when the stop contains today, and otherwise at the first day the tab shows.
-3. The view has its own address. A reload, the browser's Back button and a link sent to another family member all work. The address can name a day.
-4. "Back to map" returns to the trip page without reloading the map. The stop and the place last read stay selected, and the panel opens on the Journal tab when a visit or an entry is selected.
+2. The link opens the full journal at today when the tab shows a day for today, and otherwise at the first day the tab shows.
+3. The view has its own address, and the address names the day being read. A reload, the browser's Back button and a link sent to another family member open at that day. The day survives a password sign-in. Google sign-in returns to the app's start page, as it does for every link today. A day with nothing in it opens the top of the page.
+4. "Back to map" returns to the trip page without reloading the map. The stop and the place last read stay selected. The panel opens on the Journal tab, at the selected visit or entry. Words typed in the place search are still there.
 5. A trip with no stops shows the existing "No stops yet" screen at this address.
 
 ### 2. Read the Trip
@@ -48,12 +48,12 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 **User Story:** As a reader, I want the whole trip in order with large photos, so that I can relive it without switching stops.
 
 1. The view shows every day that has something in it, oldest first, then the "No date" group. Order inside a day follows the Phase 6 rail rule, and each event and media item appears once.
-2. Days are grouped into chapters. A day that two stops share is filed under the later stop, where the family slept that night, and its heading names both stops. A date outside every stop follows the Phase 6 nearest-stop rule.
+2. Days are grouped into chapters. A day that two stops share is filed under the one that starts last, where the family slept that night, and its heading names both stops. A date outside every stop follows the Phase 6 nearest-stop rule.
 3. The header shows the trip name, its dates, and the number of moments, photos and videos.
 4. An event shows its title, time, duration, note in full, place, and, for an entry, its source. A visit and an entry stay distinguishable without colour.
 5. Photos and video posters keep their proportions. Several share a row, and none is taller than 480px. Captions show under them. Items with no stored size use 4:3.
 6. A click on a photo or video opens the Phase 6 viewer.
-7. Notes are at least 16px, with lines of at most 65 characters.
+7. Notes are 16px in a column at most `65ch` wide.
 8. The empty state and the "not loaded yet" state use the Journal tab's wording.
 
 ### 3. Find a Day
@@ -70,20 +70,20 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 
 1. When the reader stops on an event with a place, the map selects that event's marker and centres on it. If the event belongs to another stop, the map flies there, as it does on the timeline strip.
 2. When the reader stops on something with no place, the map keeps the right stop and selects nothing.
-3. The map does not move while the reader is still scrolling.
+3. The map starts to move only when the page has been still for 200ms. A click on an event, a marker or a day wins over a move that is still waiting.
 4. A click on the title of an event that has a place selects it on the map.
-5. A click on the marker of a visited place scrolls to its event and selects it. A click on a stop's marker scrolls to its chapter. Markers with nothing in the journal act as they do on the trip page.
+5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first event of that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows only while the entry is selected and is not a button, as in Phase 6.
 6. The event selected on the map is marked in the text.
 7. Under reduced motion the map jumps and does not glide.
 
 ### 5. Tidy and Offline
 
-1. An entry shows Edit and Delete when the pointer or the keyboard focus is on it. The viewer carries the Phase 6 media controls. A tidy edit does not reload photos from other days.
+1. An entry shows Edit and Delete when the pointer or the keyboard focus is on it. The viewer carries the Phase 6 media controls. When a photo is deleted or moved, the photos of other days are not signed or downloaded again.
 2. Offline, the text stays readable, thumbnails fall back to placeholders, and the tidy controls are disabled, as in the tab.
 3. The view adds no database change, no new write, and nothing to the offline cache. The agent is unaffected.
 
 ### 6. Quality
 
-1. WCAG 2.1 AA: full keyboard use, visible focus, one `h1` with headings in order, and body text at 4.5:1 or better.
-2. Photos load as they come near the window, and their space is reserved, so text does not shift.
+1. WCAG 2.1 AA, checked by a Lighthouse accessibility audit with no failures and by a keyboard pass: every control is reachable, focus is visible, and headings are in order under one `h1`.
+2. Photos load as they come near the window, and their space is reserved: the page is the same height before and after they load.
 3. The release is 4.1.0, recorded in `CHANGELOG.md`.

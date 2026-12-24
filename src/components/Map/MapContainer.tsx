@@ -119,6 +119,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
 
   const previousSelectedActivityRef = useRef<string | null>(null);
   const previousCurrentBaseRef = useRef<string | null>(null);
+  const pannedEntryRef = useRef<string | null>(null);
 
   // Cinematic stop-hop: cancel handle for the in-flight camera fly, plus the
   // pulse/halo/trail markers drawn along the leg while it travels.
@@ -182,16 +183,6 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   // Default zoom level for centering on a place (neighborhood-level view)
   const PLACE_ZOOM_LEVEL = 14;
 
-  // Center and zoom the map on a specific location
-  const centerAndZoomOnLocation = useCallback(
-    (lat: number, lng: number) => {
-      if (!mapInstance) return;
-      mapInstance.panTo({ lat, lng });
-      mapInstance.setZoom(PLACE_ZOOM_LEVEL);
-    },
-    [mapInstance]
-  );
-
   // Apply a camera pose atomically where supported, falling back to discrete setters.
   const applyCamera = useCallback(
     (center: LatLng, zoom: number) => {
@@ -204,6 +195,24 @@ export const MapContainer: React.FC<MapContainerProps> = ({
       }
     },
     [mapInstance]
+  );
+
+  // Center and zoom the map on a specific location
+  const centerAndZoomOnLocation = useCallback(
+    (lat: number, lng: number) => {
+      if (!mapInstance) return;
+      // A pick beats a hop still in flight, whose next frame would pull the camera back.
+      // The cancelled hop never reaches onDone, so the pick publishes the landing.
+      clearTravelViz();
+      setLandedStopId(currentBaseId);
+      if (prefersReducedMotion) {
+        applyCamera({ lat, lng }, PLACE_ZOOM_LEVEL);
+        return;
+      }
+      mapInstance.panTo({ lat, lng });
+      mapInstance.setZoom(PLACE_ZOOM_LEVEL);
+    },
+    [mapInstance, currentBaseId, prefersReducedMotion, applyCamera, clearTravelViz]
   );
 
   // Fade the pulse + trail out over ~220ms after the camera settles, then remove.
@@ -432,7 +441,17 @@ export const MapContainer: React.FC<MapContainerProps> = ({
       const previousStop = tripData?.stops?.find((stop) => stop.stop_id === previousCurrentBaseRef.current);
       const currentStop = tripData?.stops?.find((stop) => stop.stop_id === currentBaseId);
       if (currentStop) {
-        const target = currentStop.accommodation?.location || currentStop.location;
+        // The full journal picks a stop and a place in it together: the hop lands on the
+        // place, and the refs tell the selection effects below that it is dealt with.
+        const picked = [...currentStop.activities, ...(currentStop.scenic_waypoints ?? [])]
+          .filter(hasLocation)
+          .find((item) => item.activity_id === selectedActivityId);
+        if (picked) {
+          previousSelectedActivityRef.current = selectedActivityId;
+        } else if (entryPosition) {
+          pannedEntryRef.current = state.selectedJournalEntry;
+        }
+        const target = picked?.location ?? entryPosition ?? (currentStop.accommodation?.location || currentStop.location);
         const origin = previousStop ? previousStop.accommodation?.location || previousStop.location : null;
         setLandedStopId(null);
         animateStopHop(origin ? { lat: origin.lat, lng: origin.lng } : null, { lat: target.lat, lng: target.lng }, currentBaseId);
@@ -465,7 +484,6 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   }, [selectedActivityId, isMapLoaded, currentBaseId, tripData?.stops, centerAndZoomOnLocation]);
 
   // Pan to the selected journal entry once per selection, as for an activity.
-  const pannedEntryRef = useRef<string | null>(null);
   const entryId = entryPosition ? state.selectedJournalEntry : null;
   useEffect(() => {
     if (!entryId) {

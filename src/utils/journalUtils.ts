@@ -230,3 +230,40 @@ export const buildJournalDays = (trip: TripData, scope: JournalScope): JournalDa
 
 export const countStopEvents = (trip: TripData, stopId: string): number =>
   buildJournalDays(trip, { stopId }).reduce((sum, day) => sum + day.events.length, 0);
+
+export interface JournalChapter {
+  days: JournalDay[];
+  stop?: TripBase; // absent for the "No date" group
+}
+
+// A day two stops share goes to the one that starts last: where that night was
+// spent. By date, because an import can store its stops in any order.
+const homeStopId = (stops: TripBase[], stopId: string | undefined, date: string): string | undefined => {
+  const ids = memberStopIds(stops, stopId, date);
+  let home: TripBase | undefined;
+  for (const stop of stops) {
+    if (ids.includes(stop.stop_id) && (!home || stop.date.from >= home.date.from)) {
+      home = stop;
+    }
+  }
+  return home?.stop_id;
+};
+
+export const eventStopId = (stops: TripBase[], event: RailEvent): string | undefined =>
+  event.kind === 'visit' ? event.stopId : homeStopId(stops, event.entry.stop_id, event.entry.date);
+
+// The whole trip for reading: consecutive days filed under one stop. A stop owns
+// two chapters when another stop's dates sit inside its own.
+export const buildChapters = (trip: TripData): JournalChapter[] => {
+  const chapters: JournalChapter[] = [];
+  for (const day of buildJournalDays(trip, 'trip')) {
+    const stopId = day.date ? homeStopId(trip.stops, undefined, day.date) : undefined;
+    const current = chapters.at(-1);
+    if (current && current.stop?.stop_id === stopId) {
+      current.days.push(day);
+    } else {
+      chapters.push({ days: [day], stop: trip.stops.find((s) => s.stop_id === stopId) });
+    }
+  }
+  return chapters;
+};

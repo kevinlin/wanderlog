@@ -1,0 +1,361 @@
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createRef, type ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '@/components/Layout/Toast';
+import type { AppState } from '@/contexts/AppStateContext';
+import type { TripData } from '@/types/trip';
+import { JournalStory, type JournalStoryHandle } from '../JournalStory';
+import { activity, entry, makeClient, media, NOTE, stop, tripOf, video } from './fixtures';
+
+const useSigned = vi.hoisted(() => vi.fn());
+const online = vi.hoisted(() => ({ value: true }));
+const app = vi.hoisted(() => ({ dispatch: vi.fn(), state: {} as Partial<AppState> }));
+vi.mock('@/hooks/useSignedMediaUrls', () => ({ useSignedMediaUrls: useSigned }));
+vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
+vi.mock('@/contexts/AppStateContext', () => ({ useAppStateContext: () => app }));
+vi.mock('@/services/supabaseService', () => ({ signMediaPaths: vi.fn().mockResolvedValue({}) }));
+
+// jsdom has no layout, so the test says which row a scroll brings to the reading line:
+// the rows before it end above the line, and it and the rest below.
+let atLine: string | null = null;
+const cross = (key: string) =>
+  act(() => {
+    atLine = key;
+    window.dispatchEvent(new Event('scroll'));
+  });
+const settle = (ms = 200) => act(() => vi.advanceTimersByTime(ms));
+
+// Chongqing 11-14, Chengdu 14-16. The 14th is shared: a morning visit in the first, an evening entry in the second.
+const storyTrip = (): TripData =>
+  tripOf(
+    [
+      stop({
+        activities: [
+          activity('a1', {
+            activity_name: 'Hongya Cave',
+            location: { address: '88 Jialing Rd', lat: 29.56, lng: 106.58 },
+            remarks: NOTE,
+            status: { done: true },
+            visit_duration_minutes: 90,
+            visited_at: '2026-12-11 09:40',
+          }),
+          activity('a2', {
+            activity_name: 'Hotpot',
+            location: { lat: 29.5, lng: 106.5 },
+            status: { done: true },
+            visited_at: '2026-12-14 08:00',
+          }),
+          activity('a3', { activity_name: 'Never went' }),
+          activity('a4', { activity_name: 'Some museum', status: { done: true } }),
+        ],
+        date: { from: '2026-12-11', to: '2026-12-14' },
+        name: 'Chongqing',
+        stop_id: 's1',
+      }),
+      stop({ date: { from: '2026-12-14', to: '2026-12-16' }, name: 'Chengdu', stop_id: 's2' }),
+    ],
+    {
+      entries: [
+        entry('e1', '2026-12-14', {
+          place: { lat: 30.6, lng: 104, name: 'Tianfu Square' },
+          source: 'hermes',
+          time: '20:00',
+          title: 'Drone show',
+        }),
+        entry('e2', '2026-12-15', { title: 'Slow morning' }),
+      ],
+      media: [
+        media('m1', '2026-12-14', { caption: 'The finale', entry_id: 'e1', height: 1000, width: 2000 }),
+        video('m2', '2026-12-14', { entry_id: 'e1' }),
+        media('m3', '2026-12-15'),
+      ],
+    }
+  );
+
+const handle = createRef<JournalStoryHandle>();
+const ui = (trip: TripData, path: string) => (
+  <MemoryRouter initialEntries={[path]}>
+    <JournalStory ref={handle} trip={trip} tripId="t1" />
+  </MemoryRouter>
+);
+const renderStory = (trip = storyTrip(), path = '/trips/t1/journal') => {
+  const client = makeClient(trip);
+  const wrapper = ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={client}>
+      <ToastProvider>{children}</ToastProvider>
+    </QueryClientProvider>
+  );
+  const view = render(ui(trip, path), { wrapper });
+  return { ...view, refetch: () => view.rerender(ui(structuredClone(trip), path)) };
+};
+
+const scrollIntoView = vi.fn();
+const days = () => screen.getByRole('navigation', { name: 'Days' });
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  atLine = null;
+  vi.spyOn(Element.prototype, 'getBoundingClientRect').mockImplementation(function (this: Element) {
+    const keys = [...document.querySelectorAll('[data-story-key]')].map((row) => row.getAttribute('data-story-key'));
+    return { bottom: keys.indexOf(this.getAttribute('data-story-key')) < keys.indexOf(atLine) ? 0 : 9999 } as DOMRect;
+  });
+  Element.prototype.scrollIntoView = scrollIntoView;
+  scrollIntoView.mockClear();
+  app.dispatch.mockClear();
+  app.state = { currentBase: 's1', selectedActivity: null, selectedJournalEntry: null };
+  online.value = true;
+  useSigned.mockReset();
+  useSigned.mockImplementation((paths: string[]) => ({
+    exhausted: false,
+    reportFailure: vi.fn(),
+    urls: Object.fromEntries(paths.map((path) => [path, `https://signed.test/${path}`])),
+  }));
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe('JournalStory reading', () => {
+  it('shows every stop in order, each event once, and nothing that did not happen', () => {
+    const { container } = renderStory();
+
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Chongqing', 'Chengdu']);
+    expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+      'Fri 11 Dec',
+      'Mon 14 DecChongqing to Chengdu',
+      'Tue 15 Dec',
+      'No date',
+    ]);
+    expect([...container.querySelectorAll('[data-story-key]')].map((row) => row.getAttribute('data-story-key'))).toEqual([
+      'activity:a1',
+      'activity:a2',
+      'entry:e1',
+      'entry:e2',
+      'loose:2026-12-15',
+      'activity:a4',
+    ]);
+    expect(screen.queryByText('Never went')).not.toBeInTheDocument();
+  });
+
+  it('heads the page with the trip, its dates and what it holds', () => {
+    renderStory();
+    expect(screen.getByRole('heading', { level: 1, name: 'China' })).toBeInTheDocument();
+    expect(screen.getByText('11 - 20 Dec 2026 · 5 moments · 2 photos · 1 video')).toBeInTheDocument();
+  });
+
+  it('gives a visit and an entry their time, duration, whole note, place and source', () => {
+    renderStory();
+    const visit = screen.getByRole('button', { name: 'Hongya Cave' }).closest('li') as HTMLElement;
+    expect(within(visit).getByText('09:40 · 1h 30m')).toBeInTheDocument();
+    expect(within(visit).getByText(NOTE)).toBeInTheDocument();
+    expect(within(visit).getByText(/88 Jialing Rd/)).toBeInTheDocument();
+    expect(within(visit).getByRole('img', { name: 'Visit' })).toBeInTheDocument();
+
+    const show = screen.getByRole('button', { name: 'Drone show' }).closest('li') as HTMLElement;
+    expect(within(show).getByText('from Hermes')).toBeInTheDocument();
+    expect(within(show).getByRole('img', { name: 'Journal entry' })).toBeInTheDocument();
+  });
+
+  it('keeps the shape of a photo, falls back to 4:3, and shows the caption', () => {
+    renderStory();
+    const wide = screen.getByRole('button', { name: 'The finale' });
+    expect(wide).toHaveStyle({ aspectRatio: '2' });
+    expect(wide.closest('figure')).toHaveStyle({ maxWidth: '960px' });
+    expect(within(wide.closest('figure') as HTMLElement).getByText('The finale')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^Video 2 of Drone show/ }).closest('figure')).toHaveStyle({ maxWidth: '640px' });
+  });
+
+  it('signs each day on its own', () => {
+    renderStory();
+    const signed = new Set(useSigned.mock.calls.map(([paths]) => paths.join()));
+    expect(signed).toEqual(new Set(['', 't1/m1/display.jpg,t1/m2/display.jpg', 't1/m3/display.jpg']));
+  });
+
+  it('says so when the trip has no journal, or has not loaded it', () => {
+    renderStory(tripOf([stop()], { entries: [], media: [] }));
+    expect(screen.getByText(/Nothing here yet/)).toBeInTheDocument();
+    cleanup();
+    renderStory(tripOf([stop()]));
+    expect(screen.getByText(/once the app is back online/)).toBeInTheDocument();
+  });
+
+  it('offers the tidy controls on entries only, and disables them offline', () => {
+    renderStory();
+    expect(screen.getByRole('button', { name: 'Edit Drone show' })).toBeEnabled();
+    expect(screen.queryByRole('button', { name: /Edit Hongya/ })).not.toBeInTheDocument();
+    cleanup();
+    online.value = false;
+    renderStory();
+    expect(screen.getByRole('button', { name: 'Edit Drone show' })).toBeDisabled();
+  });
+});
+
+describe('JournalStory days', () => {
+  it('lists the days under their stops and links back to the map', () => {
+    renderStory();
+    expect(within(days()).getByRole('link', { name: 'Back to map' })).toHaveAttribute('href', '/trips/t1');
+    expect(
+      within(days())
+        .getAllByRole('link')
+        .slice(1)
+        .map((link) => link.getAttribute('href'))
+    ).toEqual(['#2026-12-11', '#2026-12-14', '#2026-12-15', '#undated'].map((hash) => `/trips/t1/journal${hash}`));
+  });
+
+  it('opens at the day in the address, with focus there', () => {
+    renderStory(storyTrip(), '/trips/t1/journal#2026-12-14');
+    const day = screen.getByRole('region', { name: /Mon 14 Dec/ });
+    expect(day).toHaveFocus();
+    expect(scrollIntoView.mock.contexts).toContain(day);
+  });
+
+  it('jumps again when the same day is picked twice', () => {
+    renderStory();
+    const jumps = () => scrollIntoView.mock.contexts.filter((el) => (el as Element).id === '2026-12-15').length;
+    fireEvent.click(within(days()).getByRole('link', { name: 'Tue 15 Dec' }));
+    fireEvent.click(within(days()).getByRole('link', { name: 'Tue 15 Dec' }));
+    expect(jumps()).toBe(2);
+  });
+
+  it('marks the day being read, starting with the first', () => {
+    renderStory();
+    const current = () =>
+      within(days())
+        .getAllByRole('link', { current: true })
+        .map((link) => link.textContent);
+    expect(current()).toEqual(['Fri 11 Dec']);
+    cross('loose:2026-12-15');
+    expect(current()).toEqual(['Tue 15 Dec']);
+  });
+});
+
+describe('JournalStory and the map', () => {
+  const calls = () => app.dispatch.mock.calls.map(([action]) => [action.type, action.payload]);
+  // Past the first event, which counts as read from the start.
+  const renderSettled = (trip?: TripData) => {
+    const view = renderStory(trip);
+    settle();
+    app.dispatch.mockClear();
+    return view;
+  };
+
+  it('starts at the first event', () => {
+    renderStory();
+    settle();
+    expect(calls()).toEqual([['SELECT_ACTIVITY', 'a1']]);
+  });
+
+  it('waits for the page to be still, however long one event takes to scroll past', () => {
+    renderSettled();
+    cross('activity:a2');
+    for (let i = 0; i < 5; i++) {
+      settle(150);
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+    }
+    expect(app.dispatch).not.toHaveBeenCalled();
+    settle();
+    expect(calls()).toEqual([['SELECT_ACTIVITY', 'a2']]);
+  });
+
+  it('moves to the stop of the event first, since that clears the selection', () => {
+    renderSettled();
+    cross('entry:e1');
+    settle();
+    expect(calls()).toEqual([
+      ['SELECT_BASE', 's2'],
+      ['SELECT_JOURNAL_ENTRY', 'e1'],
+    ]);
+  });
+
+  it('clears the selection on something with no place', () => {
+    app.state = { ...app.state, currentBase: 's2' };
+    renderSettled();
+    cross('loose:2026-12-15');
+    settle();
+    cross('entry:e2');
+    settle();
+    expect(calls()).toEqual([
+      ['SELECT_JOURNAL_ENTRY', null],
+      ['SELECT_JOURNAL_ENTRY', null],
+    ]);
+  });
+
+  it('lets a click win over a follow that is still waiting', () => {
+    renderSettled();
+    cross('entry:e1');
+    settle(100);
+    fireEvent.click(screen.getByRole('button', { name: 'Hotpot' }));
+    settle(1000);
+    expect(calls()).toEqual([['SELECT_ACTIVITY', 'a2']]);
+
+    cross('entry:e2');
+    settle();
+    expect(calls()).toContainEqual(['SELECT_BASE', 's2']);
+  });
+
+  it('marks the selected place, and a refetch leaves it alone', () => {
+    const { refetch } = renderSettled();
+    fireEvent.click(screen.getByRole('button', { name: 'Hotpot' }));
+    app.state = { ...app.state, selectedActivity: 'a2' };
+    app.dispatch.mockClear();
+    refetch();
+    settle(1000);
+    expect(app.dispatch).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: 'Hotpot' }).closest('li')).toHaveAttribute('aria-current', 'true');
+    expect(screen.getByRole('button', { name: 'Hongya Cave' }).closest('li')).not.toHaveAttribute('aria-current');
+  });
+
+  it('brings the event of a marker to the reader, and keeps it when the line lands beside it', () => {
+    renderSettled();
+    let found: boolean | undefined;
+    act(() => {
+      found = handle.current?.showItem('a2');
+    });
+    cross('entry:e1');
+    settle(1000);
+    expect(found).toBe(true);
+    expect(scrollIntoView.mock.contexts.at(-1)).toHaveAttribute('data-story-key', 'activity:a2');
+    expect(calls()).toEqual([['SELECT_ACTIVITY', 'a2']]);
+    expect(handle.current?.showItem('a3')).toBe(false);
+  });
+
+  it('takes a stop marker to the first event of that stop, not to its chapter', () => {
+    renderSettled();
+    act(() => {
+      handle.current?.showStop('s2');
+    });
+    expect(scrollIntoView.mock.contexts.at(-1)).toHaveAttribute('data-story-key', 'entry:e1');
+    expect(calls()).toEqual([
+      ['SELECT_BASE', 's2'],
+      ['SELECT_JOURNAL_ENTRY', 'e1'],
+    ]);
+    expect(handle.current?.showStop('nowhere')).toBe(false);
+  });
+
+  it('keeps the address on the day being read, and names none at the top', () => {
+    vi.stubGlobal('scrollY', 500);
+    renderSettled();
+    cross('entry:e2');
+    settle();
+    expect(window.location.hash).toBe('#2026-12-15');
+
+    vi.stubGlobal('scrollY', 0);
+    cross('activity:a1');
+    settle();
+    expect(window.location.hash).toBe('');
+  });
+
+  it('leaves the title of an event with no place as plain text', () => {
+    renderStory();
+    expect(screen.queryByRole('button', { name: 'Slow morning' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 4, name: 'Slow morning' })).toBeInTheDocument();
+  });
+});

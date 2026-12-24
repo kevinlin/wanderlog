@@ -1,14 +1,14 @@
-import { useQueryClient } from '@tanstack/react-query';
+import { BookOpenIcon } from '@heroicons/react/24/outline';
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import type { ActivityTodo } from '@/components/Todos/todoSelectors';
-import { useOnlineStatus } from '@/hooks/useOnlineStatus';
-import { useSignedMediaUrls } from '@/hooks/useSignedMediaUrls';
 import { useTripToday } from '@/hooks/useTripToday';
-import { mediaKeys } from '@/lib/queryClient';
 import type { Accommodation, Activity, JournalEntry, JournalMedia, TripData } from '@/types';
 import type { ScenicWaypoint } from '@/types/map';
 import { buildJournalDays } from '@/utils/journalUtils';
 import { JournalDaySection } from './JournalDaySection';
+import { JournalNotice } from './JournalNotice';
+import { useMediaSigning } from './useMediaSigning';
 
 interface JournalTabProps {
   accommodation?: Accommodation;
@@ -25,6 +25,7 @@ interface JournalTabProps {
   renderEntryActions?: (entry: JournalEntry) => ReactNode;
   renderMediaActions?: (media: JournalMedia) => ReactNode;
   selectedActivityId?: string | null;
+  selectedEntryId?: string | null;
   stopId: string;
   todoByActivity?: Record<string, ActivityTodo>;
   trip: TripData;
@@ -46,38 +47,20 @@ export const JournalTab = ({
   renderEntryActions,
   renderMediaActions,
   selectedActivityId,
+  selectedEntryId,
   todoByActivity,
   tripId,
 }: JournalTabProps) => {
-  const online = useOnlineStatus();
   const today = useTripToday(trip.timezone);
-  const queryClient = useQueryClient();
   const containerRef = useRef<HTMLDivElement>(null);
   // Kept from when the tab opened: the panel clears its list once the Journal shows, and the greeting plays once.
   const [arrived] = useState(() => new Set(arrivedIds));
+  // The entry the full journal left selected. One tapped in here is already in view.
+  const [openedAtEntry] = useState(selectedEntryId);
 
   const days = useMemo(() => buildJournalDays(trip, { stopId }), [trip, stopId]);
 
-  // One signed-URL query for every display copy this stop shows, so one refresh
-  // serves every thumbnail. Previews are signed by the viewer when it opens.
-  const paths = useMemo(() => {
-    const seen = new Set<string>();
-    for (const day of days) {
-      for (const event of day.events) {
-        for (const item of event.media) {
-          seen.add(item.display_path);
-        }
-      }
-      for (const item of day.loose) {
-        seen.add(item.display_path);
-      }
-    }
-    return [...seen];
-  }, [days]);
-  const { urls, reportFailure, exhausted } = useSignedMediaUrls(paths);
-  // While the first signing is in flight every URL is missing; that is waiting,
-  // not failure, and must not spend the one refresh.
-  const loading = paths.length > 0 && queryClient.getQueryState(mediaKeys.signed(paths))?.status === 'pending';
+  const signing = useMediaSigning(days);
 
   // Once per stop and day, when today's heading first exists: opening the
   // Journal lands on today. Trip-local, never the device's date. What was just
@@ -91,32 +74,31 @@ export const JournalTab = ({
       return;
     }
     const arrival = [...(containerRef.current?.querySelectorAll('[data-arrived]') ?? [])].at(-1);
-    const target = arrival ?? (hasToday ? containerRef.current?.querySelector(`[data-journal-day="${today}"]`) : null);
+    const lastRead = arrival ?? containerRef.current?.querySelector(`[data-event-key="entry:${openedAtEntry}"]`);
+    const target = lastRead ?? (hasToday ? containerRef.current?.querySelector(`[data-journal-day="${today}"]`) : null);
     if (!target) {
       return;
     }
     scrolledFor.current = key;
     const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: arrival ? 'center' : 'start' });
-  }, [hasToday, stopId, today]);
+    target.scrollIntoView?.({ behavior: reduceMotion ? 'auto' : 'smooth', block: lastRead ? 'center' : 'start' });
+  }, [hasToday, openedAtEntry, stopId, today]);
 
   const hasContent = days.some((day) => day.events.length > 0 || day.loose.length > 0);
-  // No journal_entries key at all means the journal never loaded (a cache from
-  // 3.2.1), which is not the same as a journal with nothing in it.
-  const notLoaded = trip.journal_entries === undefined;
+  // The full journal opens where this tab is: at today, or at the stop's first day.
+  const startDay = (days.find((day) => day.date === today) ?? days[0])?.date;
 
   return (
     <div ref={containerRef}>
-      {notLoaded && (
-        <p className="mb-3 rounded-lg bg-white/70 p-3 text-gray-700 text-sm">
-          <span aria-hidden="true">☁️</span> Hermes's entries and photos will appear once the app is back online.
-        </p>
-      )}
-      {!(hasContent || notLoaded) && (
-        <p className="rounded-lg bg-white/70 p-4 text-center text-gray-700 text-sm">
-          <span aria-hidden="true">📓</span> Nothing here yet. Tell Hermes how the day went.
-        </p>
-      )}
+      {/* Desktop only: a phone has no room for the text and the map side by side. */}
+      <Link
+        className="mb-3 hidden min-h-11 items-center justify-center gap-2 rounded-lg border border-alpine-teal/40 bg-white/70 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-alpine-teal lg:flex"
+        to={{ hash: startDay ?? undefined, pathname: `/trips/${tripId}/journal` }}
+      >
+        <BookOpenIcon aria-hidden="true" className="h-4 w-4" />
+        Read the whole trip
+      </Link>
+      <JournalNotice isEmpty={!hasContent} trip={trip} />
       {days.map((day) => (
         <JournalDaySection
           accommodation={accommodation}
@@ -133,7 +115,7 @@ export const JournalTab = ({
           renderEntryActions={renderEntryActions}
           renderMediaActions={renderMediaActions}
           selectedActivityId={selectedActivityId}
-          signing={{ exhausted, loading, online, reportFailure, urls }}
+          signing={signing}
           todoByActivity={todoByActivity}
           trip={trip}
           tripId={tripId}

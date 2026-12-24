@@ -1,7 +1,7 @@
 import { PencilIcon } from '@heroicons/react/24/outline';
-import { format, parseISO } from 'date-fns';
 import { useTripToday } from '@/hooks/useTripToday';
 import type { TripSummary } from '@/types/trip';
+import { formatDateRange } from '@/utils/dateUtils';
 import { countActiveTodos } from '@/utils/todoUtils';
 import type { TripStatus } from '@/utils/tripStatusUtils';
 
@@ -18,18 +18,6 @@ const STATUS_BADGE_CLASSES: Record<TripStatus, string> = {
   active: 'bg-fern-green',
   upcoming: 'bg-lake-blue',
   past: 'bg-gray-400',
-};
-
-const formatDateRange = (startDate: string, endDate: string): string => {
-  const start = parseISO(startDate);
-  const end = parseISO(endDate);
-  if (start.getFullYear() !== end.getFullYear()) {
-    return `${format(start, 'd MMM yyyy')} - ${format(end, 'd MMM yyyy')}`;
-  }
-  if (start.getMonth() !== end.getMonth()) {
-    return `${format(start, 'd MMM')} - ${format(end, 'd MMM yyyy')}`;
-  }
-  return `${format(start, 'd')} - ${format(end, 'd MMM yyyy')}`;
 };
 
 // Its own component so the hook has a home: the library page may sit open past
