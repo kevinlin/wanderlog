@@ -38,6 +38,8 @@ Provider order at the root (`main.tsx`): `PersistQueryClientProvider` → `AuthP
 
 **Read path.** route → `useTripData` / `useTrips` → TanStack Query → `supabaseService` → Supabase; rows map to domain types via `supabaseMappers`.
 
+**Two views of one trip.** `/trips/:tripId/journal?` is a single route, so `TripPage` and its map stay mounted between the trip page and the full journal. `JournalStory` measures which event is being read and dispatches the same `SELECT_BASE`, `SELECT_ACTIVITY` and `SELECT_JOURNAL_ENTRY` actions as the panel, and `MapContainer` follows. See [design_full-journal.md](../specs/design_full-journal.md).
+
 **Write path.** component → mutation hook → optimistic cache patch → `supabaseService` → Supabase → invalidate on settle. The pattern itself lives in one place: `useTripCacheMutation` cancels in-flight reads, snapshots the cache, patches a clone, rolls back with a retry toast on error, and invalidates on settle. `useTripMutations` and `useTripLibraryMutations` are compositions of it, and new writes should be too.
 
 **Boundary rule.** `src/config/supabase.ts` owns the browser client (one lazily-created singleton); `supabaseService` is the only data-access entry point components and hooks may call. The write internals it delegates to — `tripWrites`, `tripBundleInsert`, `entityRows` — take an injected client and import `supabase-js` for types only, because the agent function reuses them (see §5).

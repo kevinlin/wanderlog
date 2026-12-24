@@ -51,7 +51,7 @@ Domain types in [src/types/trip.ts](src/types/trip.ts): `TripData` (holds `stops
 
 ## Routing
 
-react-router in [src/App.tsx](src/App.tsx), pages in [src/pages/](src/pages/). Everything except `/login`, `/forgot-password`, `/reset-password` is wrapped in `ProtectedRoute`. `vercel.json` rewrites all non-`/api/` paths to `index.html`.
+react-router in [src/App.tsx](src/App.tsx), pages in [src/pages/](src/pages/). Everything except `/login`, `/forgot-password`, `/reset-password` is wrapped in `ProtectedRoute`. `vercel.json` rewrites all non-`/api/` paths to `index.html`. `/trips/:tripId/journal?` is one route on purpose: the full journal is a view of `TripPage`, so the map is never unmounted between the two.
 
 ## Conventions
 
@@ -72,6 +72,6 @@ Vercel. Push to `main` → test-gated production deploy; PRs get previews (`.git
 
 ## Specs and Design Context
 
-Spec docs live in `docs/specs/` as `<artifact>_<topic>.md` (requirements / design / plan), flat in that folder with one topic name per phase. Start at [docs/specs/index.md](docs/specs/index.md); [docs/specs/meta/convention.md](docs/specs/meta/convention.md) is the naming source of truth. Phase 1 = map/timeline/activities, Phase 2 = Supabase + auth + editing, Phase 3 = the agent, Phase 4 = visit records, Phase 5 = trip todos, Phase 6 = the journal (Timeline Rail). Topics: `travel-journal-map`, `supabase-auth-editing`, `ai-trip-agent`, `visit-records`, `trip-todos`, `timeline-rail`.
+Spec docs live in `docs/specs/` as `<artifact>_<topic>.md` (requirements / design / plan), flat in that folder with one topic name per phase. Start at [docs/specs/index.md](docs/specs/index.md); [docs/specs/meta/convention.md](docs/specs/meta/convention.md) is the naming source of truth. Phase 1 = map/timeline/activities, Phase 2 = Supabase + auth + editing, Phase 3 = the agent, Phase 4 = visit records, Phase 5 = trip todos, Phase 6 = the journal (Timeline Rail), Phase 7 = the full journal (whole trip on a desktop). Topics: `travel-journal-map`, `supabase-auth-editing`, `ai-trip-agent`, `visit-records`, `trip-todos`, `timeline-rail`, `full-journal`.
 
 Before any UI work read [PRODUCT.md](PRODUCT.md) (register, users, positioning) and [DESIGN.md](DESIGN.md) (visual system). Register: product (a working tool), web, mobile-first. Positioning: a living plan you track as you go, not a static itinerary doc. Principles: the plan is alive; delight in the moments, restraint in the frame; desk and phone as equals; shared and trustworthy; show the trip, not a form.
