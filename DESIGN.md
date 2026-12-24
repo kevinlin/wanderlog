@@ -273,6 +273,7 @@ The trip as it happened, read back like a notebook.
 - **Full journal:** on a desktop, "Read the whole trip" in the Journal tab opens the whole trip in the window. The day list is on the left, the text in the middle and the live map on the right. It is for reading, so it has no cards: the rail and the text sit on the white page. Stop names use Display beside a tile in the stop's timeline color, days use Headline, event titles use Title, and notes are 1rem in a `65ch` column. This is the one place body text is larger than 0.875rem.
 - **Large photos:** in the full journal a photo keeps its proportions. Several share a row at one height, from 220px up to 480px, with captions under them.
 - **Reading and the map:** when the page has been still for a moment, the map selects the place of the event being read. That event's node wears the sky ring, the same color as the marker's outline. The map never moves during a scroll.
+- **The end of the journal:** below the last day the page signs off in Display type, "And that was the trip." or "That's the trip so far." The map pulls back to the whole trip and hides the selected pin. For a finished trip, the travel pulse then retraces the route once in deep teal (2.6s) and fades. Nothing loops. Under reduced motion the map cuts to the overview.
 - **Journal marker:** a tapped entry with a place gets its own marker shape and glyph on the map, with the sky-600 selected outline. It never looks like the white search disc, which means "addable".
 
 ### Trip Todos

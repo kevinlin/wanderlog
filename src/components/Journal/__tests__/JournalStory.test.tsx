@@ -11,8 +11,10 @@ import { activity, entry, makeClient, media, NOTE, stop, tripOf, video } from '.
 
 const useSigned = vi.hoisted(() => vi.fn());
 const online = vi.hoisted(() => ({ value: true }));
+const today = vi.hoisted(() => ({ value: '' }));
 const app = vi.hoisted(() => ({ dispatch: vi.fn(), state: {} as Partial<AppState> }));
 vi.mock('@/hooks/useSignedMediaUrls', () => ({ useSignedMediaUrls: useSigned }));
+vi.mock('@/hooks/useTripToday', () => ({ useTripToday: () => today.value }));
 vi.mock('@/hooks/useOnlineStatus', () => ({ useOnlineStatus: () => online.value }));
 vi.mock('@/contexts/AppStateContext', () => ({ useAppStateContext: () => app }));
 vi.mock('@/services/supabaseService', () => ({ signMediaPaths: vi.fn().mockResolvedValue({}) }));
@@ -75,9 +77,10 @@ const storyTrip = (): TripData =>
   );
 
 const handle = createRef<JournalStoryHandle>();
+const onEndChange = vi.fn();
 const ui = (trip: TripData, path: string) => (
   <MemoryRouter initialEntries={[path]}>
-    <JournalStory ref={handle} trip={trip} tripId="t1" />
+    <JournalStory onEndChange={onEndChange} ref={handle} trip={trip} tripId="t1" />
   </MemoryRouter>
 );
 const renderStory = (trip = storyTrip(), path = '/trips/t1/journal') => {
@@ -104,8 +107,10 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = scrollIntoView;
   scrollIntoView.mockClear();
   app.dispatch.mockClear();
+  onEndChange.mockClear();
   app.state = { currentBase: 's1', selectedActivity: null, selectedJournalEntry: null };
   online.value = true;
+  today.value = '2026-12-24';
   useSigned.mockReset();
   useSigned.mockImplementation((paths: string[]) => ({
     exhausted: false,
@@ -125,7 +130,11 @@ describe('JournalStory reading', () => {
   it('shows every stop in order, each event once, and nothing that did not happen', () => {
     const { container } = renderStory();
 
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['Chongqing', 'Chengdu']);
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual([
+      'Chongqing',
+      'Chengdu',
+      'And that was the trip.',
+    ]);
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
       'Fri 11 Dec',
       'Mon 14 DecChongqing to Chengdu',
@@ -139,6 +148,7 @@ describe('JournalStory reading', () => {
       'entry:e2',
       'loose:2026-12-15',
       'activity:a4',
+      'end',
     ]);
     expect(screen.queryByText('Never went')).not.toBeInTheDocument();
   });
@@ -232,6 +242,50 @@ describe('JournalStory days', () => {
     expect(current()).toEqual(['Fri 11 Dec']);
     cross('loose:2026-12-15');
     expect(current()).toEqual(['Tue 15 Dec']);
+  });
+});
+
+describe('JournalStory ending', () => {
+  it('signs off once the trip is over, and leads back to the first day', () => {
+    renderStory();
+    const end = screen.getByRole('region', { name: 'And that was the trip.' });
+    expect(end).toHaveTextContent('There it is on the map, Chongqing to Chengdu.');
+    expect(within(end).getByRole('link', { name: 'Read it again from the start' })).toHaveAttribute('href', '/trips/t1/journal#2026-12-11');
+  });
+
+  it('does not call a trip finished while it is running', () => {
+    today.value = '2026-12-16';
+    renderStory();
+    expect(screen.getByRole('region', { name: "That's the trip so far." })).toBeInTheDocument();
+  });
+
+  it('has no sign-off on an empty journal', () => {
+    renderStory(tripOf([stop()], { entries: [], media: [] }));
+    expect(screen.queryByText(/the trip/)).not.toBeInTheDocument();
+  });
+
+  it('asks for the whole trip only when the reader stops there, and keeps the last place selected', () => {
+    renderStory();
+    settle();
+    app.dispatch.mockClear();
+    cross('end');
+    expect(onEndChange).not.toHaveBeenCalledWith(true);
+    settle();
+    expect(onEndChange).toHaveBeenLastCalledWith(true);
+    expect(app.dispatch).not.toHaveBeenCalled();
+    expect(within(days()).getByRole('link', { current: true })).toHaveTextContent('No date');
+
+    cross('entry:e1');
+    settle();
+    expect(onEndChange).toHaveBeenLastCalledWith(false);
+  });
+
+  it('gives the map back when the reader leaves from the end', () => {
+    const { unmount } = renderStory();
+    cross('end');
+    settle();
+    unmount();
+    expect(onEndChange).toHaveBeenLastCalledWith(false);
   });
 });
 

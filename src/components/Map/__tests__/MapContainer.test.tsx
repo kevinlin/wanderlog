@@ -33,6 +33,7 @@ const mockMap = {
   setMapTypeId: vi.fn(),
   getCenter: vi.fn(() => ({ lat: () => -44.5, lng: () => 170 })),
   getZoom: vi.fn(() => 14),
+  getDiv: vi.fn(() => ({ clientHeight: 900, clientWidth: 500 })),
   addListener: vi.fn((event: string, handler: () => void) => {
     const remove = vi.fn();
     harness.zoomListeners.push({ event, handler, remove });
@@ -58,7 +59,8 @@ vi.mock('@react-google-maps/api', () => ({
 }));
 
 // A controllable flyCamera: each hop is recorded, and the test lands it by calling its onDone.
-vi.mock('@/utils/mapCamera', () => ({
+vi.mock('@/utils/mapCamera', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/mapCamera')>()),
   flyCamera: vi.fn((opts: { onDone?: () => void; to: { lat: number; lng: number } }) => {
     const cancel = vi.fn();
     harness.hops.push({ cancel, opts });
@@ -588,6 +590,70 @@ describe('MapContainer', () => {
 
       expect(mockMap.moveCamera).toHaveBeenLastCalledWith({ center: B1, zoom: 14 });
       expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('the whole trip', () => {
+    const failRoute = () =>
+      vi.mocked(google.maps.DirectionsService).mockImplementationOnce(function FailingDirections() {
+        return { route: (_: unknown, done: (result: null, status: string) => void) => done(null, 'ZERO_RESULTS') } as never;
+      });
+    beforeEach(() => {
+      vi.mocked(google.maps.LatLng).mockImplementation(function LatLngMock(lat: unknown, lng: unknown) {
+        return { lat: () => lat, lng: () => lng } as never;
+      });
+    });
+
+    it('pulls back to every stop, then retraces the route of a finished trip', () => {
+      harness.today = '2024-02-01';
+      failRoute();
+      const { rerender } = render(ui());
+      land();
+      rerender(ui({ isWholeTrip: true }));
+
+      const { lat, lng } = harness.hops[1].opts.to;
+      expect(lng).toBeCloseTo(170.45);
+      expect(lat).toBeLessThan(-44.5);
+      expect(lat).toBeGreaterThan(-45.1);
+      expect(travelMarkerMock).not.toHaveBeenCalled();
+      land();
+      expect(harness.hops).toHaveLength(3);
+      expect(travelMarkerMock.mock.calls[0][0]).toMatchObject({ position: { lat: -44.5, lng: 170 } });
+    });
+
+    it('retraces nothing while the trip is still running', () => {
+      failRoute();
+      const { rerender } = render(ui());
+      land();
+      rerender(ui({ isWholeTrip: true }));
+      land();
+      expect(harness.hops).toHaveLength(2);
+      expect(travelMarkerMock).not.toHaveBeenCalled();
+    });
+
+    it('goes back to the place that is still selected, or to the stop', () => {
+      const { rerender } = render(ui({ selectedActivityId: 'activity1' }));
+      land();
+      rerender(ui({ isWholeTrip: true, selectedActivityId: 'activity1' }));
+      expect(faceOf(/^Test Activity/)).not.toHaveClass('is-selected');
+      rerender(ui({ selectedActivityId: 'activity1' }));
+      expect(harness.hops[1].cancel).toHaveBeenCalled();
+      land();
+      expect(faceOf(/^Test Activity/)).toHaveClass('is-selected');
+      expect(harness.hops[2].opts.to).toEqual({ lat: -44.6, lng: 170.1 });
+
+      rerender(ui({ isWholeTrip: true }));
+      rerender(ui());
+      expect(harness.hops[4].opts.to).toEqual({ lat: -44.5, lng: 170 });
+    });
+
+    it('cuts to the overview under reduced motion', () => {
+      harness.reduceMotion = true;
+      const { rerender } = render(ui());
+      mockMap.moveCamera.mockClear();
+      rerender(ui({ isWholeTrip: true }));
+      expect(mockMap.moveCamera).toHaveBeenCalledTimes(1);
+      expect(harness.hops).toHaveLength(0);
     });
   });
 

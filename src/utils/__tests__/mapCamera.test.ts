@@ -1,7 +1,61 @@
 import { describe, expect, it } from 'vitest';
-import { cameraAtProgress, easeInOutCubic, hopArcDepth, hopDuration, legDistance } from '../mapCamera';
+import {
+  cameraAtProgress,
+  easeInOutCubic,
+  hopArcDepth,
+  hopDuration,
+  legDistance,
+  overviewCamera,
+  pathUpTo,
+  pullBackCenter,
+} from '../mapCamera';
 
 describe('mapCamera', () => {
+  describe('overviewCamera', () => {
+    it('centres the trip and leaves a margin on the tighter side', () => {
+      // 90 degrees wide is a quarter of the world: 256px at zoom 2, inside 368px less two 56px margins.
+      const { center, zoom } = overviewCamera(
+        [
+          { lat: 0, lng: 0 },
+          { lat: 0, lng: 90 },
+        ],
+        368,
+        2000
+      );
+      expect(center.lng).toBe(45);
+      expect(center.lat).toBeCloseTo(0, 6);
+      expect(zoom).toBeCloseTo(2, 6);
+    });
+
+    it('stays at a town-wide view when the whole trip is one place', () => {
+      expect(overviewCamera([{ lat: 30, lng: 104 }], 500, 900)).toEqual({ center: { lat: expect.closeTo(30, 6), lng: 104 }, zoom: 12 });
+    });
+  });
+
+  describe('pullBackCenter', () => {
+    it('starts on the place, ends on the overview, and keeps the place in view between', () => {
+      const from = { lat: 0, lng: 0 };
+      const to = { lat: 4, lng: 8 };
+      expect(pullBackCenter(from, to, 14, 6, 0)).toEqual(from);
+      expect(pullBackCenter(from, to, 6, 6, 1)).toEqual(to);
+      // Halfway, four levels above the end: half the way on screen is a 32nd of it on the ground.
+      expect(pullBackCenter(from, to, 10, 6, 0.5)).toEqual({ lat: 0.125, lng: 0.25 });
+    });
+  });
+
+  describe('pathUpTo', () => {
+    const path = [
+      { lat: 0, lng: 0 },
+      { lat: 0, lng: 1 },
+      { lat: 0, lng: 4 },
+    ];
+    it('walks the path by distance, not by point', () => {
+      expect(pathUpTo(path, 0)).toEqual([path[0], path[0]]);
+      expect(pathUpTo(path, 0.5)).toEqual([path[0], path[1], { lat: 0, lng: 2 }]);
+      expect(pathUpTo(path, 1)).toEqual(path);
+    });
+  });
+
   describe('easeInOutCubic', () => {
     it('pins the endpoints and midpoint', () => {
       expect(easeInOutCubic(0)).toBe(0);

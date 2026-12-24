@@ -51,7 +51,56 @@ export const cameraAtProgress = (
   zoom: fromZoom + (toZoom - fromZoom) * t - arcDepth * Math.sin(Math.PI * t),
 });
 
+const TILE_PX = 256;
+const OVERVIEW_MARGIN_PX = 56;
+const OVERVIEW_MAX_ZOOM = 12;
+
+// Web Mercator: how far down the square world a latitude sits, 0 to 1.
+const latToWorldY = (lat: number): number => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+const worldYToLat = (y: number): number => (Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) * 360) / Math.PI - 90;
+
+// The camera that shows every point. fitBounds would do it, but only as a cut, and it never says where it will land.
+// shortcut: a trip across the 180th meridian gets the long way round, use LatLngBounds if one is ever planned.
+export const overviewCamera = (points: LatLng[], width: number, height: number): { center: LatLng; zoom: number } => {
+  const lngs = points.map((point) => point.lng);
+  const ys = points.map((point) => latToWorldY(point.lat));
+  const [west, east, top, bottom] = [Math.min(...lngs), Math.max(...lngs), Math.min(...ys), Math.max(...ys)];
+  const zoomFor = (px: number, span: number): number => Math.log2(Math.max(px - 2 * OVERVIEW_MARGIN_PX, 1) / (TILE_PX * span));
+  return {
+    center: { lat: worldYToLat((top + bottom) / 2), lng: (west + east) / 2 },
+    zoom: clamp(Math.min(zoomFor(width, (east - west) / 360), zoomFor(height, bottom - top)), 0, OVERVIEW_MAX_ZOOM),
+  };
+};
+
+// Pulling back from a place: it glides across the window to its spot on the wider map.
+// A straight move of the centre would throw it out of view before the zoom catches up.
+export const pullBackCenter = (from: LatLng, to: LatLng, zoom: number, toZoom: number, e: number): LatLng => {
+  const share = e * 2 ** (toZoom - zoom);
+  return { lat: from.lat + (to.lat - from.lat) * share, lng: from.lng + (to.lng - from.lng) * share };
+};
+
+// The point a share `t` (0..1) of the way along a path, and the path up to it.
+export const pathUpTo = (path: LatLng[], t: number): LatLng[] => {
+  const lengths = path.slice(1).map((point, i) => legDistance(path[i], point));
+  let left = lengths.reduce((sum, length) => sum + length, 0) * t;
+  const walked = [path[0]];
+  for (const [i, length] of lengths.entries()) {
+    if (left < length) {
+      const share = left / length;
+      const [a, b] = [path[i], path[i + 1]];
+      walked.push({ lat: a.lat + (b.lat - a.lat) * share, lng: a.lng + (b.lng - a.lng) * share });
+      break;
+    }
+    walked.push(path[i + 1]);
+    left -= length;
+  }
+  return walked;
+};
+
 export interface FlyCameraOptions {
+  // Both default to what the distance asks for.
+  arcDepth?: number;
+  duration?: number;
   from: LatLng;
   fromZoom: number;
   onDone?: () => void;
@@ -62,11 +111,16 @@ export interface FlyCameraOptions {
 }
 
 /** Drives a hop over rAF. Returns a cancel function (safe to call any time). */
-export function flyCamera({ from, to, fromZoom, toZoom, onFrame, onDone }: FlyCameraOptions): () => void {
-  const distance = legDistance(from, to);
-  const arcDepth = hopArcDepth(distance);
-  const duration = hopDuration(distance);
-
+export function flyCamera({
+  from,
+  to,
+  fromZoom,
+  toZoom,
+  onFrame,
+  onDone,
+  arcDepth = hopArcDepth(legDistance(from, to)),
+  duration = hopDuration(legDistance(from, to)),
+}: FlyCameraOptions): () => void {
   let raf = 0;
   let startTs = 0;
   let cancelled = false;

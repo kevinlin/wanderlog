@@ -19,13 +19,17 @@ import type { POIDetails } from '@/types/poi';
 import type { Accommodation, Activity, TripData } from '@/types/trip';
 import { enrichActivityWithType, inferActivityType, inferActivityTypeFromGooglePlaces } from '@/utils/activityUtils';
 import { getStopTimeStatus } from '@/utils/dateUtils';
-import { flyCamera, type LatLng } from '@/utils/mapCamera';
+import { flyCamera, type LatLng, overviewCamera, pathUpTo, pullBackCenter } from '@/utils/mapCamera';
 import { getStopColor, getStopInitials } from '@/utils/stopPalette';
 import { partitionByVisit } from '@/utils/tripUtils';
 import '@/assets/styles/map-markers.css';
 
 // The travelling pulse + trail drawn along a leg while the camera flies to the next stop.
 const TRAVEL_COLOR = '#4a9e9e'; // Alpine teal — reads as "this trip", matches the route line.
+
+const PULL_BACK_MS = 1200;
+const RETRACE_MS = 2600;
+const RETRACE_COLOR = '#2b7070'; // Alpine teal deep
 
 // Hover state interface for place hover card
 interface HoverState {
@@ -43,6 +47,8 @@ interface HoverState {
 interface MapContainerProps {
   activityStatus: Record<string, boolean>; // activityId -> visited status
   currentBaseId: string | null;
+  // The reader is at the end of the full journal, so the map shows the trip and not one place.
+  isWholeTrip?: boolean;
   onActivitySelect: (activityId: string) => void;
   onBaseSelect: (baseId: string) => void;
   selectedActivityId: string | null;
@@ -67,11 +73,19 @@ type Located<T> = T & { location: { lat: number; lng: number } };
 const hasLocation = <T extends { location?: { lat?: number; lng?: number } }>(item: T): item is Located<T> =>
   Boolean(item.location?.lat && item.location?.lng);
 
+// Everything the overview has to fit.
+const tripPoints = (stops: TripData['stops']): LatLng[] =>
+  stops.flatMap((stop) => [
+    stop.location,
+    ...[...stop.activities, ...(stop.scenic_waypoints ?? [])].filter(hasLocation).map(({ location: { lat, lng } }) => ({ lat, lng })),
+  ]);
+
 export const MapContainer: React.FC<MapContainerProps> = ({
   tripData,
   currentBaseId,
   selectedActivityId,
   activityStatus,
+  isWholeTrip = false,
   onActivitySelect,
   onBaseSelect,
 }) => {
@@ -120,6 +134,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const previousSelectedActivityRef = useRef<string | null>(null);
   const previousCurrentBaseRef = useRef<string | null>(null);
   const pannedEntryRef = useRef<string | null>(null);
+  const wasWholeTripRef = useRef(false);
 
   // Cinematic stop-hop: cancel handle for the in-flight camera fly, plus the
   // pulse/halo/trail markers drawn along the leg while it travels.
@@ -155,20 +170,9 @@ export const MapContainer: React.FC<MapContainerProps> = ({
       // Fit map to show all stops
       if (tripData?.stops && tripData.stops.length > 0) {
         const bounds = new window.google.maps.LatLngBounds();
-        tripData.stops.forEach((stop) => {
-          bounds.extend(stop.location);
-          stop.activities.forEach((activity) => {
-            if (activity.location?.lat && activity.location?.lng) {
-              bounds.extend({ lat: activity.location.lat, lng: activity.location.lng });
-            }
-          });
-          // Include scenic waypoints in bounds calculation
-          stop.scenic_waypoints?.forEach((waypoint) => {
-            if (waypoint.location?.lat && waypoint.location?.lng) {
-              bounds.extend({ lat: waypoint.location.lat, lng: waypoint.location.lng });
-            }
-          });
-        });
+        for (const point of tripPoints(tripData.stops)) {
+          bounds.extend(point);
+        }
         map.fitBounds(bounds);
       }
     },
@@ -244,6 +248,48 @@ export const MapContainer: React.FC<MapContainerProps> = ({
     })();
   }, [clearTravelViz]);
 
+  // The travelling pulse, its halo and the trail behind it, waiting at the start.
+  const startTravelViz = useCallback((map: google.maps.Map, from: LatLng) => {
+    const dot = new google.maps.Marker({
+      map,
+      position: from,
+      zIndex: 9999,
+      clickable: false,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 5,
+        fillColor: TRAVEL_COLOR,
+        fillOpacity: 1,
+        strokeColor: '#ffffff',
+        strokeWeight: 2,
+      },
+    });
+    const halo = new google.maps.Marker({
+      map,
+      position: from,
+      zIndex: 9998,
+      clickable: false,
+      opacity: 0.35,
+      icon: {
+        path: google.maps.SymbolPath.CIRCLE,
+        scale: 12,
+        fillColor: TRAVEL_COLOR,
+        fillOpacity: 1,
+        strokeWeight: 0,
+      },
+    });
+    const trail = new google.maps.Polyline({
+      map,
+      path: [from, from],
+      geodesic: true,
+      strokeColor: TRAVEL_COLOR,
+      strokeOpacity: 0.9,
+      strokeWeight: 3,
+      zIndex: 9997,
+    });
+    travelVizRef.current = { dot, halo, trail };
+  }, []);
+
   // The signature "reaching the next stop" moment: ease the camera along the
   // leg (pulling back for long legs), tracing a pulse + growing trail from the
   // previous stop to the new one. Reduced motion settles instantly with no viz.
@@ -270,44 +316,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
 
       // Only draw the travelling pulse when we know which stop we came from.
       if (from) {
-        const dot = new google.maps.Marker({
-          map: mapInstance,
-          position: from,
-          zIndex: 9999,
-          clickable: false,
-          icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 5,
-            fillColor: TRAVEL_COLOR,
-            fillOpacity: 1,
-            strokeColor: '#ffffff',
-            strokeWeight: 2,
-          },
-        });
-        const halo = new google.maps.Marker({
-          map: mapInstance,
-          position: from,
-          zIndex: 9998,
-          clickable: false,
-          opacity: 0.35,
-          icon: {
-            path: google.maps.SymbolPath.CIRCLE,
-            scale: 12,
-            fillColor: TRAVEL_COLOR,
-            fillOpacity: 1,
-            strokeWeight: 0,
-          },
-        });
-        const trail = new google.maps.Polyline({
-          map: mapInstance,
-          path: [from, from],
-          geodesic: true,
-          strokeColor: TRAVEL_COLOR,
-          strokeOpacity: 0.9,
-          strokeWeight: 3,
-          zIndex: 9997,
-        });
-        travelVizRef.current = { dot, halo, trail };
+        startTravelViz(mapInstance, from);
       }
 
       travelCancelRef.current = flyCamera({
@@ -338,7 +347,60 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         },
       });
     },
-    [mapInstance, applyCamera, clearTravelViz, fadeOutTravelViz]
+    [mapInstance, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
+  );
+
+  // The end of the full journal: the camera steps back from the last place read to the whole
+  // trip. Once the trip is over, the pulse then travels the route one time from start to finish.
+  const showWholeTrip = useCallback(
+    (route: LatLng[]) => {
+      if (!mapInstance) return;
+      clearTravelViz();
+      // This can cut a hop short, and only a finished hop publishes its landing.
+      setLandedStopId(currentBaseId);
+      const { clientWidth, clientHeight } = mapInstance.getDiv();
+      const { center: to, zoom: toZoom } = overviewCamera(tripPoints(tripData.stops), clientWidth, clientHeight);
+      if (prefersReducedMotion) {
+        applyCamera(to, toZoom);
+        return;
+      }
+      const startCenter = mapInstance.getCenter();
+      const from = startCenter ? { lat: startCenter.lat(), lng: startCenter.lng() } : to;
+      travelCancelRef.current = flyCamera({
+        arcDepth: 0,
+        duration: PULL_BACK_MS,
+        from,
+        to,
+        fromZoom: mapInstance.getZoom() ?? PLACE_ZOOM_LEVEL,
+        toZoom,
+        onFrame: (_, zoom, e) => applyCamera(pullBackCenter(from, to, zoom, toZoom, e), zoom),
+        onDone: () => {
+          travelCancelRef.current = null;
+          if (route.length < 2) return;
+          startTravelViz(mapInstance, route[0]);
+          // It runs along the drawn route, so it is a shade deeper to show.
+          travelVizRef.current?.trail.setOptions({ strokeColor: RETRACE_COLOR, strokeWeight: 5 });
+          // The camera stays where it is; only the clock of the flight is used.
+          travelCancelRef.current = flyCamera({
+            duration: RETRACE_MS,
+            from: to,
+            to,
+            fromZoom: toZoom,
+            toZoom,
+            onFrame: (_, __, e) => {
+              const viz = travelVizRef.current;
+              const walked = pathUpTo(route, e);
+              const point = walked[walked.length - 1];
+              viz?.dot.setPosition(point);
+              viz?.halo.setPosition(point);
+              viz?.trail.setPath(walked);
+            },
+            onDone: fadeOutTravelViz,
+          });
+        },
+      });
+    },
+    [mapInstance, currentBaseId, tripData.stops, prefersReducedMotion, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
   );
 
   // MapMarker reports the hovered marker's viewport rect (mouse only). The card is
@@ -434,6 +496,20 @@ export const MapContainer: React.FC<MapContainerProps> = ({
     fetchRoute();
   }, [isMapLoaded, tripData?.stops]);
 
+  // Before the hop effect on purpose: leaving the overview forgets the stop, so that effect
+  // flies back to it, or to the place selected in it.
+  useEffect(() => {
+    if (!isMapLoaded || isWholeTrip === wasWholeTripRef.current) return;
+    wasWholeTripRef.current = isWholeTrip;
+    if (!isWholeTrip) {
+      previousCurrentBaseRef.current = null;
+      return;
+    }
+    const isOver = tripData.stops.every((stop) => getStopTimeStatus(stop, today) === 'past');
+    const route = directionsResponse?.routes[0]?.overview_path ?? routeFallback;
+    showWholeTrip(isOver ? route.map((point) => ({ lat: point.lat(), lng: point.lng() })) : []);
+  }, [isWholeTrip, isMapLoaded, tripData.stops, today, directionsResponse, routeFallback, showWholeTrip]);
+
   // The only caller of animateStopHop: switching stops reads as a journey rather than a jump.
   useEffect(() => {
     if (currentBaseId && currentBaseId !== previousCurrentBaseRef.current && isMapLoaded) {
@@ -459,7 +535,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
 
       previousCurrentBaseRef.current = currentBaseId;
     }
-  }, [currentBaseId, isMapLoaded, tripData?.stops, animateStopHop]);
+  }, [currentBaseId, isMapLoaded, isWholeTrip, tripData?.stops, animateStopHop]);
 
   useEffect(() => {
     // Center and zoom when activity selection changes
@@ -665,6 +741,8 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const placedActivities = (currentBase?.activities ?? []).filter(hasLocation).map(enrichActivityWithType).filter(hasLocation);
   const placedWaypoints = (currentBase?.scenic_waypoints ?? []).filter(hasLocation);
   const nextActivityId = partitionByVisit(placedActivities, placedWaypoints).planned[0]?.activity_id;
+  // In the overview a selected pin would cover its own stop.
+  const shownSelectionId = isWholeTrip ? null : selectedActivityId;
   const showPlaces = Boolean(currentBase) && landedStopId === currentBaseId;
 
   const apiKey = import.meta.env.VITE_GOOGLE_MAPS_API_KEY || process.env.VITE_GOOGLE_MAPS_API_KEY;
@@ -766,7 +844,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
             placedActivities.map((activity, index) => {
               const { lat, lng } = activity.location;
               const isDone = Boolean(activityStatus[activity.activity_id]);
-              const isSelected = activity.activity_id === selectedActivityId;
+              const isSelected = activity.activity_id === shownSelectionId;
               const isNext = activity.activity_id === nextActivityId;
               const { color, Glyph } = getActivityMarker(activity.activity_type);
               const asDot = isZoomedOut && !isSelected;
@@ -808,7 +886,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
             placedWaypoints.map((waypoint, index) => {
               const { lat, lng } = waypoint.location;
               const isDone = Boolean(activityStatus[waypoint.activity_id] || waypoint.status?.done);
-              const isSelected = waypoint.activity_id === selectedActivityId;
+              const isSelected = waypoint.activity_id === shownSelectionId;
               const asDot = isZoomedOut && !isSelected;
               let zIndex = 20;
               if (isSelected) zIndex = 40;
@@ -841,7 +919,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
             })}
 
           {/* The selected journal entry: one marker, above the selected activity */}
-          {selectedEntry && entryPosition && (
+          {selectedEntry && entryPosition && !isWholeTrip && (
             <MapMarker
               centred
               key={`journal-entry-${selectedEntry.entry_id}`}
