@@ -52,7 +52,7 @@ export function useSignedMediaUrls(paths: string[]): UseSignedMediaUrlsReturn {
     enabled: Boolean(session) && paths.length > 0,
   });
 
-  const { data, refetch } = query;
+  const { data, dataUpdatedAt, isStale, refetch } = query;
 
   // A fetch the report did not trigger that succeeded: the budget is back.
   useEffect(() => {
@@ -61,6 +61,16 @@ export function useSignedMediaUrls(paths: string[]): UseSignedMediaUrlsReturn {
       setExhaustedFor(null);
     }
   }, [data]);
+
+  // URLs go stale shortly before they expire. A failure from then on is a new one,
+  // so a page left open for hours gets another refresh. By age, because a failed
+  // refetch marks the data stale too, and that must not start a loop.
+  useEffect(() => {
+    if (isStale && Date.now() - dataUpdatedAt >= FIFTY_MINUTES_MS) {
+      spentFor.current = null;
+      setExhaustedFor(null);
+    }
+  }, [isStale, dataUpdatedAt]);
 
   const reportFailure = useCallback(() => {
     if (paths.length === 0 || spentFor.current === keyHash) {

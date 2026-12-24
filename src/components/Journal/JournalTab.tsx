@@ -5,7 +5,7 @@ import type { ActivityTodo } from '@/components/Todos/todoSelectors';
 import { useTripToday } from '@/hooks/useTripToday';
 import type { Accommodation, Activity, JournalEntry, JournalMedia, TripData } from '@/types';
 import type { ScenicWaypoint } from '@/types/map';
-import { buildJournalDays } from '@/utils/journalUtils';
+import { buildJournalDays, dayAnchor } from '@/utils/journalUtils';
 import { JournalDaySection } from './JournalDaySection';
 import { JournalNotice } from './JournalNotice';
 import { useMediaSigning } from './useMediaSigning';
@@ -86,14 +86,14 @@ export const JournalTab = ({
 
   const hasContent = days.some((day) => day.events.length > 0 || day.loose.length > 0);
   // The full journal opens where this tab is: at today, or at the stop's first day.
-  const startDay = (days.find((day) => day.date === today) ?? days[0])?.date;
+  const startDay = days.find((day) => day.date === today) ?? days[0];
 
   return (
     <div ref={containerRef}>
       {/* Desktop only: a phone has no room for the text and the map side by side. */}
       <Link
         className="mb-3 hidden min-h-11 items-center justify-center gap-2 rounded-lg border border-alpine-teal/40 bg-white/70 px-4 py-2 font-medium text-alpine-teal-deep text-sm transition-colors hover:bg-white focus-visible:outline-2 focus-visible:outline-alpine-teal lg:flex"
-        to={{ hash: startDay ?? undefined, pathname: `/trips/${tripId}/journal` }}
+        to={{ hash: startDay && dayAnchor(startDay), pathname: `/trips/${tripId}/journal` }}
       >
         <BookOpenIcon aria-hidden="true" className="h-4 w-4" />
         Read the whole trip

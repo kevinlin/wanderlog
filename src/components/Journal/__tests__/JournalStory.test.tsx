@@ -353,6 +353,60 @@ describe('JournalStory and the map', () => {
     expect(window.location.hash).toBe('');
   });
 
+  // The 15th is short: at the top of the window it all sits above the reading line.
+  it('stays on a day it jumped to, even when the line is already on the next one', () => {
+    vi.stubGlobal('scrollY', 500);
+    renderSettled();
+    fireEvent.click(within(days()).getByRole('link', { name: 'Tue 15 Dec' }));
+    cross('activity:a4');
+    settle(1000);
+    expect(within(days()).getByRole('link', { current: true })).toHaveTextContent('Tue 15 Dec');
+    expect(window.location.hash).toBe('#2026-12-15');
+    expect(calls().at(-1)).toEqual(['SELECT_JOURNAL_ENTRY', null]);
+
+    cross('activity:a4');
+    settle();
+    expect(within(days()).getByRole('link', { current: true })).toHaveTextContent('No date');
+  });
+
+  it('drops a waiting follow when a marker has nothing in the journal', () => {
+    renderSettled();
+    cross('entry:e1');
+    settle(100);
+    act(() => {
+      handle.current?.showItem('a3');
+    });
+    settle(1000);
+    expect(app.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('selects again when an edit moves the event being read to another stop', () => {
+    const trip = storyTrip();
+    const { rerender } = renderSettled(trip);
+    cross('entry:e1');
+    settle();
+    app.state = { ...app.state, currentBase: 's2', selectedJournalEntry: 'e1' };
+    app.dispatch.mockClear();
+    const edited = structuredClone(trip);
+    edited.journal_entries = edited.journal_entries?.map((e) => (e.entry_id === 'e1' ? { ...e, stop_id: 's1' } : e));
+    rerender(ui(edited, '/trips/t1/journal'));
+    settle();
+    expect(calls()).toEqual([
+      ['SELECT_BASE', 's1'],
+      ['SELECT_JOURNAL_ENTRY', 'e1'],
+    ]);
+  });
+
+  it('keeps the other days of a chapter mounted when its first day empties', () => {
+    const trip = storyTrip();
+    trip.journal_entries = [...(trip.journal_entries ?? []), entry('e0', '2026-12-10')];
+    const { rerender } = renderStory(trip);
+    const day = document.getElementById('2026-12-11');
+    rerender(ui(storyTrip(), '/trips/t1/journal'));
+    expect(document.getElementById('2026-12-10')).toBeNull();
+    expect(document.getElementById('2026-12-11')).toBe(day);
+  });
+
   it('leaves the title of an event with no place as plain text', () => {
     renderStory();
     expect(screen.queryByRole('button', { name: 'Slow morning' })).not.toBeInTheDocument();

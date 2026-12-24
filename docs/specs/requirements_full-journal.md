@@ -40,7 +40,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 1. On a window at least 1024px wide, the Journal tab shows a "Read the whole trip" link above its content.
 2. The link opens the full journal at today when the tab shows a day for today, and otherwise at the first day the tab shows.
 3. The view has its own address, and the address names the day being read. A reload, the browser's Back button and a link sent to another family member open at that day. The day survives a password sign-in. Google sign-in returns to the app's start page, as it does for every link today. A day with nothing in it opens the top of the page.
-4. "Back to map" returns to the trip page without reloading the map. The stop and the place last read stay selected. The panel opens on the Journal tab, at the selected visit or entry. Words typed in the place search are still there.
+4. "Back to map" returns to the trip page without reloading the map. The stop and the place last read stay selected. On a desktop the panel opens on the Journal tab, at the selected visit or entry. The place search still shows the words behind its results.
 5. A trip with no stops shows the existing "No stops yet" screen at this address.
 
 ### 2. Read the Trip
@@ -49,7 +49,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 
 1. The view shows every day that has something in it, oldest first, then the "No date" group. Order inside a day follows the Phase 6 rail rule, and each event and media item appears once.
 2. Days are grouped into chapters. A day that two stops share is filed under the one that starts last, where the family slept that night, and its heading names both stops. A date outside every stop follows the Phase 6 nearest-stop rule.
-3. The header shows the trip name, its dates, and the number of moments, photos and videos.
+3. The header shows the trip name, its dates, and the number of moments, photos and videos, leaving out a zero.
 4. An event shows its title, time, duration, note in full, place, and, for an entry, its source. A visit and an entry stay distinguishable without colour.
 5. Photos and video posters keep their proportions. Several share a row, and none is taller than 480px. Captions show under them. Items with no stored size use 4:3.
 6. A click on a photo or video opens the Phase 6 viewer.
@@ -61,7 +61,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 **User Story:** As a reader, I want to jump to a day, so that I can find the pandas without scrolling through the whole trip.
 
 1. A list of chapters and their days stays in view beside the text. Each chapter carries its stop's timeline colour and initials.
-2. A click on a day jumps to it at once and moves keyboard focus there. It does not add an entry to the browser history.
+2. A click on a day jumps to it at once, selects its first event, and moves keyboard focus there. It does not add an entry to the browser history. The day stays marked until the reader scrolls on, even when it is too short to reach the reading line.
 3. The list marks the day being read, and says so to screen readers. The marked day stays visible when the list is longer than the window.
 
 ### 4. Map Follows the Story
@@ -72,7 +72,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 2. When the reader stops on something with no place, the map keeps the right stop and selects nothing.
 3. The map starts to move only when the page has been still for 200ms. A click on an event, a marker or a day wins over a move that is still waiting.
 4. A click on the title of an event that has a place selects it on the map.
-5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first event of that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows only while the entry is selected and is not a button, as in Phase 6.
+5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first thing in the journal that belongs to that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows only while the entry is selected and is not a button, as in Phase 6.
 6. The event selected on the map is marked in the text.
 7. Under reduced motion the map jumps and does not glide.
 

@@ -365,8 +365,8 @@ export const TripPage = () => {
         {/* Offline Indicator */}
         <OfflineIndicator />
 
-        {/* Sync status for shared-plan trust */}
-        <SyncIndicator />
+        {/* Sync status for shared-plan trust. Over the map, so in the full journal it moves clear of the day list. */}
+        <SyncIndicator className={isJournalOpen ? 'lg:top-4 lg:left-[calc(64%+1rem)]' : ''} />
       </div>
     </ErrorBoundary>
   );

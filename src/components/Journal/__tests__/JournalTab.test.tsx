@@ -459,6 +459,11 @@ describe('JournalTab link to the full journal', () => {
     expect(href()).toBe('/trips/t1/journal#2026-12-13');
   });
 
+  it('opens at the undated group when the stop has nothing else', () => {
+    renderTab(tripOf([stop({ activities: [activity('a1', { status: { done: true } })] })], { entries: [], media: [] }));
+    expect(href()).toBe('/trips/t1/journal#undated');
+  });
+
   it('names no day when the stop has nothing yet', () => {
     renderTab(tripOf([stop()], { entries: [], media: [] }));
     expect(href()).toBe('/trips/t1/journal');

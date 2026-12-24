@@ -139,6 +139,11 @@ export const MediaStrip = ({ large = false, media, title, renderActions, ...sign
         <MediaViewer
           items={media}
           onClose={() => setOpenIndex(null)}
+          onPhotoFail={() => {
+            if (signing.online && !signing.exhausted) {
+              signing.reportFailure();
+            }
+          }}
           renderActions={renderActions}
           startIndex={openIndex}
           title={title}

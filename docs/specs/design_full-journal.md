@@ -86,7 +86,7 @@ Props: `ref`, `trip`, `tripId`. It reads and dispatches `AppStateContext` direct
 - **Headings.** `h1` trip name (Display). `h2` stop name (Display) beside its colour tile, with its dates and the accommodation name. `h3` day (Headline), followed by "Chongqing to Chengdu" when `stopIds` holds more than one. `h4` event title (Title).
 - **Events.** The rail, `VisitNode` and `EntryNode` come from `JournalDaySection`, which now exports the two nodes. There are no cards: the text sits on the white page. Visit times are `emerald-700` and entry times `gray-600`, as in the tab. A title is a button when the event has coordinates. The selected event's node gets a sky ring, and its row `aria-current="true"`.
 - **Actions.** `JournalEntryActions` beside an entry's title, transparent for a fine pointer until the row is hovered or holds focus. Below `lg` they sit under the text. `JournalMediaActions` go to the viewer.
-- **Day sections** are their own component, because each calls `useMediaSigning([day])`.
+- **Day sections** are their own component, because each calls `useMediaSigning([day])`. They sit flat beside the chapter headers, each with its own key. Nested in a chapter keyed by its first day, they would remount and sign again when that day empties.
 
 Reading position to map:
 
@@ -97,9 +97,11 @@ Reading position to map:
 | Entry with coordinates | `SELECT_JOURNAL_ENTRY` |
 | Anything else | `SELECT_JOURNAL_ENTRY` with null, which clears both |
 
-A loose block's stop is its chapter's stop. Only a scroll starts the settle timer, so a refetch moves nothing. A click selects at once and holds: the next settle records the reading position without following it.
+A loose block's stop is its chapter's stop. Only a scroll starts the settle timer, so a refetch moves nothing. A click on a title, a marker or a day selects at once and holds its event as the one being read. The next settle records it without following, and the next scroll measures again. A marker with nothing in the journal holds too, so a waiting follow can't take the map back.
 
-Visit coordinates of exactly 0 are not handled apart from others. `MapContainer` already treats them as missing, and no visit has them.
+A tidy edit can give the event being read another stop or place, or delete it. The units effect compares its target with the one last followed, and starts the settle timer when they differ.
+
+An activity and a waypoint are told apart by id alone, as in `AppStateContext`. Every id is a random UUID, so two never match (diff review). Visit coordinates of exactly 0 are not handled apart from others. `MapContainer` already treats them as missing, and no visit has them.
 
 Hash: an effect on `location.key` finds the element whose id is the hash, focuses it without scrolling, then scrolls it into view. Day sections carry `id={date}` (`undated` for the last group), `tabIndex={-1}` and a scroll margin. With no hash it focuses `<main>`. Events and loose blocks have a scroll margin of 34vh, just over the reading line. Near the top of the page the line can still rest on a neighbour, which is why a click holds.
 
@@ -108,6 +110,7 @@ Hash: an effect on `location.key` finds the element whose id is the hash, focuse
 - `useMediaSigning(days)` in `src/components/Journal/useMediaSigning.ts` takes over the path collection and the loading flag from `JournalTab`, and returns `MediaSigning`. Both views call it.
 - `JournalNotice` holds the "not loaded" and empty lines for both views.
 - `MediaStrip` gains `large`. Each item becomes a `figure` in a wrapping flex row with `flex: r 1 (r × 220px)` and `max-width: r × 480px`, where r is width over height, or 4/3. Items in a row then share a height, and one alone grows to at most 480px. A `figcaption` shows the caption. The thumbnail keeps its loading, failure and viewer behaviour.
+- `useSignedMediaUrls` gives its one refresh back when the URLs reach 50 minutes, and the viewer reports a photo that fails to load. Both close a Phase 6 gap that a page left open for hours would hit.
 - `JournalTab` gains the link, `hidden lg:flex`.
 
 ### `MapContainer`
@@ -126,6 +129,7 @@ Hash: an effect on `location.key` finds the element whose id is the hash, focuse
 | `JournalTab.test.tsx` | The link targets today, then the first day, then no day; opens at a selected entry |
 | `ActivitiesPanel.test.tsx` | Opens on the tab it is given; keeps the search words |
 | `ProtectedRoute.test.tsx` | Keeps the day through sign-in |
+| `useSignedMediaUrls.test.tsx`, `MediaViewer.test.tsx` | A second refresh once the URLs are old; a failed photo is reported and shown again with a fresh URL |
 | `TripPage.test.tsx` | Both addresses share one map instance; panel and strip are absent in the full journal; a marker click with and without a story target |
 | `MapContainer.test.tsx` | A stop and a place selected together hop once, to the place; the same for an entry; a pick during a hop cancels it and shows the places; reduced motion uses `moveCamera` |
 
@@ -141,4 +145,4 @@ Existing tests change only in their harness: whatever renders `JournalTab` now n
 
 ## Changelog
 
-- 2026-12-24: first version. Revised after the spec review: stillness timed from the last scroll, clicks hold, markers go to events, the address follows the reader, the way back is defined.
+- 2026-12-24: first version. Revised after the spec review: stillness timed from the last scroll, clicks hold, markers go to events, the address follows the reader, the way back is defined. Revised after the browser gate and the diff review: the reading position is measured, clicks and day jumps hold, tidy edits are followed, days keep their own keys.

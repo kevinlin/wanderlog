@@ -231,6 +231,9 @@ export const buildJournalDays = (trip: TripData, scope: JournalScope): JournalDa
 export const countStopEvents = (trip: TripData, stopId: string): number =>
   buildJournalDays(trip, { stopId }).reduce((sum, day) => sum + day.events.length, 0);
 
+// The day's place in an address: /trips/:tripId/journal#2026-12-15.
+export const dayAnchor = (day: JournalDay): string => day.date ?? 'undated';
+
 export interface JournalChapter {
   days: JournalDay[];
   stop?: TripBase; // absent for the "No date" group

@@ -178,6 +178,26 @@ describe('useSignedMediaUrls', () => {
     await waitFor(() => expect(result.current.exhausted).toBe(true));
   });
 
+  it('gives the budget back once the URLs are old enough to expire', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    signMediaPaths.mockResolvedValue({ [A]: 'https://signed/a' });
+    const { result } = setup([A, B]);
+    await waitFor(() => expect(result.current.urls).toEqual({ [A]: 'https://signed/a' }));
+    act(() => result.current.reportFailure());
+    await waitFor(() => expect(result.current.exhausted).toBe(true));
+    expect(signMediaPaths).toHaveBeenCalledTimes(2);
+
+    await act(() => vi.advanceTimersByTimeAsync(50 * 60 * 1000));
+    expect(result.current.exhausted).toBe(false);
+    act(() => {
+      result.current.reportFailure();
+      result.current.reportFailure();
+    });
+    await waitFor(() => expect(result.current.exhausted).toBe(true));
+    expect(signMediaPaths).toHaveBeenCalledTimes(3);
+    vi.useRealTimers();
+  });
+
   it('gives new paths their own budget', async () => {
     signMediaPaths.mockResolvedValue({ [A]: 'https://signed/a' });
     const { result, rerender } = setup([A, B]);

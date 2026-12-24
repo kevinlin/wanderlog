@@ -6,7 +6,7 @@ import type { Activity, TripBase, TripData } from '@/types';
 import { ActivityType } from '@/types/trip';
 import { getActivityTypeIcon } from '@/utils/activityUtils';
 import { formatDateRange } from '@/utils/dateUtils';
-import { buildChapters, eventKey, eventStopId, type JournalDay, type RailEvent } from '@/utils/journalUtils';
+import { buildChapters, dayAnchor, eventKey, eventStopId, type JournalDay, type RailEvent } from '@/utils/journalUtils';
 import { getStopColor, getStopInitials } from '@/utils/stopPalette';
 import { formatMinutes, formatVisitDay } from '@/utils/tripUtils';
 import { EntryNode, VisitNode } from './JournalDaySection';
@@ -29,9 +29,8 @@ interface StoryUnit {
   stopId?: string;
 }
 
-const dayId = (day: JournalDay): string => day.date ?? 'undated';
 const dayTitle = (day: JournalDay): string => (day.date ? formatVisitDay(day.date) : 'No date');
-const looseKey = (day: JournalDay): string => `loose:${dayId(day)}`;
+const looseKey = (day: JournalDay): string => `loose:${dayAnchor(day)}`;
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
 const hasPlace = (event: RailEvent): boolean => {
@@ -71,6 +70,19 @@ const StopTile = ({ className, stop, stops }: { className: string; stop: TripBas
   );
 };
 
+const ChapterHeader = ({ stop, stops }: { stop: TripBase; stops: TripBase[] }) => (
+  <div className="mt-6 flex items-center gap-4 border-gray-900/10 border-t pt-8">
+    <StopTile className="h-12 w-12 rounded-xl text-base" stop={stop} stops={stops} />
+    <div className="min-w-0">
+      <h2 className="text-balance font-bold text-3xl text-gray-900 leading-tight tracking-tight">{stop.name}</h2>
+      <p className="text-gray-600 text-sm">
+        {formatVisitDay(stop.date.from)} to {formatVisitDay(stop.date.to)}
+        {stop.accommodation?.name && ` · ${stop.accommodation.name}`}
+      </p>
+    </div>
+  </div>
+);
+
 interface StoryEventProps {
   event: RailEvent;
   onSelect: () => void;
@@ -89,7 +101,7 @@ const StoryEvent = ({ event, onSelect, trip, tripId }: StoryEventProps) => {
   return (
     <>
       {isEntry ? <EntryNode /> : <VisitNode />}
-      <h4 className={`font-semibold text-base text-gray-900 ${isEntry ? 'lg:pr-44' : ''}`}>
+      <h4 className={`font-semibold text-base text-gray-900 ${isEntry ? 'lg:pointer-coarse:pr-44' : ''}`}>
         {!isEntry && event.itemKind === 'activity' && (
           <span aria-hidden="true" className="mr-2">
             {getActivityTypeIcon((event.item as Activity).activity_type ?? ActivityType.OTHER)}
@@ -118,7 +130,7 @@ const StoryEvent = ({ event, onSelect, trip, tripId }: StoryEventProps) => {
       {isEntry && event.entry.source && <p className="mt-1 text-gray-600 text-sm">from {capitalise(event.entry.source)}</p>}
       {isEntry && (
         // Beside the title on a desktop, where it shows on demand and must not hold a gap open above the photos.
-        <div className="mt-1 -ml-3 pointer-fine:opacity-0 transition-opacity duration-150 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 lg:absolute lg:top-0.5 lg:right-0 lg:mt-0">
+        <div className="mt-1 -ml-3 pointer-fine:opacity-0 transition-opacity duration-150 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100 lg:absolute lg:top-0.5 lg:right-0 lg:mt-0 lg:rounded-lg lg:bg-white">
           <JournalEntryActions entry={event.entry} trip={trip} tripId={tripId} />
         </div>
       )}
@@ -148,8 +160,8 @@ const StoryDay = ({ day, isSelected, onSelect, trip, tripId }: StoryDayProps) =>
   };
 
   return (
-    <section aria-labelledby={`${dayId(day)}-title`} className="scroll-mt-4 pt-6 outline-hidden" id={dayId(day)} tabIndex={-1}>
-      <h3 className="font-bold text-gray-900 text-xl" id={`${dayId(day)}-title`}>
+    <section aria-labelledby={`${dayAnchor(day)}-title`} className="scroll-mt-4 pt-6 outline-hidden" id={dayAnchor(day)} tabIndex={-1}>
+      <h3 className="font-bold text-gray-900 text-xl" id={`${dayAnchor(day)}-title`}>
         {dayTitle(day)}
         {stopNames.length > 1 && <span className="ml-3 font-normal text-base text-gray-600">{stopNames.join(' to ')}</span>}
       </h3>
@@ -222,10 +234,10 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
     for (const { days: chapterDays, stop } of chapters) {
       for (const day of chapterDays) {
         for (const event of day.events) {
-          map.set(eventKey(event), { dayId: dayId(day), event, stopId: eventStopId(trip.stops, event) });
+          map.set(eventKey(event), { dayId: dayAnchor(day), event, stopId: eventStopId(trip.stops, event) });
         }
         if (day.loose.length > 0) {
-          map.set(looseKey(day), { dayId: dayId(day), stopId: stop?.stop_id });
+          map.set(looseKey(day), { dayId: dayAnchor(day), stopId: stop?.stop_id });
         }
       }
     }
@@ -234,13 +246,6 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
 
   const [readingKey, setReadingKey] = useState<string | null>(null);
   const currentDayId = readingKey ? units.get(readingKey)?.dayId : undefined;
-  // Again when the units change: the row being read may be the one just deleted.
-  useEffect(() => {
-    if (units) {
-      setReadingKey(findReadingKey(rootRef.current));
-    }
-  }, [units]);
-
   const select = (key: string) => {
     const unit = units.get(key);
     if (!unit) {
@@ -259,35 +264,42 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
     }
   };
 
+  // Where following a unit takes the map: its stop, and its pin if it has one.
+  const targetOf = (key: string | null): string | null => {
+    const unit = key ? units.get(key) : undefined;
+    return unit ? `${unit.stopId} ${Boolean(unit.event && hasPlace(unit.event))}` : null;
+  };
+
   // What the listener below needs from the latest render.
-  const latest = useRef({ currentDayId, readingKey, select });
-  latest.current = { currentDayId, readingKey, select };
-  const followedKey = useRef<string | null>(null);
-  const isPickHeld = useRef(false);
+  const latest = useRef({ currentDayId, readingKey, select, targetOf });
+  latest.current = { currentDayId, readingKey, select, targetOf };
+  const followed = useRef<{ key: string | null; target: string | null }>({ key: null, target: null });
+  // A click holds its event as the one being read until the reader scrolls on.
+  const isHeld = useRef(false);
   const waitForStillness = useRef(() => {});
 
-  // Only scrolling moves the map, once it stops. A refetch rebuilds the units but
-  // scrolls nothing, so it never undoes a click.
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout>;
     const settle = () => {
-      const { currentDayId: day, readingKey: key, select: follow } = latest.current;
-      if (key && key !== followedKey.current && !isPickHeld.current) {
+      const { currentDayId: day, readingKey: key, select: follow, targetOf: target } = latest.current;
+      if (key && key !== followed.current.key && !isHeld.current) {
         follow(key);
       }
-      followedKey.current = key;
-      isPickHeld.current = false;
+      followed.current = { key, target: target(key) };
+      isHeld.current = false;
       // The address keeps up with the reading, so a reload, Back or a copied link opens here.
       // Past the router on purpose: it would treat this as a jump.
       const { history, location, scrollY } = window;
-      history.replaceState(history.state, '', day && scrollY > 0 ? `#${day}` : location.pathname);
+      history.replaceState(history.state, '', day && scrollY > 0 ? `#${day}` : location.pathname + location.search);
     };
     const wait = () => {
       clearTimeout(timer);
       timer = setTimeout(settle, SETTLE_MS);
     };
     const read = () => {
-      setReadingKey(findReadingKey(rootRef.current));
+      if (!isHeld.current) {
+        setReadingKey(findReadingKey(rootRef.current));
+      }
       wait();
     };
     waitForStillness.current = wait;
@@ -299,16 +311,34 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
     };
   }, []);
 
-  // A click wins over the reading position, until the reader scrolls on.
+  // A refetch rebuilds the units and moves nothing, so it never undoes a click.
+  // A tidy edit can delete the row being read, or give it another stop or place:
+  // then the map follows again.
+  useEffect(() => {
+    setReadingKey((key) => (key && units.has(key) ? key : findReadingKey(rootRef.current)));
+    const { key, target } = followed.current;
+    if (key && latest.current.targetOf(key) !== target) {
+      followed.current = { key: null, target: null };
+      waitForStillness.current();
+    }
+  }, [units]);
+
+  const hold = () => {
+    isHeld.current = true;
+    waitForStillness.current();
+  };
+
   const pick = (key: string) => {
     select(key);
-    isPickHeld.current = true;
-    waitForStillness.current();
+    setReadingKey(key);
+    hold();
   };
 
   const show = (key: string | undefined): boolean => {
     const row = key && rootRef.current?.querySelector(`[data-story-key="${key}"]`);
     if (!row) {
+      // Still a click: the caller takes the map somewhere, and a waiting follow must not take it back.
+      hold();
       return false;
     }
     row.scrollIntoView();
@@ -323,10 +353,21 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
   }));
 
   // Every navigation has its own key, so a second click on the same day jumps again.
-  useEffect(() => {
-    const day = hash && locationKey ? document.getElementById(hash.slice(1)) : null;
+  // The day's first event is picked, not measured: a short day sits above the reading line.
+  const jumpToDay = useRef((_id: string) => {});
+  jumpToDay.current = (id) => {
+    const day = id ? document.getElementById(id) : null;
     (day ?? rootRef.current)?.focus({ preventScroll: true });
     day?.scrollIntoView();
+    const first = [...units].find(([, unit]) => unit.dayId === id)?.[0];
+    if (first) {
+      pick(first);
+    }
+  };
+  useEffect(() => {
+    if (locationKey) {
+      jumpToDay.current(hash.slice(1));
+    }
   }, [hash, locationKey]);
 
   // Scrolls the list alone: scrollIntoView could move the page under the reader too.
@@ -361,7 +402,7 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
         </Link>
         <ol className="mt-3 hidden space-y-4 lg:block">
           {chapters.map((chapter) => (
-            <li key={dayId(chapter.days[0])}>
+            <li key={dayAnchor(chapter.days[0])}>
               {chapter.stop && (
                 <p className="flex items-center gap-2 px-2 pb-1 font-semibold text-gray-900 text-sm">
                   <StopTile className="h-6 w-6 rounded-md text-xs" stop={chapter.stop} stops={trip.stops} />
@@ -370,16 +411,16 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
               )}
               <ol>
                 {chapter.days.map((day) => {
-                  const isCurrent = dayId(day) === currentDayId;
+                  const isCurrent = dayAnchor(day) === currentDayId;
                   return (
-                    <li key={dayId(day)}>
+                    <li key={dayAnchor(day)}>
                       <Link
                         aria-current={isCurrent || undefined}
                         className={`flex min-h-[44px] items-center rounded-lg px-2 text-sm tabular-nums focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:-outline-offset-2 ${
                           isCurrent ? 'bg-alpine-teal/10 font-semibold text-gray-900' : 'text-gray-700 hover:bg-gray-100'
                         }`}
                         replace
-                        to={{ hash: dayId(day) }}
+                        to={{ hash: dayAnchor(day) }}
                       >
                         {dayTitle(day)}
                       </Link>
@@ -401,25 +442,14 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
         <div className="mt-6">
           <JournalNotice isEmpty={days.length === 0} trip={trip} />
         </div>
-        {chapters.map(({ days: chapterDays, stop }) => (
-          <div className="mt-6" key={dayId(chapterDays[0])}>
-            {stop && (
-              <div className="flex items-center gap-4 border-gray-900/10 border-t pt-8">
-                <StopTile className="h-12 w-12 rounded-xl text-base" stop={stop} stops={trip.stops} />
-                <div className="min-w-0">
-                  <h2 className="text-balance font-bold text-3xl text-gray-900 leading-tight tracking-tight">{stop.name}</h2>
-                  <p className="text-gray-600 text-sm">
-                    {formatVisitDay(stop.date.from)} to {formatVisitDay(stop.date.to)}
-                    {stop.accommodation?.name && ` · ${stop.accommodation.name}`}
-                  </p>
-                </div>
-              </div>
-            )}
-            {chapterDays.map((day) => (
-              <StoryDay day={day} isSelected={isSelected} key={dayId(day)} onSelect={pick} trip={trip} tripId={tripId} />
-            ))}
-          </div>
-        ))}
+        {/* Flat, with a key per day: were days nested in a chapter keyed by its first day, emptying
+            that day would remount the rest and sign their photos again. */}
+        {chapters.flatMap(({ days: chapterDays, stop }) => [
+          stop && <ChapterHeader key={`stop:${dayAnchor(chapterDays[0])}`} stop={stop} stops={trip.stops} />,
+          ...chapterDays.map((day) => (
+            <StoryDay day={day} isSelected={isSelected} key={dayAnchor(day)} onSelect={pick} trip={trip} tripId={tripId} />
+          )),
+        ])}
       </div>
     </main>
   );
