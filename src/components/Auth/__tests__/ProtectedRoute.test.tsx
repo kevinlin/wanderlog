@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { MemoryRouter, Route, Routes } from 'react-router';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { describe, expect, it, vi } from 'vitest';
 
 const mockUseAuth = vi.fn();
@@ -35,6 +35,20 @@ describe('ProtectedRoute', () => {
     mockUseAuth.mockReturnValue({ session: null, isLoading: false });
     renderAt('/secret');
     expect(screen.getByText('login page')).toBeInTheDocument();
+  });
+
+  it('remembers the day in a journal link through sign-in', () => {
+    mockUseAuth.mockReturnValue({ session: null, isLoading: false });
+    const ShowFrom = () => <div>{useLocation().state.from}</div>;
+    render(
+      <MemoryRouter initialEntries={['/trips/t1/journal#2026-12-14']}>
+        <Routes>
+          <Route element={<ShowFrom />} path="/login" />
+          <Route element={<ProtectedRoute>secret</ProtectedRoute>} path="/trips/:tripId/journal?" />
+        </Routes>
+      </MemoryRouter>
+    );
+    expect(screen.getByText('/trips/t1/journal#2026-12-14')).toBeInTheDocument();
   });
 
   it('renders children with a session', () => {

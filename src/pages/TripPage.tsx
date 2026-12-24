@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useMatch, useParams } from 'react-router';
 import { ActivitiesPanel } from '@/components/Activities/ActivitiesPanel';
 import { UserMenu } from '@/components/Auth/UserMenu';
 import { StopsEditor } from '@/components/Editing/StopsEditor';
 import { TripMetadataFormModal } from '@/components/Editing/TripMetadataFormModal';
+import { JournalStory, type JournalStoryHandle } from '@/components/Journal';
 import { ErrorBoundary } from '@/components/Layout/ErrorBoundary';
 import { ErrorMessage } from '@/components/Layout/ErrorMessage';
 import { LoadingSpinner } from '@/components/Layout/LoadingSpinner';
@@ -28,6 +29,13 @@ import { applyPlannedOrder, sortActivitiesByOrder } from '@/utils/tripUtils';
 export const TripPage = () => {
   const { tripId: tripIdParam } = useParams<{ tripId: string }>();
   const tripId = tripIdParam ?? '';
+  const isJournalOpen = Boolean(useMatch('/trips/:tripId/journal'));
+  const storyRef = useRef<JournalStoryHandle>(null);
+  // The panel is unmounted while the full journal is open, and comes back on the tab the reader left it from.
+  const panelTabRef = useRef<'plan' | 'journal'>('plan');
+  if (isJournalOpen) {
+    panelTabRef.current = 'journal';
+  }
   const { tripData, isLoading, error, refetch } = useTripData({ tripId });
   const { trips } = useTrips();
   const { state, dispatch } = useAppStateContext();
@@ -213,11 +221,19 @@ export const TripPage = () => {
   };
 
   const handleActivitySelect = (activityId: string) => {
+    // In the full journal a visited marker brings its event to the reader and stays selected.
+    if (storyRef.current?.showItem(activityId)) {
+      return;
+    }
     const newSelection = state.selectedActivity === activityId ? null : activityId;
     dispatch({ type: 'SELECT_ACTIVITY', payload: newSelection });
   };
 
   const handleStopSelect = (stopId: string) => {
+    if (storyRef.current?.showStop(stopId)) {
+      return;
+    }
+
     setLastViewedBase(tripId, stopId);
 
     // Re-selecting the current stop only needs the panel back, no page-turn
@@ -281,8 +297,9 @@ export const TripPage = () => {
   return (
     <ErrorBoundary>
       <div className="relative min-h-screen bg-gray-50">
-        {/* Full Screen Map */}
-        <div className="h-screen w-full">
+        {/* Full Screen Map. The same element in both views, so the full journal keeps the running map.
+            Invisible rather than hidden on a small screen: it keeps its size, and its covered markers leave the tab order. */}
+        <div className={`h-screen w-full ${isJournalOpen ? 'invisible fixed inset-y-0 right-0 lg:visible lg:w-[36%]' : ''}`}>
           <MapContainer
             activityStatus={activityStatus}
             currentBaseId={state.currentBase}
@@ -293,13 +310,17 @@ export const TripPage = () => {
           />
         </div>
 
+        {isJournalOpen && <JournalStory ref={storyRef} trip={tripData} tripId={tripId} />}
+
         {/* Floating Timeline Strip */}
-        <TimelineStrip
-          currentStopId={state.currentBase}
-          onStopSelect={handleStopSelect}
-          stopProgress={stopProgress}
-          stops={tripData.stops}
-        />
+        {!isJournalOpen && (
+          <TimelineStrip
+            currentStopId={state.currentBase}
+            onStopSelect={handleStopSelect}
+            stopProgress={stopProgress}
+            stops={tripData.stops}
+          />
+        )}
 
         {/* Floating User Menu - pinned to the top-right corner */}
         <UserMenu
@@ -315,12 +336,13 @@ export const TripPage = () => {
         {isStopsEditorOpen && <StopsEditor onClose={() => setIsStopsEditorOpen(false)} tripData={tripData} />}
 
         {/* Responsive Activities Panel */}
-        {currentStop && state.currentBase && (
+        {!isJournalOpen && currentStop && state.currentBase && (
           <ActivitiesPanel
             accommodation={currentStop.accommodation}
             activities={sortedActivities}
             baseId={state.currentBase}
             baseLocation={currentStop.location}
+            initialTab={panelTabRef.current}
             isVisible={isActivitiesPanelVisible}
             onActivitySelect={handleActivitySelect}
             onExportSuccess={handleExportSuccess}
@@ -343,8 +365,8 @@ export const TripPage = () => {
         {/* Offline Indicator */}
         <OfflineIndicator />
 
-        {/* Sync status for shared-plan trust */}
-        <SyncIndicator />
+        {/* Sync status for shared-plan trust. Over the map, so in the full journal it moves clear of the day list. */}
+        <SyncIndicator className={isJournalOpen ? 'lg:top-4 lg:left-[calc(64%+1rem)]' : ''} />
       </div>
     </ErrorBoundary>
   );

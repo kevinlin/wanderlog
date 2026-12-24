@@ -347,6 +347,15 @@ describe('JournalTab scroll to today', () => {
     expect([...container.querySelectorAll('.journal-arrive')]).toEqual([arrived]);
   });
 
+  it('opens at the entry the full journal left selected, before today', () => {
+    vi.setSystemTime(new Date('2026-12-12T16:30:00Z'));
+    renderTab(journalTrip(), { selectedEntryId: 'e1' });
+
+    const scroll = vi.mocked(Element.prototype.scrollIntoView);
+    expect(scroll).toHaveBeenCalledTimes(1);
+    expect(scroll.mock.contexts[0]).toHaveAttribute('data-event-key', 'entry:e1');
+  });
+
   it('does not scroll when today is not in this stop', () => {
     vi.setSystemTime(new Date('2026-12-30T12:00:00Z'));
     renderTab();
@@ -432,5 +441,31 @@ describe('JournalTab states', () => {
     renderTab(trip);
 
     expect(screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual(['Sat 12 Dec', 'No date']);
+  });
+});
+
+describe('JournalTab link to the full journal', () => {
+  const href = () => screen.getByRole('link', { name: 'Read the whole trip' }).getAttribute('href');
+
+  it('opens at the first day of the stop, or at today when the stop holds it', () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-30T12:00:00Z'));
+    renderTab();
+    expect(href()).toBe('/trips/t1/journal#2026-12-12');
+    cleanup();
+
+    vi.setSystemTime(new Date('2026-12-13T04:00:00Z'));
+    renderTab();
+    expect(href()).toBe('/trips/t1/journal#2026-12-13');
+  });
+
+  it('opens at the undated group when the stop has nothing else', () => {
+    renderTab(tripOf([stop({ activities: [activity('a1', { status: { done: true } })] })], { entries: [], media: [] }));
+    expect(href()).toBe('/trips/t1/journal#undated');
+  });
+
+  it('names no day when the stop has nothing yet', () => {
+    renderTab(tripOf([stop()], { entries: [], media: [] }));
+    expect(href()).toBe('/trips/t1/journal');
   });
 });

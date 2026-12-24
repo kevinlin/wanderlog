@@ -29,6 +29,8 @@ export const mediaLabel = (item: JournalMedia, index: number, title: string): st
 interface MediaViewerProps {
   items: JournalMedia[];
   onClose: () => void;
+  // A photo failed to load: its URL may have expired while the page was open.
+  onPhotoFail?: () => void;
   renderActions?: (media: JournalMedia) => ReactNode;
   startIndex: number;
   title: string;
@@ -45,13 +47,23 @@ const Placeholder = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-const Photo = ({ alt, url }: { alt: string; url: string | undefined }) => {
-  const [failed, setFailed] = useState(false);
-  if (!url || failed) {
+const Photo = ({ alt, onFail, url }: { alt: string; onFail?: () => void; url: string | undefined }) => {
+  // The URL that failed, not a flag: a refreshed URL gets its own try.
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (!url || url === failedUrl) {
     return <Placeholder>This photo isn't available right now.</Placeholder>;
   }
   return (
-    <img alt={alt} className="max-h-full max-w-full rounded-lg object-contain" decoding="async" onError={() => setFailed(true)} src={url} />
+    <img
+      alt={alt}
+      className="max-h-full max-w-full rounded-lg object-contain"
+      decoding="async"
+      onError={() => {
+        setFailedUrl(url);
+        onFail?.();
+      }}
+      src={url}
+    />
   );
 };
 
@@ -144,7 +156,7 @@ const VideoPlayer = ({ media, poster }: { media: JournalMedia; poster: string | 
 const stepButton =
   'flex min-h-[44px] min-w-[44px] touch-manipulation items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-white active:bg-white/30 aria-disabled:opacity-40';
 
-export const MediaViewer = ({ items, startIndex, title, urls, onClose, renderActions }: MediaViewerProps) => {
+export const MediaViewer = ({ items, startIndex, title, urls, onClose, onPhotoFail, renderActions }: MediaViewerProps) => {
   const [shownIndex, setIndex] = useState(() => Math.min(Math.max(startIndex, 0), Math.max(items.length - 1, 0)));
   // Deleting or moving the last item on screen leaves the index past the end;
   // the viewer shows the one before it instead of going blank.
@@ -257,7 +269,7 @@ export const MediaViewer = ({ items, startIndex, title, urls, onClose, renderAct
         </button>
         <div className="flex h-full min-w-0 flex-1 items-center justify-center">
           {current.kind === 'photo' ? (
-            <Photo alt={mediaLabel(current, index, title)} key={current.media_id} url={urls[current.display_path]} />
+            <Photo alt={mediaLabel(current, index, title)} key={current.media_id} onFail={onPhotoFail} url={urls[current.display_path]} />
           ) : (
             <VideoPlayer key={current.media_id} media={current} poster={urls[current.display_path]} />
           )}

@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { registerMutationDefaults } from '@/lib/mutationDefaults';
 import { tripKeys } from '@/lib/queryClient';
 import type { ScenicWaypoint } from '@/types/map';
@@ -123,4 +124,8 @@ export const makeClient = (trip?: TripData) => {
 
 export const withClient =
   (client: QueryClient) =>
-  ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+  ({ children }: { children: ReactNode }) => (
+    <MemoryRouter>
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    </MemoryRouter>
+  );

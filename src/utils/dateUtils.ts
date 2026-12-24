@@ -1,3 +1,4 @@
+import { format, parseISO } from 'date-fns';
 import type { TripStop } from '@/types';
 
 /**
@@ -74,4 +75,16 @@ export const getDaysSinceStop = (stop: TripStop): number => {
 
   const diffTime = currentDate.getTime() - toDate.getTime();
   return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+};
+
+export const formatDateRange = (startDate: string, endDate: string): string => {
+  const start = parseISO(startDate);
+  const end = parseISO(endDate);
+  if (start.getFullYear() !== end.getFullYear()) {
+    return `${format(start, 'd MMM yyyy')} - ${format(end, 'd MMM yyyy')}`;
+  }
+  if (start.getMonth() !== end.getMonth()) {
+    return `${format(start, 'd MMM')} - ${format(end, 'd MMM yyyy')}`;
+  }
+  return `${format(start, 'd')} - ${format(end, 'd MMM yyyy')}`;
 };

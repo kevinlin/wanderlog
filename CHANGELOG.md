@@ -4,6 +4,30 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-24
+
+### Added
+
+- **Read the whole trip.** On a desktop, the Journal tab has a "Read the whole trip" link. It opens every stop and day on one page, with your notes in full and photos up to 480px tall in their own proportions.
+- **The map follows you.** The map stays on the right. When you stop at an event, the map goes to its place, and it flies to the next stop when you get there. Click an event's title to see it on the map, or a marker to read about it.
+- **Jump to a day.** The list on the left shows each stop and its days, and marks the one you are reading.
+- **Send a day to someone.** The address always names the day you are reading, so a copied link opens there. It works on a phone too, as one column without the map.
+- You can edit or delete Hermes's entries and photos on this page. To change a visit, choose "Back to map": the Journal tab opens at the card you were reading.
+
+### Changed
+
+- A link you open while signed out now keeps its day after you sign in with a password.
+- If you pick a place while the map is still flying to a stop, the map goes to the place. Before, it flew on to the stop.
+- With reduced motion on, the map jumps to the place you pick and does not glide.
+
+### Fixed
+
+- Photos in the Journal come back after the page has been open for hours. Before, a day that had already renewed its photo links once could show gray placeholders until you reloaded.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
+
 ## [4.0.5] - 2026-12-05
 
 ### Changed

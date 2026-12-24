@@ -25,6 +25,7 @@ vi.mock('@/hooks/useSignedMediaUrls', () => ({
   }),
 }));
 
+import { MemoryRouter } from 'react-router';
 import { ToastProvider } from '@/components/Layout/Toast';
 import { tripKeys } from '@/lib/queryClient';
 import type { JournalMedia, TripData } from '@/types/trip';
@@ -61,9 +62,11 @@ const baseTrip = (extraMedia: JournalMedia[] = [photo]): TripData => ({
 const renderWith = (ui: ReactNode, trip: TripData) => {
   const client = makeClient(trip);
   return render(
-    <QueryClientProvider client={client}>
-      <ToastProvider>{ui}</ToastProvider>
-    </QueryClientProvider>
+    <MemoryRouter>
+      <QueryClientProvider client={client}>
+        <ToastProvider>{ui}</ToastProvider>
+      </QueryClientProvider>
+    </MemoryRouter>
   );
 };
 

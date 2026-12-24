@@ -49,6 +49,7 @@ interface ActivitiesPanelProps {
   baseId: string;
   baseLocation: Coordinates;
   className?: string;
+  initialTab?: PanelTab;
   isVisible?: boolean; // New prop for mobile visibility control
   onActivitySelect: (activityId: string) => void;
   onExportSuccess?: () => void;
@@ -75,6 +76,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   tripData,
   tripId,
   isVisible = true,
+  initialTab = 'plan',
   onActivitySelect,
   onItemDone,
   onReorder,
@@ -89,7 +91,8 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   // POI Search state from global context
   const { state, dispatch } = useAppStateContext();
   const { poiSearch } = state;
-  const [searchInputValue, setSearchInputValue] = useState('');
+  // The results outlive the panel, so the words that found them have to as well.
+  const [searchInputValue, setSearchInputValue] = useState(poiSearch.query);
 
   // Editing state (M4): pencil/add open the form modal, trash opens a confirm
   const isOnline = useOnlineStatus();
@@ -129,8 +132,8 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
   const { planned, plannedWaypoints } = partitionByVisit(activities, scenicWaypoints, leaving);
 
   // Plan is the default, and the choice rides out stop changes: this component
-  // outlives them. Not persisted.
-  const [tab, setTab] = useState<PanelTab>('plan');
+  // outlives them. Not persisted. Back from the full journal it opens on Journal.
+  const [tab, setTab] = useState<PanelTab>(initialTab);
   const tabIds = useId();
   const tabRefs = useRef<Record<PanelTab, HTMLButtonElement | null>>({ plan: null, journal: null, todo: null });
   const journalCount = useMemo(() => countStopEvents(tripData, baseId), [tripData, baseId]);
@@ -590,6 +593,7 @@ export const ActivitiesPanel: React.FC<ActivitiesPanelProps> = ({
               renderEntryActions={(entry) => <JournalEntryActions entry={entry} trip={tripData} tripId={tripId} />}
               renderMediaActions={(media) => <JournalMediaActions key={media.media_id} media={media} trip={tripData} tripId={tripId} />}
               selectedActivityId={selectedActivityId}
+              selectedEntryId={state.selectedJournalEntry}
               stopId={baseId}
               todoByActivity={todoByActivity}
               trip={tripData}

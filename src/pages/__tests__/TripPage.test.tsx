@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter, Route, Routes } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Link, MemoryRouter, Route, Routes } from 'react-router';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mockUseTripData = vi.fn();
 vi.mock('@/hooks/useTripData', () => ({
@@ -16,25 +16,55 @@ vi.mock('@/hooks/useTripMutations', () => ({
 vi.mock('@/hooks/useScreenSize', () => ({
   useScreenSize: () => ({ isMobile: false }),
 }));
+const dispatch = vi.hoisted(() => vi.fn());
+const appState = vi.hoisted(() => ({ currentBase: null as string | null, selectedActivity: null as string | null }));
 vi.mock('@/contexts/AppStateContext', () => ({
   useAppStateContext: () => ({
-    state: { currentBase: null, selectedActivity: null },
-    dispatch: vi.fn(),
+    state: appState,
+    dispatch,
   }),
 }));
 vi.mock('@/contexts/AuthContext', () => ({
   useAuth: () => ({ session: { user: { email: 'kev@example.com' } }, isLoading: false, signOut: vi.fn() }),
 }));
-vi.mock('@/components/Map/MapContainer', () => ({
-  MapContainer: () => <div data-testid="map" />,
-}));
+const mapMounts = vi.hoisted(() => vi.fn());
+vi.mock('@/components/Map/MapContainer', async () => {
+  const { useEffect } = await import('react');
+  return {
+    MapContainer: ({ onActivitySelect, onBaseSelect }: { onActivitySelect: (id: string) => void; onBaseSelect: (id: string) => void }) => {
+      useEffect(() => mapMounts(), []);
+      return (
+        <div data-testid="map">
+          <button onClick={() => onActivitySelect('a1')} type="button">
+            activity marker
+          </button>
+          <button onClick={() => onBaseSelect('s1')} type="button">
+            stop marker
+          </button>
+        </div>
+      );
+    },
+  };
+});
 // The main view's own children are not under test here; the stubs also keep the
 // agent modal and the sync indicator out of a test that has no QueryClient.
 vi.mock('@/components/Agent', () => ({
   AgentModal: () => null,
 }));
-vi.mock('@/components/Timeline/TimelineStrip', () => ({ TimelineStrip: () => null }));
-vi.mock('@/components/Activities/ActivitiesPanel', () => ({ ActivitiesPanel: () => null }));
+vi.mock('@/components/Timeline/TimelineStrip', () => ({ TimelineStrip: () => <div data-testid="strip" /> }));
+vi.mock('@/components/Activities/ActivitiesPanel', () => ({
+  ActivitiesPanel: ({ initialTab }: { initialTab: string }) => <div data-testid="panel">{initialTab}</div>,
+}));
+const story = vi.hoisted(() => ({ showItem: vi.fn(), showStop: vi.fn() }));
+vi.mock('@/components/Journal', async () => {
+  const { useImperativeHandle } = await import('react');
+  return {
+    JournalStory: ({ ref }: { ref: React.Ref<typeof story> }) => {
+      useImperativeHandle(ref, () => story);
+      return <div data-testid="story" />;
+    },
+  };
+});
 vi.mock('@/components/Layout/SyncIndicator', () => ({ SyncIndicator: () => null }));
 
 import { TripPage } from '../TripPage';
@@ -157,5 +187,93 @@ describe('TripPage', () => {
     mockUseTripData.mockReturnValue({ tripData: null, isLoading: false, error: 'TypeError: Failed to fetch', refetch: vi.fn() });
     renderTripPage();
     expect(screen.getByText(/adventure data unavailable/i)).toBeInTheDocument();
+  });
+});
+
+describe('TripPage full journal', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    appState.currentBase = 's1';
+    mockUseTripData.mockReturnValue({
+      tripData: {
+        trip_id: 'full',
+        trip_name: 'Japan Spring 2027',
+        timezone: 'Asia/Tokyo',
+        stops: [
+          {
+            stop_id: 's1',
+            name: 'Tokyo',
+            date: { from: '2027-04-01', to: '2027-04-04' },
+            duration_days: 3,
+            location: { lat: 1, lng: 2 },
+            activities: [{ activity_id: 'a1', activity_name: 'Ramen', status: { done: true } }],
+          },
+        ],
+      },
+      isLoading: false,
+      error: null,
+      refetch: vi.fn(),
+    });
+  });
+
+  afterEach(() => {
+    appState.currentBase = null;
+    appState.selectedActivity = null;
+  });
+
+  const renderAt = (path: string) =>
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <Link to="/trips/full/journal">open</Link>
+        <Link to="/trips/full">close</Link>
+        <Routes>
+          <Route element={<TripPage />} path="/trips/:tripId/journal?" />
+        </Routes>
+      </MemoryRouter>
+    );
+
+  it('swaps the strip and the panel for the story and keeps the one map', async () => {
+    renderAt('/trips/full');
+    expect(screen.getByTestId('panel')).toHaveTextContent('plan');
+    expect(screen.queryByTestId('story')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: 'open' }));
+    expect(screen.getByTestId('story')).toBeInTheDocument();
+    expect(screen.queryByTestId('panel')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('strip')).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('link', { name: 'close' }));
+    expect(screen.getByTestId('panel')).toHaveTextContent('journal');
+    expect(mapMounts).toHaveBeenCalledTimes(1);
+  });
+
+  it('hands marker clicks to the story, which selects what it holds', async () => {
+    story.showItem.mockReturnValue(true);
+    story.showStop.mockReturnValue(true);
+    renderAt('/trips/full/journal');
+    dispatch.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'activity marker' }));
+    await userEvent.click(screen.getByRole('button', { name: 'stop marker' }));
+
+    expect(story.showItem).toHaveBeenCalledWith('a1');
+    expect(story.showStop).toHaveBeenCalledWith('s1');
+    expect(dispatch).not.toHaveBeenCalled();
+  });
+
+  it('selects a marker as usual when the story does not hold it', async () => {
+    story.showItem.mockReturnValue(false);
+    renderAt('/trips/full/journal');
+    await userEvent.click(screen.getByRole('button', { name: 'activity marker' }));
+
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'SELECT_ACTIVITY', payload: 'a1' });
+  });
+
+  it('still toggles a marker on the trip page', async () => {
+    appState.selectedActivity = 'a1';
+    renderAt('/trips/full');
+    await userEvent.click(screen.getByRole('button', { name: 'activity marker' }));
+
+    expect(story.showItem).not.toHaveBeenCalled();
+    expect(dispatch).toHaveBeenLastCalledWith({ type: 'SELECT_ACTIVITY', payload: null });
   });
 });

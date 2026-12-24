@@ -14,6 +14,8 @@ export interface MediaSigning {
 }
 
 interface MediaStripProps extends MediaSigning {
+  // The full journal's rows: each item keeps its shape, with its caption under it.
+  large?: boolean;
   media: JournalMedia[];
   renderActions?: (media: JournalMedia) => ReactNode;
   title: string;
@@ -23,9 +25,11 @@ interface ThumbProps extends MediaSigning {
   item: JournalMedia;
   label: string;
   onOpen: () => void;
+  // Width over height. Without it the thumbnail is square.
+  ratio?: number;
 }
 
-const Thumb = ({ item, label, onOpen, urls, exhausted, loading, online, reportFailure }: ThumbProps) => {
+const Thumb = ({ item, label, onOpen, ratio, urls, exhausted, loading, online, reportFailure }: ThumbProps) => {
   const url = urls[item.display_path];
   // The URL that failed, not a flag: a refreshed URL gets its own try, and a
   // second failure settles on the placeholder.
@@ -55,6 +59,7 @@ const Thumb = ({ item, label, onOpen, urls, exhausted, loading, online, reportFa
       className="relative block aspect-square min-h-[44px] w-full touch-manipulation overflow-hidden rounded-lg bg-gray-100 shadow-md transition-all duration-200 hover:shadow-lg focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:outline-offset-2 active:scale-95 active:bg-orange-500/10 motion-reduce:transition-none motion-reduce:active:scale-100"
       data-media-thumb={item.media_id}
       onClick={onOpen}
+      style={ratio ? { aspectRatio: ratio } : undefined}
       type="button"
     >
       {showImage ? (
@@ -85,9 +90,19 @@ const Thumb = ({ item, label, onOpen, urls, exhausted, loading, online, reportFa
   );
 };
 
+const ROW_MIN_HEIGHT = 220;
+const ROW_MAX_HEIGHT = 480;
+// Hermes stores a size when the file has one.
+const DEFAULT_RATIO = 4 / 3;
+
+const ratioOf = ({ width, height }: JournalMedia): number => (width && height ? width / height : DEFAULT_RATIO);
+
+// Growing and starting in proportion to its width, every item in a row ends at one height.
+const rowItemStyle = (ratio: number) => ({ flex: `${ratio} 1 ${ratio * ROW_MIN_HEIGHT}px`, maxWidth: ratio * ROW_MAX_HEIGHT });
+
 // Three across in the 384px panel. The viewer steps through this strip's items
 // only: one event's media, or one day's loose photos.
-export const MediaStrip = ({ media, title, renderActions, ...signing }: MediaStripProps) => {
+export const MediaStrip = ({ large = false, media, title, renderActions, ...signing }: MediaStripProps) => {
   const [openIndex, setOpenIndex] = useState<number | null>(null);
 
   if (media.length === 0) {
@@ -96,15 +111,39 @@ export const MediaStrip = ({ media, title, renderActions, ...signing }: MediaStr
 
   return (
     <>
-      <div className="relative z-10 grid grid-cols-3 gap-1.5">
-        {media.map((item, index) => (
-          <Thumb {...signing} item={item} key={item.media_id} label={mediaLabel(item, index, title)} onOpen={() => setOpenIndex(index)} />
-        ))}
+      <div className={`relative z-10 ${large ? 'flex flex-wrap gap-2' : 'grid grid-cols-3 gap-1.5'}`}>
+        {media.map((item, index) => {
+          const ratio = large ? ratioOf(item) : undefined;
+          const thumb = (
+            <Thumb
+              {...signing}
+              item={item}
+              key={item.media_id}
+              label={mediaLabel(item, index, title)}
+              onOpen={() => setOpenIndex(index)}
+              ratio={ratio}
+            />
+          );
+          if (!ratio) {
+            return thumb;
+          }
+          return (
+            <figure key={item.media_id} style={rowItemStyle(ratio)}>
+              {thumb}
+              {item.caption && <figcaption className="mt-1 text-pretty text-gray-600 text-sm">{item.caption}</figcaption>}
+            </figure>
+          );
+        })}
       </div>
       {openIndex !== null && (
         <MediaViewer
           items={media}
           onClose={() => setOpenIndex(null)}
+          onPhotoFail={() => {
+            if (signing.online && !signing.exhausted) {
+              signing.reportFailure();
+            }
+          }}
           renderActions={renderActions}
           startIndex={openIndex}
           title={title}

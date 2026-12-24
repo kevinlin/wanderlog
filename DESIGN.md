@@ -270,6 +270,9 @@ The trip as it happened, read back like a notebook.
 - **Rail:** one section per day, headed by the day, with a vertical line and one node per event. A visit is a filled emerald node with a check glyph, a Hermes entry a teal ring; shape and glyph carry the meaning, not colour alone. Entries show "from Hermes" and their note in full.
 - **Media strip:** square thumbnails three across in the desktop panel, from display copies only. Videos carry a play glyph and their length. A thumbnail that can't load becomes a neutral placeholder, never a broken image. Loose photos sit under "More from the day".
 - **Viewer:** full-screen and dark, stepping through one event's media or one day's loose photos with arrows and buttons. Videos play their preview with controls, never autoplaying with sound. Escape closes it and focus returns to the thumbnail.
+- **Full journal:** on a desktop, "Read the whole trip" in the Journal tab opens the whole trip in the window. The day list is on the left, the text in the middle and the live map on the right. It is for reading, so it has no cards: the rail and the text sit on the white page. Stop names use Display beside a tile in the stop's timeline color, days use Headline, event titles use Title, and notes are 1rem in a `65ch` column. This is the one place body text is larger than 0.875rem.
+- **Large photos:** in the full journal a photo keeps its proportions. Several share a row at one height, from 220px up to 480px, with captions under them.
+- **Reading and the map:** when the page has been still for a moment, the map selects the place of the event being read. That event's node wears the sky ring, the same color as the marker's outline. The map never moves during a scroll.
 - **Journal marker:** a tapped entry with a place gets its own marker shape and glyph on the map, with the sky-600 selected outline. It never looks like the white search disc, which means "addable".
 
 ### Trip Todos

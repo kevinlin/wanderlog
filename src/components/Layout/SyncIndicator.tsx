@@ -7,7 +7,7 @@ type SyncState = 'idle' | 'saving' | 'synced';
 
 const SYNCED_DISPLAY_MS = 3000;
 
-export const SyncIndicator: React.FC = () => {
+export const SyncIndicator: React.FC<{ className?: string }> = ({ className = '' }) => {
   const isMutating = useIsMutating({});
   const [syncState, setSyncState] = useState<SyncState>('idle');
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -32,7 +32,7 @@ export const SyncIndicator: React.FC = () => {
   return (
     <div
       aria-live="polite"
-      className="pointer-events-none fixed bottom-2 left-2 z-30 flex items-center gap-1.5 rounded-full px-3 py-1 font-medium text-xs shadow-sm backdrop-blur-sm transition-opacity duration-300 sm:top-16 sm:bottom-auto sm:left-2"
+      className={`pointer-events-none fixed bottom-2 left-2 z-30 flex items-center gap-1.5 rounded-full px-3 py-1 font-medium text-xs shadow-sm backdrop-blur-sm transition-opacity duration-300 sm:top-16 sm:bottom-auto sm:left-2 ${className}`}
     >
       {syncState === 'saving' ? (
         <span className="flex items-center gap-1.5 bg-white/70 text-gray-600">

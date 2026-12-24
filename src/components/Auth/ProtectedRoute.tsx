@@ -12,7 +12,7 @@ export const ProtectedRoute = ({ children }: { children: ReactNode }) => {
     return spinner;
   }
   if (!session) {
-    return <Navigate replace state={{ from: location.pathname }} to="/login" />;
+    return <Navigate replace state={{ from: location.pathname + location.hash }} to="/login" />;
   }
   return <Suspense fallback={spinner}>{children}</Suspense>;
 };

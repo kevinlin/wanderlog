@@ -106,6 +106,18 @@ describe('MediaViewer', () => {
     expect(screen.queryByRole('img', { name: 'Lanterns' })).not.toBeInTheDocument();
   });
 
+  it('reports a photo that fails, and shows it again when a fresh URL arrives', () => {
+    const onPhotoFail = vi.fn();
+    const { rerender } = renderViewer({ onPhotoFail });
+    fireEvent.error(screen.getByRole('img', { name: 'Lanterns' }));
+    expect(onPhotoFail).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('media-placeholder')).toBeInTheDocument();
+
+    const fresh = { ...urls, 't1/p1/display.jpg': 'https://signed.test/fresh' };
+    rerender(<MediaViewer items={items} onClose={vi.fn()} startIndex={0} title="Drone show" urls={fresh} />);
+    expect(screen.getByRole('img', { name: 'Lanterns' })).toHaveAttribute('src', 'https://signed.test/fresh');
+  });
+
   it('shows a placeholder when the photo fails to load', () => {
     renderViewer();
 
