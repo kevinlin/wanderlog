@@ -97,7 +97,7 @@ Reading position to map:
 | Entry with coordinates | `SELECT_JOURNAL_ENTRY` |
 | Anything else | `SELECT_JOURNAL_ENTRY` with null, which clears both |
 
-A loose block's stop is its chapter's stop. Only a scroll starts the settle timer, so a refetch moves nothing. A click on a title, a marker or a day selects at once and holds its event as the one being read. The next settle records it without following, and the next scroll measures again. A marker with nothing in the journal holds too, so a waiting follow can't take the map back.
+A loose block's stop is its chapter's stop. Only a scroll starts the settle timer, so a refetch moves nothing. A click on a title or a marker selects at once. A day jump leaves the selection to the settle timer, because on a reload `TripPage` sets its starting stop in the same commit and would clear it. Both hold their event as the one being read. The next scroll after that settle measures again. A marker with nothing in the journal holds too, so a waiting follow can't take the map back.
 
 A tidy edit can give the event being read another stop or place, or delete it. The units effect compares its target with the one last followed, and starts the settle timer when they differ.
 

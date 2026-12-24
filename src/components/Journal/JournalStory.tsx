@@ -274,7 +274,7 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
   const latest = useRef({ currentDayId, readingKey, select, targetOf });
   latest.current = { currentDayId, readingKey, select, targetOf };
   const followed = useRef<{ key: string | null; target: string | null }>({ key: null, target: null });
-  // A click holds its event as the one being read until the reader scrolls on.
+  // A click or a jump holds its event as the one being read until the reader scrolls on.
   const isHeld = useRef(false);
   const waitForStillness = useRef(() => {});
 
@@ -282,7 +282,7 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
     let timer: ReturnType<typeof setTimeout>;
     const settle = () => {
       const { currentDayId: day, readingKey: key, select: follow, targetOf: target } = latest.current;
-      if (key && key !== followed.current.key && !isHeld.current) {
+      if (key && key !== followed.current.key) {
         follow(key);
       }
       followed.current = { key, target: target(key) };
@@ -323,7 +323,9 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
     }
   }, [units]);
 
-  const hold = () => {
+  // Marks a unit as followed, so the settle after a click leaves the map where the click put it.
+  const hold = (key: string | null) => {
+    followed.current = { key, target: targetOf(key) };
     isHeld.current = true;
     waitForStillness.current();
   };
@@ -331,14 +333,14 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
   const pick = (key: string) => {
     select(key);
     setReadingKey(key);
-    hold();
+    hold(key);
   };
 
   const show = (key: string | undefined): boolean => {
     const row = key && rootRef.current?.querySelector(`[data-story-key="${key}"]`);
     if (!row) {
       // Still a click: the caller takes the map somewhere, and a waiting follow must not take it back.
-      hold();
+      hold(readingKey);
       return false;
     }
     row.scrollIntoView();
@@ -353,7 +355,9 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
   }));
 
   // Every navigation has its own key, so a second click on the same day jumps again.
-  // The day's first event is picked, not measured: a short day sits above the reading line.
+  // The day's first event is set, not measured: a short day sits above the reading line.
+  // The settle selects it, not this: on a reload the trip page sets its own stop in
+  // the same commit, and that would clear a selection made here.
   const jumpToDay = useRef((_id: string) => {});
   jumpToDay.current = (id) => {
     const day = id ? document.getElementById(id) : null;
@@ -361,7 +365,8 @@ export const JournalStory = ({ ref, trip, tripId }: JournalStoryProps) => {
     day?.scrollIntoView();
     const first = [...units].find(([, unit]) => unit.dayId === id)?.[0];
     if (first) {
-      pick(first);
+      setReadingKey(first);
+      hold(null);
     }
   };
   useEffect(() => {

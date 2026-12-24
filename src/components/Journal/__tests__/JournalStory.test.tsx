@@ -369,6 +369,29 @@ describe('JournalStory and the map', () => {
     expect(within(days()).getByRole('link', { current: true })).toHaveTextContent('No date');
   });
 
+  // On a reload the trip page picks its own starting stop in the same commit, which clears a selection made then.
+  it('selects the first event of the day in the address, after the page has set its stop', () => {
+    renderStory(storyTrip(), '/trips/t1/journal#2026-12-15');
+    expect(app.dispatch).not.toHaveBeenCalled();
+    app.state = { ...app.state, currentBase: 's1' };
+    settle();
+    expect(calls()).toEqual([
+      ['SELECT_BASE', 's2'],
+      ['SELECT_JOURNAL_ENTRY', null],
+    ]);
+  });
+
+  it('selects the day again when it is picked after an unvisited marker', () => {
+    renderSettled();
+    act(() => {
+      handle.current?.showItem('a3');
+    });
+    settle();
+    fireEvent.click(within(days()).getByRole('link', { name: 'Fri 11 Dec' }));
+    settle();
+    expect(calls()).toEqual([['SELECT_ACTIVITY', 'a1']]);
+  });
+
   it('drops a waiting follow when a marker has nothing in the journal', () => {
     renderSettled();
     cross('entry:e1');

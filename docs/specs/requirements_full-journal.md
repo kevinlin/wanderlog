@@ -61,7 +61,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 **User Story:** As a reader, I want to jump to a day, so that I can find the pandas without scrolling through the whole trip.
 
 1. A list of chapters and their days stays in view beside the text. Each chapter carries its stop's timeline colour and initials.
-2. A click on a day jumps to it at once, selects its first event, and moves keyboard focus there. It does not add an entry to the browser history. The day stays marked until the reader scrolls on, even when it is too short to reach the reading line.
+2. A click on a day jumps to it at once and moves keyboard focus there. The map then selects its first event. It does not add an entry to the browser history. The day stays marked until the reader scrolls on, even when it is too short to reach the reading line.
 3. The list marks the day being read, and says so to screen readers. The marked day stays visible when the list is longer than the window.
 
 ### 4. Map Follows the Story
