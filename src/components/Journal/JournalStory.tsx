@@ -1,5 +1,5 @@
 import { ArrowLeftIcon, ArrowUpIcon } from '@heroicons/react/24/outline';
-import { type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
+import { memo, type Ref, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useAppStateContext } from '@/contexts/AppStateContext';
 import { useTripToday } from '@/hooks/useTripToday';
@@ -11,9 +11,11 @@ import {
   buildChapters,
   dayAnchor,
   eventKey,
+  eventPlace,
   eventStopId,
   type JournalChapter,
   type JournalDay,
+  keysAround,
   type RailEvent,
 } from '@/utils/journalUtils';
 import { getStopColor, getStopInitials } from '@/utils/stopPalette';
@@ -44,11 +46,6 @@ const dayTitle = (day: JournalDay): string => (day.date ? formatVisitDay(day.dat
 const looseKey = (day: JournalDay): string => `loose:${dayAnchor(day)}`;
 const plural = (count: number, noun: string): string => `${count} ${noun}${count === 1 ? '' : 's'}`;
 
-const hasPlace = (event: RailEvent): boolean => {
-  const place = event.kind === 'entry' ? event.entry.place : event.item.location;
-  return typeof place?.lat === 'number' && typeof place?.lng === 'number';
-};
-
 const summarise = (trip: TripData, days: JournalDay[]): string => {
   const media = days.flatMap((day) => [...day.events.flatMap((event) => event.media), ...day.loose]);
   const videos = media.filter((item) => item.kind === 'video').length;
@@ -70,6 +67,25 @@ const findReadingKey = (root: HTMLElement | null): string | null => {
   const rows = [...(root?.querySelectorAll<HTMLElement>('[data-story-key]') ?? [])];
   const line = window.innerHeight * READING_LINE;
   return (rows.find((row) => row.getBoundingClientRect().bottom > line) ?? rows.at(-1))?.dataset.storyKey ?? null;
+};
+
+// The heading, paragraph or photo on the reading line, and how far into it the line is: a share
+// of its height, or pixels while it is still above. Not the whole row, whose photos can re-wrap.
+interface Place {
+  above: number;
+  el: Element;
+  share: number;
+}
+
+const findPlace = (root: HTMLElement | null, key: string | null): Place | null => {
+  const blocks = [...(root?.querySelectorAll(`[data-story-key="${key}"] :is(h2, h4, p, figure)`) ?? [])];
+  const line = window.innerHeight * READING_LINE;
+  const el = blocks.find((block) => block.getBoundingClientRect().bottom > line) ?? blocks.at(-1);
+  if (!el) {
+    return null;
+  }
+  const { height, top } = el.getBoundingClientRect();
+  return { above: Math.min(line - top, 0), el, share: Math.max(line - top, 0) / (height || 1) };
 };
 
 const StopTile = ({ className, stop, stops }: { className: string; stop: TripBase; stops: TripBase[] }) => {
@@ -118,7 +134,7 @@ const StoryEvent = ({ event, onSelect, trip, tripId }: StoryEventProps) => {
             {getActivityTypeIcon((event.item as Activity).activity_type ?? ActivityType.OTHER)}
           </span>
         )}
-        {hasPlace(event) ? (
+        {eventPlace(event) ? (
           <button
             className="rounded-sm text-left underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:outline-offset-2"
             onClick={onSelect}
@@ -253,6 +269,9 @@ export interface JournalStoryHandle {
 interface JournalStoryProps {
   // Whether the reader has stopped at the sign-off.
   onEndChange?: (isAtEnd: boolean) => void;
+  // The placed events before, at and after the one the reader stopped at, for the map to show together.
+  // Null when the map is not the journal's: a marker with nothing in the journal, and on leaving.
+  onFollow?: (keys: string[] | null) => void;
   ref?: Ref<JournalStoryHandle>;
   trip: TripData;
   // The route id, not trip.trip_id: that field is optional, and an empty one
@@ -260,7 +279,8 @@ interface JournalStoryProps {
   tripId: string;
 }
 
-export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryProps) => {
+// Memoised: a drag of the divider renders the page around it many times a second.
+export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: JournalStoryProps) => {
   const { state, dispatch } = useAppStateContext();
   const { hash, key: locationKey } = useLocation();
   const rootRef = useRef<HTMLElement>(null);
@@ -289,6 +309,12 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
 
   const [readingKey, setReadingKey] = useState<string | null>(null);
   const currentDayId = readingKey ? units.get(readingKey)?.dayId : undefined;
+  const around = (key: string): string[] =>
+    keysAround(
+      [...units].map(([row, unit]) => [row, unit.event]),
+      key
+    );
+
   const select = (key: string) => {
     const unit = units.get(key);
     if (!unit) {
@@ -299,31 +325,42 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
       // The last place stays selected: it is where "Back to map" returns to.
       return;
     }
+    onFollow?.(around(key));
     const { event, stopId } = unit;
     // First, because a stop change clears the selection.
     if (stopId && stopId !== state.currentBase) {
       dispatch({ type: 'SELECT_BASE', payload: stopId });
     }
-    if (event?.kind === 'visit' && hasPlace(event)) {
+    if (event?.kind === 'visit' && eventPlace(event)) {
       dispatch({ type: 'SELECT_ACTIVITY', payload: event.item.activity_id });
     } else {
       // Null clears an activity too, so the map never marks a place the reader has left.
-      dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: event?.kind === 'entry' && hasPlace(event) ? event.entry.entry_id : null });
+      dispatch({ type: 'SELECT_JOURNAL_ENTRY', payload: event?.kind === 'entry' && eventPlace(event) ? event.entry.entry_id : null });
     }
   };
 
-  // Where following a unit takes the map: its stop, and its pin if it has one.
+  // Where following a unit takes the map: its stop, and the places around it.
   const targetOf = (key: string | null): string | null => {
     const unit = key ? units.get(key) : undefined;
-    return unit ? `${unit.stopId} ${Boolean(unit.event && hasPlace(unit.event))}` : null;
+    if (!(key && unit)) {
+      return null;
+    }
+    const places = around(key).map((row) => {
+      const event = units.get(row)?.event;
+      return [row, event && eventPlace(event)];
+    });
+    return JSON.stringify([unit.stopId, places]);
   };
+
+  const place = useRef<Place | null>(null);
 
   // What the listener below needs from the latest render.
   const latest = useRef({ currentDayId, readingKey, select, targetOf });
   latest.current = { currentDayId, readingKey, select, targetOf };
   const followed = useRef<{ key: string | null; target: string | null }>({ key: null, target: null });
-  // A click or a jump holds its event as the one being read until the reader scrolls on.
-  const isHeld = useRef(false);
+  // Where a click, a jump or a new width left the page. The scroll it makes itself is not reading,
+  // so it holds the event being read. Any other scroll is the reader's, and ends it.
+  const heldAt = useRef<number | null>(null);
   const waitForStillness = useRef(() => {});
 
   useEffect(() => {
@@ -334,7 +371,8 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
         follow(key);
       }
       followed.current = { key, target: target(key) };
-      isHeld.current = false;
+      heldAt.current = null;
+      place.current = findPlace(rootRef.current, key);
       // The address keeps up with the reading, so a reload, Back or a copied link opens here.
       // Past the router on purpose: it would treat this as a jump.
       const { history, location, scrollY } = window;
@@ -345,8 +383,11 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
       timer = setTimeout(settle, SETTLE_MS);
     };
     const read = () => {
-      if (!isHeld.current) {
-        setReadingKey(findReadingKey(rootRef.current));
+      if (heldAt.current === null || Math.abs(window.scrollY - heldAt.current) >= 1) {
+        heldAt.current = null;
+        const key = findReadingKey(rootRef.current);
+        setReadingKey(key);
+        place.current = findPlace(rootRef.current, key);
       }
       wait();
     };
@@ -369,15 +410,50 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
       followed.current = { key: null, target: null };
       waitForStillness.current();
     }
+    place.current = findPlace(rootRef.current, latest.current.readingKey);
   }, [units]);
 
+  // A new width moves every row, and the browser's own scroll anchoring is off while a margin
+  // changes.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) {
+      return;
+    }
+    let width = root.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (root.clientWidth === width) {
+        return;
+      }
+      width = root.clientWidth;
+      const at = place.current;
+      // At the very top the reader is on the header, and it stays there.
+      if (!at?.el.isConnected || window.scrollY === 0) {
+        return;
+      }
+      const { height, top } = at.el.getBoundingClientRect();
+      window.scrollBy(0, at.share * height + at.above - (window.innerHeight * READING_LINE - top));
+      heldAt.current = window.scrollY;
+      waitForStillness.current();
+    });
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, []);
+
   // The map belongs to the trip page, and outlives the journal.
-  useEffect(() => () => onEndChange?.(false), [onEndChange]);
+  useEffect(
+    () => () => {
+      onEndChange?.(false);
+      onFollow?.(null);
+    },
+    [onEndChange, onFollow]
+  );
 
   // Marks a unit as followed, so the settle after a click leaves the map where the click put it.
   const hold = (key: string | null) => {
     followed.current = { key, target: targetOf(key) };
-    isHeld.current = true;
+    heldAt.current = window.scrollY;
+    place.current = findPlace(rootRef.current, key ?? latest.current.readingKey);
     waitForStillness.current();
   };
 
@@ -391,6 +467,8 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
     const row = key && rootRef.current?.querySelector(`[data-story-key="${key}"]`);
     if (!row) {
       // Still a click: the caller takes the map somewhere, and a waiting follow must not take it back.
+      onEndChange?.(false);
+      onFollow?.(null);
       hold(readingKey);
       return false;
     }
@@ -400,7 +478,7 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
   };
 
   useImperativeHandle(ref, () => ({
-    showItem: (itemId) => show([`activity:${itemId}`, `waypoint:${itemId}`].find((key) => units.has(key))),
+    showItem: (itemId) => show([`activity:${itemId}`, `waypoint:${itemId}`, `entry:${itemId}`].find((key) => units.has(key))),
     // An event of that stop, not its chapter: a shared day opens the chapter with the stop before.
     showStop: (stopId) => show([...units].find(([, unit]) => unit.stopId === stopId)?.[0]),
   }));
@@ -440,7 +518,7 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
 
   return (
     <main
-      className="relative z-10 min-h-screen bg-white outline-hidden lg:mr-[36%] lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)]"
+      className="relative z-10 min-h-screen bg-white outline-hidden lg:mr-(--map-width) lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] xl:grid-cols-[13rem_minmax(0,1fr)]"
       ref={rootRef}
       tabIndex={-1}
     >
@@ -510,4 +588,4 @@ export const JournalStory = ({ onEndChange, ref, trip, tripId }: JournalStoryPro
       </div>
     </main>
   );
-};
+});

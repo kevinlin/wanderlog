@@ -657,6 +657,171 @@ describe('MapContainer', () => {
     });
   });
 
+  describe('the three places of the full journal', () => {
+    // stop1 holds two visits, stop2 one visit and an entry.
+    const done = { status: { done: true } };
+    const tripData: TripData = {
+      ...mockTripData,
+      journal_entries: [
+        { entry_id: 'e1', date: '2024-01-03', title: 'Drone show', created_at: '2024-01-03T10:00:00Z', place: { lat: -45.2, lng: 170.7 } },
+      ],
+      stops: [stop1, { ...stop2, activities: stop2.activities.map((activity) => ({ ...activity, ...done })) }],
+    };
+    const inStop1 = ['activity:activity1', 'waypoint:waypoint2'];
+    const acrossStops = ['waypoint:waypoint2', 'activity:activity-b1', 'entry:e1'];
+    const story = (storyKeys: string[] | null, props: Partial<React.ComponentProps<typeof MapContainer>> = {}) =>
+      ui({ storyKeys, tripData, ...props }, <CaptureDispatch />);
+    // On the trip page, at stop1, with nothing in flight.
+    const renderLanded = () => {
+      const view = render(story(null));
+      land();
+      mockMap.panTo.mockClear();
+      mockMap.moveCamera.mockClear();
+      return view;
+    };
+    const lastHop = () => harness.hops[harness.hops.length - 1].opts as unknown as { to: { lat: number; lng: number }; toZoom: number };
+
+    it('glides once to a view of the places, and not to the selection alone', () => {
+      const { rerender } = renderLanded();
+      rerender(story(inStop1, { selectedActivityId: 'activity1' }));
+
+      expect(harness.hops).toHaveLength(2);
+      expect(lastHop().to.lat).toBeCloseTo(-44.66, 2);
+      expect(lastHop().toZoom).toBeLessThan(14);
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+
+    it('hops once when the stop changes with them, and the pulse travels to the place itself', () => {
+      const { rerender } = renderLanded();
+      rerender(story(acrossStops, { currentBaseId: 'stop2', selectedActivityId: 'activity-b1' }));
+
+      expect(harness.hops).toHaveLength(2);
+      expect(lastHop().toZoom).toBeLessThan(11);
+      expect(travelMarkerMock).toHaveBeenCalled();
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+
+    it('draws a neighbour of another stop in full, however far out the map is', () => {
+      const { rerender } = renderLanded();
+      mockMap.getZoom.mockReturnValue(8);
+      rerender(story(acrossStops, { currentBaseId: 'stop2', selectedActivityId: 'activity-b1' }));
+      act(() => harness.zoomListeners[0].handler());
+      land();
+
+      expect(faceOf('Ticked Lookout, done')).toHaveClass('mk-wp');
+      expect(faceOf(/^Second Stop Activity/)).toHaveClass('is-selected');
+      expect(findMarker(/^Test Activity/)).toBeUndefined();
+    });
+
+    it('draws an entry beside the one being read, unselected, and hands over a click on it', () => {
+      const { rerender } = renderLanded();
+      rerender(story(acrossStops, { currentBaseId: 'stop2', selectedActivityId: 'activity-b1' }));
+
+      expect(faceOf('Drone show, journal entry')).not.toHaveClass('is-selected');
+      clickMarker('Drone show, journal entry');
+      expect(defaultProps.onActivitySelect).toHaveBeenCalledWith('e1');
+    });
+
+    it('moves once per list: a new trip object, an edit or an empty list moves nothing', () => {
+      const { rerender } = renderLanded();
+      rerender(story(inStop1, { selectedActivityId: 'activity1' }));
+      rerender(story(inStop1, { selectedActivityId: 'activity1', tripData: structuredClone(tripData) }));
+      rerender(story([], { selectedActivityId: null }));
+
+      expect(harness.hops).toHaveLength(2);
+      expect(harness.hops[1].cancel).not.toHaveBeenCalled();
+    });
+
+    it('drops the marker of a neighbour that was deleted, without a move', () => {
+      const { rerender } = renderLanded();
+      const props = { currentBaseId: 'stop2', selectedActivityId: 'activity-b1' };
+      rerender(story(acrossStops, props));
+      rerender(story(acrossStops, { ...props, tripData: { ...tripData, journal_entries: [] } }));
+
+      expect(findMarker('Drone show, journal entry')).toBeUndefined();
+      expect(harness.hops).toHaveLength(2);
+    });
+
+    it('flies back once, to the selected place or the stop at the usual zoom, when the journal lets go', () => {
+      const { rerender } = renderLanded();
+      rerender(story(inStop1, { selectedActivityId: 'activity1' }));
+      rerender(story(null, { selectedActivityId: 'activity1' }));
+      expect(harness.hops).toHaveLength(3);
+      expect(lastHop()).toMatchObject({ to: { lat: -44.6, lng: 170.1 }, toZoom: 14 });
+
+      rerender(story([], { selectedActivityId: null }));
+      rerender(story(null));
+      expect(harness.hops).toHaveLength(4);
+      expect(lastHop()).toMatchObject({ to: { lat: -44.5, lng: 170 }, toZoom: 14 });
+      expect(mockMap.panTo).not.toHaveBeenCalled();
+    });
+
+    it('returns once from the whole trip to the places, with the same stop and selection', () => {
+      const { rerender } = renderLanded();
+      const props = { selectedActivityId: 'activity1' };
+      rerender(story(inStop1, props));
+      const view = lastHop();
+      rerender(story(inStop1, { ...props, isWholeTrip: true }));
+      rerender(story([...inStop1], props));
+
+      expect(harness.hops).toHaveLength(4);
+      expect(lastHop()).toMatchObject({ to: view.to, toZoom: view.toZoom });
+    });
+
+    it('shows the whole trip, and only that, when the map loads after the reader reached the end', () => {
+      render(story(inStop1, { isWholeTrip: true, selectedActivityId: 'activity1' }));
+      expect(harness.hops).toHaveLength(1);
+      expect(lastHop().toZoom).toBeLessThan(12);
+      expect(mockMap.fitBounds).not.toHaveBeenCalled();
+    });
+
+    it('calls no place next: that is the plan, not the page', () => {
+      const { rerender } = renderLanded();
+      expect(findMarker('Harbour Bistro, next up')).toBeDefined();
+      rerender(story(inStop1, { selectedActivityId: 'activity1' }));
+      expect(findMarker('Harbour Bistro')).toBeDefined();
+    });
+
+    it('fits at once in a new size, ending the flight, and leaves the trip page alone', () => {
+      let resize = () => {};
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            resize = callback;
+          }
+          observe() {}
+          disconnect() {}
+        }
+      );
+      const div = { clientHeight: 900, clientWidth: 500 };
+      mockMap.getDiv.mockReturnValue(div);
+      const { rerender } = renderLanded();
+      act(() => resize());
+      div.clientWidth = 700;
+      act(() => resize());
+      expect(mockMap.moveCamera).not.toHaveBeenCalled();
+
+      rerender(story(inStop1, { selectedActivityId: 'activity1' }));
+      act(() => resize());
+      expect(mockMap.moveCamera).not.toHaveBeenCalled();
+      div.clientWidth = 300;
+      act(() => resize());
+      expect(harness.hops[1].cancel).toHaveBeenCalled();
+      expect(mockMap.moveCamera).toHaveBeenCalledTimes(1);
+      expect(mockMap.moveCamera.mock.calls[0][0].zoom).toBeLessThan(lastHop().toZoom);
+      expect(findMarker(/^Test Activity/)).toBeDefined();
+
+      rerender(story(inStop1, { isWholeTrip: true, selectedActivityId: 'activity1' }));
+      const flights = harness.hops.length;
+      div.clientWidth = 400;
+      act(() => resize());
+      expect(harness.hops).toHaveLength(flights);
+      expect(mockMap.moveCamera).toHaveBeenCalledTimes(2);
+      mockMap.getDiv.mockReturnValue({ clientHeight: 900, clientWidth: 500 });
+    });
+  });
+
   describe('stop-hop travel viz', () => {
     it('draws the legacy dot, halo and trail from the previous stop, and clears them when the next hop starts', () => {
       const { rerender } = render(ui());

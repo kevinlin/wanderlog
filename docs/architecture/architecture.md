@@ -38,7 +38,7 @@ Provider order at the root (`main.tsx`): `PersistQueryClientProvider` → `AuthP
 
 **Read path.** route → `useTripData` / `useTrips` → TanStack Query → `supabaseService` → Supabase; rows map to domain types via `supabaseMappers`.
 
-**Two views of one trip.** `/trips/:tripId/journal?` is a single route, so `TripPage` and its map stay mounted between the trip page and the full journal. `JournalStory` measures which event is being read and dispatches the same `SELECT_BASE`, `SELECT_ACTIVITY` and `SELECT_JOURNAL_ENTRY` actions as the panel, and `MapContainer` follows. See [design_full-journal.md](../specs/design_full-journal.md).
+**Two views of one trip.** `/trips/:tripId/journal?` is a single route, so `TripPage` and its map stay mounted between the trip page and the full journal. `JournalStory` measures which event is being read and dispatches the same `SELECT_BASE`, `SELECT_ACTIVITY` and `SELECT_JOURNAL_ENTRY` actions as the panel, and `MapContainer` follows. It also hands over the keys of the placed events before, at and after the reader, and while it does, the camera fits those three and nothing else moves it. See [design_full-journal.md](../specs/design_full-journal.md).
 
 **Write path.** component → mutation hook → optimistic cache patch → `supabaseService` → Supabase → invalidate on settle. The pattern itself lives in one place: `useTripCacheMutation` cancels in-flight reads, snapshots the cache, patches a clone, rolls back with a retry toast on error, and invalidates on settle. `useTripMutations` and `useTripLibraryMutations` are compositions of it, and new writes should be too.
 

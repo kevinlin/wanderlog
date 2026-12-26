@@ -51,3 +51,10 @@ global.console = {
 
 // Mock fetch for testing
 global.fetch = vi.fn();
+
+// jsdom has no layout, so nothing ever resizes. A test that needs it stubs its own.
+global.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};

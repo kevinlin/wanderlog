@@ -3,6 +3,9 @@
 const LAST_VIEWED_BASE_PREFIX = 'wanderlog_last_viewed_base_';
 const MAP_LAYER_PREFERENCES_KEY = 'wanderlog_map_layer_preferences';
 const CURRENT_TRIP_ID_KEY = 'wanderlog_current_trip_id';
+const JOURNAL_MAP_SHARE_KEY = 'wanderlog_journal_map_share';
+
+export const JOURNAL_MAP_SHARE = { default: 40, max: 60, min: 25 } as const;
 
 export const getCurrentTripId = (): string | null => {
   try {
@@ -39,6 +42,29 @@ export const setLastViewedBase = (tripId: string, baseId: string): void => {
     localStorage.setItem(`${LAST_VIEWED_BASE_PREFIX}${tripId}`, baseId);
   } catch (error) {
     console.warn('Failed to save last viewed base to localStorage:', error);
+  }
+};
+
+export const getJournalMapShare = (): number => {
+  try {
+    const stored = localStorage.getItem(JOURNAL_MAP_SHARE_KEY);
+    if (stored === null) return JOURNAL_MAP_SHARE.default;
+    const share = Number(stored);
+    if (!(Number.isFinite(share) && share >= JOURNAL_MAP_SHARE.min && share <= JOURNAL_MAP_SHARE.max)) {
+      return JOURNAL_MAP_SHARE.default;
+    }
+    return share;
+  } catch (error) {
+    console.warn('Failed to load journal map share from localStorage:', error);
+    return JOURNAL_MAP_SHARE.default;
+  }
+};
+
+export const setJournalMapShare = (share: number): void => {
+  try {
+    localStorage.setItem(JOURNAL_MAP_SHARE_KEY, String(share));
+  } catch (error) {
+    console.warn('Failed to save journal map share to localStorage:', error);
   }
 };
 
