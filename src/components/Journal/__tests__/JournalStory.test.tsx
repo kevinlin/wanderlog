@@ -538,44 +538,92 @@ describe('JournalStory and the map', () => {
     ]);
   });
 
-  it('keeps the point being read on the reading line when the width changes, and the reading with it', () => {
-    let resize = () => {};
-    vi.stubGlobal(
-      'ResizeObserver',
-      class {
-        constructor(callback: () => void) {
-          resize = callback;
-        }
-        observe() {}
-        disconnect() {}
-      }
-    );
-    const scrollBy = vi.fn(() => window.dispatchEvent(new Event('scroll')));
-    vi.stubGlobal('scrollBy', scrollBy);
-    vi.stubGlobal('innerHeight', 1000);
-    let width = 900;
-    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
-    renderSettled();
-    // The line is at 350px: 400px into a row 800px high, which is half of it.
-    const box = { bottom: 750, height: 800, top: -50 };
-    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
-      return (this.getAttribute('data-story-key') === 'activity:a2' ? box : { bottom: 0, height: 10, top: -10 }) as DOMRect;
-    });
-    act(() => {
+  describe('when the width changes', () => {
+    let resize: () => void;
+    let width: number;
+    const scrollBy = vi.fn((_x: number, y: number) => {
+      vi.stubGlobal('scrollY', window.scrollY + y);
       window.dispatchEvent(new Event('scroll'));
     });
-    settle();
-    onFollow.mockClear();
+    // The first photo of the show, and everything else out of the way above the line.
+    const photo = { bottom: 0, height: 0, top: 0 };
+    const isPhoto = (el: Element) => el.tagName === 'FIGURE' && Boolean(el.querySelector('[data-media-thumb="m1"]'));
+    const narrowTo = (next: number, box: typeof photo) =>
+      act(() => {
+        width = next;
+        Object.assign(photo, box);
+        resize();
+      });
 
-    act(() => resize());
-    expect(scrollBy).not.toHaveBeenCalled();
-    width = 700;
-    Object.assign(box, { bottom: 300, height: 600, top: -300 });
-    act(() => resize());
-    // Half of 600 is 300px in, and the line is 650px in.
-    expect(scrollBy).toHaveBeenCalledWith(0, -350);
-    settle(1000);
-    expect(onFollow).not.toHaveBeenCalled();
+    beforeEach(() => {
+      width = 900;
+      scrollBy.mockClear();
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(callback: () => void) {
+            resize = callback;
+          }
+          observe() {}
+          disconnect() {}
+        }
+      );
+      vi.stubGlobal('scrollBy', scrollBy);
+      vi.stubGlobal('innerHeight', 1000);
+      vi.stubGlobal('scrollY', 5000);
+      vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+      app.state = { ...app.state, currentBase: 's2' };
+      renderSettled();
+      cross('entry:e1');
+      // The line is at 350px: 400px into a photo 800px high, which is half of it.
+      Object.assign(photo, { bottom: 750, height: 800, top: -50 });
+      const row = vi.mocked(Element.prototype.getBoundingClientRect).getMockImplementation() as () => DOMRect;
+      vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+        if (this.hasAttribute('data-story-key')) {
+          return row.call(this);
+        }
+        return (isPhoto(this) ? photo : { bottom: 0, height: 20, top: -20 }) as DOMRect;
+      });
+      act(() => {
+        window.dispatchEvent(new Event('scroll'));
+      });
+      settle();
+      onFollow.mockClear();
+    });
+
+    it('keeps the point of the photo on the reading line, and the reading with it', () => {
+      narrowTo(900, photo);
+      expect(scrollBy).not.toHaveBeenCalled();
+      // Half of 600 is 300px in, and the line is 650px in.
+      narrowTo(700, { bottom: 300, height: 600, top: -300 });
+      expect(scrollBy).toHaveBeenCalledWith(0, -350);
+      settle(1000);
+      expect(onFollow).not.toHaveBeenCalled();
+    });
+
+    it('reads on at once when the reader scrolls straight after', () => {
+      narrowTo(700, { bottom: 300, height: 600, top: -300 });
+      vi.stubGlobal('scrollY', 9000);
+      cross('activity:a4');
+      settle();
+      expect(within(days()).getByRole('link', { current: true })).toHaveTextContent('No date');
+    });
+
+    it('stays at the top of the page', () => {
+      vi.stubGlobal('scrollY', 0);
+      narrowTo(700, { bottom: 300, height: 600, top: -300 });
+      expect(scrollBy).not.toHaveBeenCalled();
+    });
+  });
+
+  it('gives the sign-off back too when a marker has nothing in the journal', () => {
+    renderSettled();
+    cross('end');
+    settle();
+    act(() => {
+      handle.current?.showItem('a3');
+    });
+    expect(onEndChange).toHaveBeenLastCalledWith(false);
   });
 
   it('leaves the title of an event with no place as plain text', () => {

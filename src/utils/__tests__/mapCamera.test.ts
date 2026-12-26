@@ -55,6 +55,19 @@ describe('mapCamera', () => {
   const chengdu = { lat: 30.66, lng: 104.06 };
 
   describe('overviewCamera options', () => {
+    it('takes the short way across the date line', () => {
+      const { center, zoom } = overviewCamera(
+        [
+          { lat: -18, lng: 178 },
+          { lat: -14, lng: -172 },
+        ],
+        576,
+        900
+      );
+      expect(center.lng).toBeCloseTo(183);
+      expect(zoom).toBeGreaterThan(4);
+    });
+
     it('stops at the zoom it is given', () => {
       expect(overviewCamera([chongqing, { lat: 29.561, lng: 106.581 }], 576, 900, { maxZoom: 16 }).zoom).toBe(16);
     });

@@ -768,6 +768,20 @@ describe('MapContainer', () => {
       expect(lastHop()).toMatchObject({ to: view.to, toZoom: view.toZoom });
     });
 
+    it('shows the whole trip, and only that, when the map loads after the reader reached the end', () => {
+      render(story(inStop1, { isWholeTrip: true, selectedActivityId: 'activity1' }));
+      expect(harness.hops).toHaveLength(1);
+      expect(lastHop().toZoom).toBeLessThan(12);
+      expect(mockMap.fitBounds).not.toHaveBeenCalled();
+    });
+
+    it('calls no place next: that is the plan, not the page', () => {
+      const { rerender } = renderLanded();
+      expect(findMarker('Harbour Bistro, next up')).toBeDefined();
+      rerender(story(inStop1, { selectedActivityId: 'activity1' }));
+      expect(findMarker('Harbour Bistro')).toBeDefined();
+    });
+
     it('fits at once in a new size, ending the flight, and leaves the trip page alone', () => {
       let resize = () => {};
       vi.stubGlobal(

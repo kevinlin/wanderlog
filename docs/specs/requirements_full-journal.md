@@ -74,10 +74,10 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
    - "Before" and "after" follow the order of the page. An event with no place is passed over, up to the nearest one that has a place. The first and the last placed event have one neighbour.
    - A neighbour can be in another stop, and the map then zooms out to show both. When the event itself is in another stop than the last one, the map flies there as it does on the timeline strip.
    - All three markers are drawn, whichever stop they belong to and whether they are visits or entries, and none of them shrinks to a dot. The current one keeps its outline and name.
-   - The three pins keep at least 56px from the edges of the map, and the current one has room for its name. Two events at one place share a spot, with the current one on top.
+   - The three pins keep at least 56px from the edges of the map, and the current one has room for its name on a map at least 450px wide. Two events at one place share a spot, with the current one on top.
    - Places close together do not zoom in past a street-level view (zoom 16). A trip with one placed event shows it at the usual zoom 14.
    - A visit or an entry stored at latitude or longitude 0 has no place. That is how an unknown location is stored.
-2. When the reader stops on something with no place, the map selects nothing and shows the places before and after it.
+2. When the reader stops on something with no place, the map selects nothing and shows the places before and after it. In a trip with no places at all it shows the stop.
 3. The map moves once for each event it follows, and it starts only when the page has been still for 200ms. A click on an event, a marker or a day wins over a move that is still waiting.
 4. A click on the title of an event that has a place selects it on the map.
 5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first thing in the journal that belongs to that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows while the entry is the current, previous or next one, and a click on it works in the same way.
@@ -107,5 +107,5 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 2. A divider between them can be dragged. The map can take from 25% to 60%. The text side always keeps about 480px, so in a narrow window the limit is lower.
 3. The divider is a keyboard control. Left widens the map by 2% and Right narrows it. Home goes to the narrowest map and End to the widest. A screen reader hears its name, its value and the limits that apply in this window.
 4. The width is remembered on the device, for every trip. A narrow window can show less than the remembered width without forgetting it.
-5. While the width changes, the point of the event being read that is on the reading line stays there, to within 8px. The day in the address and the selection do not change. The map keeps its three places in view.
+5. While the width changes, the point of the text or photo that is on the reading line stays there, to within 8px, unless the page is at its top or its end. The day in the address and the selection do not change. The map keeps its three places in view.
 6. Below 1024px there is no map and no divider.

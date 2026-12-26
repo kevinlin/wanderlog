@@ -72,7 +72,7 @@ const center = {
 const ZOOM_DOTS_BELOW = 11;
 // Three places next to each other stop at street level, and the current one has room for its name.
 const STORY_MAX_ZOOM = 16;
-const STORY_LABEL_PX = 140;
+const STORY_LABEL_PX = 180; // with the margin, a name pill at its full 190px
 
 type Camera = ReturnType<typeof overviewCamera>;
 
@@ -185,8 +185,8 @@ export const MapContainer: React.FC<MapContainerProps> = ({
       placesServiceRef.current = PlacesService.getInstance();
       placesServiceRef.current.initialize(map);
 
-      // Fit map to show all stops
-      if (tripData?.stops && tripData.stops.length > 0) {
+      // Fit map to show all stops. Not over the full journal, whose view is on its way.
+      if (mode === 'trip-page' && tripData?.stops && tripData.stops.length > 0) {
         const bounds = new window.google.maps.LatLngBounds();
         for (const point of tripPoints(tripData.stops)) {
           bounds.extend(point);
@@ -194,7 +194,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         map.fitBounds(bounds);
       }
     },
-    [tripData?.stops]
+    [mode, tripData?.stops]
   );
 
   const onUnmount = useCallback(() => {
@@ -314,7 +314,8 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   // Every path publishes the landing; a cancelled hop never reaches onDone, so only the
   // active hop can, and going A -> B -> A before B lands still waits for A's own landing.
   const animateStopHop = useCallback(
-    (from: LatLng | null, to: LatLng, stopId: string, view: Camera = { center: to, zoom: PLACE_ZOOM_LEVEL }) => {
+    (from: LatLng | null, to: LatLng, stopId: string, storyView?: Camera | null) => {
+      const view = storyView ?? { center: to, zoom: PLACE_ZOOM_LEVEL };
       if (!mapInstance) {
         setLandedStopId(stopId);
         return;
@@ -338,7 +339,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
       }
 
       // An arc on top of a wide change of zoom would overshoot it.
-      const isZooming = Math.abs(view.zoom - fromZoom) > 1;
+      const isZooming = Boolean(storyView) && Math.abs(view.zoom - fromZoom) > 1;
 
       travelCancelRef.current = flyCamera({
         arcDepth: isZooming ? 0 : undefined,
@@ -369,7 +370,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         },
       });
     },
-    [mapInstance, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
+    [mapInstance, prefersReducedMotion, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
   );
 
   // Moves to a view while what is on screen glides to its spot in it. Ends a flight on the way,
@@ -409,10 +410,9 @@ export const MapContainer: React.FC<MapContainerProps> = ({
     if (!mapInstance || points.length === 0) return null;
     const { clientWidth, clientHeight } = mapInstance.getDiv();
     if (mode === 'whole-trip') return overviewCamera(points, clientWidth, clientHeight);
-    const isAlone = points.length === 1;
     return overviewCamera(points, clientWidth, clientHeight, {
-      labelPx: isAlone ? 0 : Math.min(STORY_LABEL_PX, clientWidth / 4),
-      maxZoom: isAlone ? PLACE_ZOOM_LEVEL : STORY_MAX_ZOOM,
+      labelPx: Math.min(STORY_LABEL_PX, clientWidth * 0.4),
+      maxZoom: points.length > 1 ? STORY_MAX_ZOOM : PLACE_ZOOM_LEVEL,
     });
   };
 
@@ -558,6 +558,10 @@ export const MapContainer: React.FC<MapContainerProps> = ({
 
   // The only caller of animateStopHop: switching stops reads as a journey rather than a jump.
   useEffect(() => {
+    if (mode === 'whole-trip') {
+      previousCurrentBaseRef.current = currentBaseId;
+      return;
+    }
     if (currentBaseId && currentBaseId !== previousCurrentBaseRef.current && isMapLoaded) {
       // Fly from the stop we came from to the one just selected.
       const previousStop = tripData?.stops?.find((stop) => stop.stop_id === previousCurrentBaseRef.current);
@@ -581,7 +585,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
           origin ? { lat: origin.lat, lng: origin.lng } : null,
           { lat: target.lat, lng: target.lng },
           currentBaseId,
-          mode === 'story' ? (modeView() ?? undefined) : undefined
+          mode === 'story' ? modeView() : null
         );
       }
 
@@ -845,7 +849,8 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const storyEntries = mode === 'story' ? storyEvents.flatMap((event) => (event.kind === 'entry' ? [event.entry] : [])) : [];
   const isEntryShown = selectedEntry && entryPosition && !isWholeTrip && !storyEntries.includes(selectedEntry);
   const entryPins = isEntryShown ? [...storyEntries, selectedEntry] : storyEntries;
-  const nextActivityId = partitionByVisit(placedActivities, placedWaypoints).planned[0]?.activity_id;
+  // "Next" is the plan's. Beside the journal it would name another place than the next one on the page.
+  const nextActivityId = mode === 'story' ? undefined : partitionByVisit(placedActivities, placedWaypoints).planned[0]?.activity_id;
   // In the overview a selected pin would cover its own stop.
   const shownSelectionId = isWholeTrip ? null : selectedActivityId;
   const showPlaces = Boolean(currentBase) && landedStopId === currentBaseId;

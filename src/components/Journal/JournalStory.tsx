@@ -69,10 +69,23 @@ const findReadingKey = (root: HTMLElement | null): string | null => {
   return (rows.find((row) => row.getBoundingClientRect().bottom > line) ?? rows.at(-1))?.dataset.storyKey ?? null;
 };
 
-// How far into a row the reading line is, in pixels. Negative while it is still above the row.
-const lineInRow = (root: HTMLElement | null, key: string | null): { height: number; into: number } | null => {
-  const row = root?.querySelector(`[data-story-key="${key}"]`)?.getBoundingClientRect();
-  return row ? { height: row.height, into: window.innerHeight * READING_LINE - row.top } : null;
+// The heading, paragraph or photo on the reading line, and how far into it the line is: a share
+// of its height, or pixels while it is still above. Not the whole row, whose photos can re-wrap.
+interface Place {
+  above: number;
+  el: Element;
+  share: number;
+}
+
+const findPlace = (root: HTMLElement | null, key: string | null): Place | null => {
+  const blocks = [...(root?.querySelectorAll(`[data-story-key="${key}"] :is(h2, h4, p, figure)`) ?? [])];
+  const line = window.innerHeight * READING_LINE;
+  const el = blocks.find((block) => block.getBoundingClientRect().bottom > line) ?? blocks.at(-1);
+  if (!el) {
+    return null;
+  }
+  const { height, top } = el.getBoundingClientRect();
+  return { above: Math.min(line - top, 0), el, share: Math.max(line - top, 0) / (height || 1) };
 };
 
 const StopTile = ({ className, stop, stops }: { className: string; stop: TripBase; stops: TripBase[] }) => {
@@ -339,19 +352,15 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
     return JSON.stringify([unit.stopId, places]);
   };
 
-  // Where the reading line is in the row being read: a share of its height, or pixels while it is still above the row.
-  const place = useRef<{ above: number; share: number } | null>(null);
-  const notePlace = (key: string | null) => {
-    const spot = lineInRow(rootRef.current, key);
-    place.current = spot && { above: Math.min(spot.into, 0), share: Math.max(spot.into, 0) / spot.height };
-  };
+  const place = useRef<Place | null>(null);
 
   // What the listener below needs from the latest render.
-  const latest = useRef({ currentDayId, notePlace, readingKey, select, targetOf });
-  latest.current = { currentDayId, notePlace, readingKey, select, targetOf };
+  const latest = useRef({ currentDayId, readingKey, select, targetOf });
+  latest.current = { currentDayId, readingKey, select, targetOf };
   const followed = useRef<{ key: string | null; target: string | null }>({ key: null, target: null });
-  // A click or a jump holds its event as the one being read until the reader scrolls on.
-  const isHeld = useRef(false);
+  // Where a click, a jump or a new width left the page. The scroll it makes itself is not reading,
+  // so it holds the event being read. Any other scroll is the reader's, and ends it.
+  const heldAt = useRef<number | null>(null);
   const waitForStillness = useRef(() => {});
 
   useEffect(() => {
@@ -362,8 +371,8 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
         follow(key);
       }
       followed.current = { key, target: target(key) };
-      isHeld.current = false;
-      latest.current.notePlace(key);
+      heldAt.current = null;
+      place.current = findPlace(rootRef.current, key);
       // The address keeps up with the reading, so a reload, Back or a copied link opens here.
       // Past the router on purpose: it would treat this as a jump.
       const { history, location, scrollY } = window;
@@ -374,10 +383,11 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
       timer = setTimeout(settle, SETTLE_MS);
     };
     const read = () => {
-      if (!isHeld.current) {
+      if (heldAt.current === null || Math.abs(window.scrollY - heldAt.current) >= 1) {
+        heldAt.current = null;
         const key = findReadingKey(rootRef.current);
         setReadingKey(key);
-        latest.current.notePlace(key);
+        place.current = findPlace(rootRef.current, key);
       }
       wait();
     };
@@ -400,11 +410,11 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
       followed.current = { key: null, target: null };
       waitForStillness.current();
     }
-    latest.current.notePlace(latest.current.readingKey);
+    place.current = findPlace(rootRef.current, latest.current.readingKey);
   }, [units]);
 
   // A new width moves every row, and the browser's own scroll anchoring is off while a margin
-  // changes. Held meanwhile, so the scroll this makes can't hand the reading to a neighbour.
+  // changes.
   useEffect(() => {
     const root = rootRef.current;
     if (!root) {
@@ -416,12 +426,15 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
         return;
       }
       width = root.clientWidth;
-      const spot = lineInRow(root, latest.current.readingKey);
-      if (spot && place.current) {
-        isHeld.current = true;
-        window.scrollBy(0, place.current.share * spot.height + place.current.above - spot.into);
-        waitForStillness.current();
+      const at = place.current;
+      // At the very top the reader is on the header, and it stays there.
+      if (!at?.el.isConnected || window.scrollY === 0) {
+        return;
       }
+      const { height, top } = at.el.getBoundingClientRect();
+      window.scrollBy(0, at.share * height + at.above - (window.innerHeight * READING_LINE - top));
+      heldAt.current = window.scrollY;
+      waitForStillness.current();
     });
     observer.observe(root);
     return () => observer.disconnect();
@@ -439,7 +452,8 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
   // Marks a unit as followed, so the settle after a click leaves the map where the click put it.
   const hold = (key: string | null) => {
     followed.current = { key, target: targetOf(key) };
-    isHeld.current = true;
+    heldAt.current = window.scrollY;
+    place.current = findPlace(rootRef.current, key ?? latest.current.readingKey);
     waitForStillness.current();
   };
 
@@ -453,6 +467,7 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
     const row = key && rootRef.current?.querySelector(`[data-story-key="${key}"]`);
     if (!row) {
       // Still a click: the caller takes the map somewhere, and a waiting follow must not take it back.
+      onEndChange?.(false);
       onFollow?.(null);
       hold(readingKey);
       return false;

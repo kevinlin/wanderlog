@@ -60,7 +60,6 @@ const latToWorldY = (lat: number): number => 0.5 - Math.log(Math.tan(Math.PI / 4
 const worldYToLat = (y: number): number => (Math.atan(Math.exp((0.5 - y) * 2 * Math.PI)) * 360) / Math.PI - 90;
 
 // The camera that shows every point. fitBounds would do it, but only as a cut, and it never says where it will land.
-// shortcut: a trip across the 180th meridian gets the long way round, use LatLngBounds if one is ever planned.
 // `labelPx` is room kept free on the right, for the name beside a pin.
 export const overviewCamera = (
   points: LatLng[],
@@ -68,7 +67,10 @@ export const overviewCamera = (
   height: number,
   { labelPx = 0, maxZoom = OVERVIEW_MAX_ZOOM }: { labelPx?: number; maxZoom?: number } = {}
 ): { center: LatLng; zoom: number } => {
-  const lngs = points.map((point) => point.lng);
+  const spread = points.map((point) => point.lng);
+  // Across the 180th meridian the short way round runs past 180.
+  const isAcross = Math.max(...spread) - Math.min(...spread) > 180;
+  const lngs = spread.map((lng) => (isAcross && lng < 0 ? lng + 360 : lng));
   const ys = points.map((point) => latToWorldY(point.lat));
   const [west, east, top, bottom] = [Math.min(...lngs), Math.max(...lngs), Math.min(...ys), Math.max(...ys)];
   const zoomFor = (px: number, span: number): number => Math.log2(Math.max(px - 2 * OVERVIEW_MARGIN_PX, 1) / (TILE_PX * span));
