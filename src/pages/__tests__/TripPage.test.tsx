@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Link, MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -13,8 +13,9 @@ vi.mock('@/hooks/useTrips', () => ({
 vi.mock('@/hooks/useTripMutations', () => ({
   useReorderActivities: () => ({ mutate: vi.fn() }),
 }));
+const screenWidth = vi.hoisted(() => ({ value: 1440 }));
 vi.mock('@/hooks/useScreenSize', () => ({
-  useScreenSize: () => ({ isMobile: false }),
+  useScreenSize: () => ({ isMobile: false, width: screenWidth.value }),
 }));
 const dispatch = vi.hoisted(() => vi.fn());
 const appState = vi.hoisted(() => ({ currentBase: null as string | null, selectedActivity: null as string | null }));
@@ -266,6 +267,48 @@ describe('TripPage full journal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'activity marker' }));
 
     expect(dispatch).toHaveBeenLastCalledWith({ type: 'SELECT_ACTIVITY', payload: 'a1' });
+  });
+
+  it('changes the stop at once when a stop marker has nothing in the journal', async () => {
+    story.showStop.mockReturnValue(false);
+    appState.currentBase = 's2';
+    renderAt('/trips/full/journal');
+    dispatch.mockClear();
+    await userEvent.click(screen.getByRole('button', { name: 'stop marker' }));
+
+    expect(dispatch.mock.calls).toEqual([[{ type: 'SELECT_BASE', payload: 's1' }]]);
+  });
+
+  it('gives the map 40% of the window, lets the reader change it, and remembers it', () => {
+    localStorage.removeItem('wanderlog_journal_map_share');
+    const { unmount } = renderAt('/trips/full/journal');
+    const handle = screen.getByRole('separator', { name: 'Map width' });
+    expect(handle).toHaveAttribute('aria-valuenow', '40');
+    fireEvent.keyDown(handle, { key: 'ArrowLeft' });
+    expect(handle).toHaveAttribute('aria-valuenow', '42');
+    unmount();
+
+    renderAt('/trips/full/journal');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '42');
+  });
+
+  it('keeps room for the text in a narrow window without forgetting the width', () => {
+    localStorage.setItem('wanderlog_journal_map_share', '60');
+    screenWidth.value = 1024;
+    const { unmount } = renderAt('/trips/full/journal');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '53');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuemax', '53');
+    unmount();
+
+    screenWidth.value = 1440;
+    renderAt('/trips/full/journal');
+    expect(screen.getByRole('separator')).toHaveAttribute('aria-valuenow', '60');
+    localStorage.removeItem('wanderlog_journal_map_share');
+  });
+
+  it('has no divider on the trip page', () => {
+    renderAt('/trips/full');
+    expect(screen.queryByRole('separator')).not.toBeInTheDocument();
   });
 
   it('still toggles a marker on the trip page', async () => {

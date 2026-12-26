@@ -9,6 +9,7 @@ import { ErrorBoundary } from '@/components/Layout/ErrorBoundary';
 import { ErrorMessage } from '@/components/Layout/ErrorMessage';
 import { LoadingSpinner } from '@/components/Layout/LoadingSpinner';
 import { OfflineIndicator } from '@/components/Layout/OfflineIndicator';
+import { SplitHandle } from '@/components/Layout/SplitHandle';
 import { SyncIndicator } from '@/components/Layout/SyncIndicator';
 import { Toast, type ToastState } from '@/components/Layout/Toast';
 import { MapContainer } from '@/components/Map/MapContainer';
@@ -20,7 +21,14 @@ import { useScreenSize } from '@/hooks/useScreenSize';
 import { useTripData } from '@/hooks/useTripData';
 import { useReorderActivities } from '@/hooks/useTripMutations';
 import { useTrips } from '@/hooks/useTrips';
-import { getLastViewedBase, setCurrentTripId, setLastViewedBase } from '@/services/viewStateStorage';
+import {
+  getJournalMapShare,
+  getLastViewedBase,
+  JOURNAL_MAP_SHARE,
+  setCurrentTripId,
+  setJournalMapShare,
+  setLastViewedBase,
+} from '@/services/viewStateStorage';
 import { celebrateStopComplete, celebrateTripComplete } from '@/utils/celebrate';
 import { getCurrentStop } from '@/utils/dateUtils';
 import { runStopTransition } from '@/utils/stopTransition';
@@ -32,6 +40,8 @@ export const TripPage = () => {
   const isJournalOpen = Boolean(useMatch('/trips/:tripId/journal'));
   const storyRef = useRef<JournalStoryHandle>(null);
   const [isAtJournalEnd, setIsAtJournalEnd] = useState(false);
+  const [storyKeys, setStoryKeys] = useState<string[] | null>(null);
+  const [mapShare, setMapShare] = useState(getJournalMapShare);
   // The panel is unmounted while the full journal is open, and comes back on the tab the reader left it from.
   const panelTabRef = useRef<'plan' | 'journal'>('plan');
   if (isJournalOpen) {
@@ -40,7 +50,10 @@ export const TripPage = () => {
   const { tripData, isLoading, error, refetch } = useTripData({ tripId });
   const { trips } = useTrips();
   const { state, dispatch } = useAppStateContext();
-  const { isMobile } = useScreenSize();
+  const { isMobile, width } = useScreenSize();
+  // The text keeps about 480px. The reader's own share comes back in a wider window.
+  const maxMapShare = Math.min(JOURNAL_MAP_SHARE.max, Math.floor(100 - 48_000 / width));
+  const shownMapShare = Math.min(mapShare, maxMapShare);
   const isOnline = useOnlineStatus();
   const reorderMutation = useReorderActivities(tripId);
   const [toast, setToast] = useState<ToastState>({ message: '', type: 'info', show: false });
@@ -234,6 +247,11 @@ export const TripPage = () => {
     if (storyRef.current?.showStop(stopId)) {
       return;
     }
+    // At once: the page-turn is the panel's, and it would change the stop a commit after the story let go of the map.
+    if (isJournalOpen) {
+      dispatch({ type: 'SELECT_BASE', payload: stopId });
+      return;
+    }
 
     setLastViewedBase(tripId, stopId);
 
@@ -252,6 +270,11 @@ export const TripPage = () => {
       // Auto-show activities panel on mobile when stop is selected
       setIsActivitiesPanelVisible(true);
     });
+  };
+
+  const handleMapShareChange = (share: number) => {
+    setMapShare(share);
+    setJournalMapShare(share);
   };
 
   const handleHideActivitiesPanel = () => {
@@ -297,22 +320,35 @@ export const TripPage = () => {
 
   return (
     <ErrorBoundary>
-      <div className="relative min-h-screen bg-gray-50">
+      <div className="relative min-h-screen bg-gray-50" style={{ '--map-width': `${shownMapShare}%` } as React.CSSProperties}>
         {/* Full Screen Map. The same element in both views, so the full journal keeps the running map.
             Invisible rather than hidden on a small screen: it keeps its size, and its covered markers leave the tab order. */}
-        <div className={`h-screen w-full ${isJournalOpen ? 'invisible fixed inset-y-0 right-0 lg:visible lg:w-[36%]' : ''}`}>
+        <div className={`h-screen w-full ${isJournalOpen ? 'invisible fixed inset-y-0 right-0 lg:visible lg:w-(--map-width)' : ''}`}>
           <MapContainer
             activityStatus={activityStatus}
             currentBaseId={state.currentBase}
-            isWholeTrip={isAtJournalEnd}
+            // Both end with the address, not a commit later with the journal's own cleanup
+            isWholeTrip={isJournalOpen && isAtJournalEnd}
             onActivitySelect={handleActivitySelect}
             onBaseSelect={handleStopSelect}
             selectedActivityId={state.selectedActivity}
+            storyKeys={isJournalOpen ? storyKeys : null}
             tripData={tripData}
           />
         </div>
 
-        {isJournalOpen && <JournalStory onEndChange={setIsAtJournalEnd} ref={storyRef} trip={tripData} tripId={tripId} />}
+        {isJournalOpen && (
+          <>
+            <JournalStory onEndChange={setIsAtJournalEnd} onFollow={setStoryKeys} ref={storyRef} trip={tripData} tripId={tripId} />
+            <SplitHandle
+              label="Map width"
+              max={maxMapShare}
+              min={JOURNAL_MAP_SHARE.min}
+              onChange={handleMapShareChange}
+              value={shownMapShare}
+            />
+          </>
+        )}
 
         {/* Floating Timeline Strip */}
         {!isJournalOpen && (
@@ -368,7 +404,7 @@ export const TripPage = () => {
         <OfflineIndicator />
 
         {/* Sync status for shared-plan trust. Over the map, so in the full journal it moves clear of the day list. */}
-        <SyncIndicator className={isJournalOpen ? 'lg:top-4 lg:left-[calc(64%+1rem)]' : ''} />
+        <SyncIndicator className={isJournalOpen ? 'lg:top-4 lg:left-[calc(100%-var(--map-width)+1rem)]' : ''} />
       </div>
     </ErrorBoundary>
   );

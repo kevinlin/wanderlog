@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 import {
   cameraAtProgress,
   easeInOutCubic,
+  glideCenter,
   hopArcDepth,
   hopDuration,
+  type LatLng,
   legDistance,
   overviewCamera,
   pathUpTo,
@@ -40,6 +42,78 @@ describe('mapCamera', () => {
       expect(pullBackCenter(from, to, 6, 6, 1)).toEqual(to);
       // Halfway, four levels above the end: half the way on screen is a 32nd of it on the ground.
       expect(pullBackCenter(from, to, 10, 6, 0.5)).toEqual({ lat: 0.125, lng: 0.25 });
+    });
+  });
+
+  // Where a point is in the window, in pixels from the top left.
+  const onScreen = (point: LatLng, center: LatLng, zoom: number, width: number, height: number) => {
+    const size = 256 * 2 ** zoom;
+    const y = ({ lat }: LatLng) => 0.5 - Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360)) / (2 * Math.PI);
+    return { x: width / 2 + ((point.lng - center.lng) / 360) * size, y: height / 2 + (y(point) - y(center)) * size };
+  };
+  const chongqing = { lat: 29.56, lng: 106.58 };
+  const chengdu = { lat: 30.66, lng: 104.06 };
+
+  describe('overviewCamera options', () => {
+    it('takes the short way across the date line', () => {
+      const { center, zoom } = overviewCamera(
+        [
+          { lat: -18, lng: 178 },
+          { lat: -14, lng: -172 },
+        ],
+        576,
+        900
+      );
+      expect(center.lng).toBeCloseTo(183);
+      expect(zoom).toBeGreaterThan(4);
+    });
+
+    it('stops at the zoom it is given', () => {
+      expect(overviewCamera([chongqing, { lat: 29.561, lng: 106.581 }], 576, 900, { maxZoom: 16 }).zoom).toBe(16);
+    });
+
+    it('keeps room for a label right of every point', () => {
+      const points = [chongqing, chengdu, { lat: 31, lng: 103.6 }];
+      const { center, zoom } = overviewCamera(points, 576, 900, { labelPx: 140, maxZoom: 16 });
+      for (const point of points) {
+        const { x, y } = onScreen(point, center, zoom, 576, 900);
+        expect(x).toBeGreaterThanOrEqual(56 - 0.01);
+        expect(x).toBeLessThanOrEqual(576 - 56 - 140 + 0.01);
+        expect(y).toBeGreaterThanOrEqual(56 - 0.01);
+        expect(y).toBeLessThanOrEqual(900 - 56 + 0.01);
+      }
+    });
+  });
+
+  describe('glideCenter', () => {
+    const steps = Array.from({ length: 11 }, (_, i) => i / 10);
+    const glide = (fromZoom: number, toZoom: number, t: number) => {
+      const { zoom } = cameraAtProgress(chongqing, chengdu, fromZoom, toZoom, 0, t);
+      return { center: glideCenter(chongqing, chengdu, fromZoom, toZoom, zoom, t), zoom };
+    };
+
+    it.each([
+      [14, 7],
+      [7, 14],
+      [12, 12],
+    ])('goes from one point to the other between zoom %i and %i', (fromZoom, toZoom) => {
+      expect(glide(fromZoom, toZoom, 0).center.lng).toBeCloseTo(chongqing.lng);
+      expect(glide(fromZoom, toZoom, 1).center.lng).toBeCloseTo(chengdu.lng);
+      expect(glide(fromZoom, toZoom, 1).center.lat).toBeCloseTo(chengdu.lat);
+    });
+
+    it.each([
+      ['the origin', 'out', 14, 7, chongqing],
+      ['the destination', 'in', 7, 14, chengdu],
+    ])('keeps %s in the window while it zooms %s', (_, __, fromZoom, toZoom, point) => {
+      for (const t of steps) {
+        const { center, zoom } = glide(fromZoom as number, toZoom as number, t);
+        const { x, y } = onScreen(point as LatLng, center, zoom, 576, 900);
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(576);
+        expect(y).toBeGreaterThanOrEqual(0);
+        expect(y).toBeLessThanOrEqual(900);
+      }
     });
   });
 

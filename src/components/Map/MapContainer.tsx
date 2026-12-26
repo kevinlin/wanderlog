@@ -1,6 +1,6 @@
 import { DirectionsRenderer, GoogleMap, Polyline, useJsApiLoader } from '@react-google-maps/api';
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { LoadingSpinner } from '@/components/Layout/LoadingSpinner';
 import { MapLayerPicker, type MapTypeId, type OverlayLayers } from '@/components/Map/MapLayerPicker';
 import { MapMarker } from '@/components/Map/MapMarker';
@@ -19,7 +19,8 @@ import type { POIDetails } from '@/types/poi';
 import type { Accommodation, Activity, TripData } from '@/types/trip';
 import { enrichActivityWithType, inferActivityType, inferActivityTypeFromGooglePlaces } from '@/utils/activityUtils';
 import { getStopTimeStatus } from '@/utils/dateUtils';
-import { flyCamera, type LatLng, overviewCamera, pathUpTo, pullBackCenter } from '@/utils/mapCamera';
+import { buildJournalDays, eventKey, eventPlace } from '@/utils/journalUtils';
+import { flyCamera, glideCenter, type LatLng, overviewCamera, pathUpTo } from '@/utils/mapCamera';
 import { getStopColor, getStopInitials } from '@/utils/stopPalette';
 import { partitionByVisit } from '@/utils/tripUtils';
 import '@/assets/styles/map-markers.css';
@@ -52,6 +53,8 @@ interface MapContainerProps {
   onActivitySelect: (activityId: string) => void;
   onBaseSelect: (baseId: string) => void;
   selectedActivityId: string | null;
+  // What the full journal has the reader at: the placed events before, at and after it. Null: the camera is the trip page's.
+  storyKeys?: string[] | null;
   tripData: TripData;
 }
 
@@ -67,6 +70,11 @@ const center = {
 
 // Below this zoom the overview shows dots instead of full markers.
 const ZOOM_DOTS_BELOW = 11;
+// Three places next to each other stop at street level, and the current one has room for its name.
+const STORY_MAX_ZOOM = 16;
+const STORY_LABEL_PX = 180; // with the margin, a name pill at its full 190px
+
+type Camera = ReturnType<typeof overviewCamera>;
 
 type Located<T> = T & { location: { lat: number; lng: number } };
 
@@ -88,6 +96,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   isWholeTrip = false,
   onActivitySelect,
   onBaseSelect,
+  storyKeys = null,
 }) => {
   const { state, dispatch } = useAppStateContext();
   const createActivityMutation = useCreateActivity(tripData.trip_id ?? '');
@@ -110,6 +119,13 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const entryLat = selectedEntry?.place?.lat;
   const entryLng = selectedEntry?.place?.lng;
   const entryPosition = typeof entryLat === 'number' && typeof entryLng === 'number' ? { lat: entryLat, lng: entryLng } : null;
+
+  // Looked up on each change of the trip, so an edited or deleted event never leaves an old marker.
+  const storyEvents = useMemo(() => {
+    if (!storyKeys) return [];
+    const events = new Map(buildJournalDays(tripData, 'trip').flatMap((day) => day.events.map((event) => [eventKey(event), event])));
+    return storyKeys.flatMap((key) => events.get(key) ?? []);
+  }, [storyKeys, tripData]);
 
   // Map layer state - initialize from localStorage
   const [mapType, setMapType] = useState<MapTypeId>(() => {
@@ -134,7 +150,9 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const previousSelectedActivityRef = useRef<string | null>(null);
   const previousCurrentBaseRef = useRef<string | null>(null);
   const pannedEntryRef = useRef<string | null>(null);
-  const wasWholeTripRef = useRef(false);
+  const mode = isWholeTrip ? 'whole-trip' : storyKeys ? 'story' : 'trip-page';
+  const previousModeRef = useRef<typeof mode>('trip-page');
+  const followedKeysRef = useRef<string[] | null>(null);
 
   // Cinematic stop-hop: cancel handle for the in-flight camera fly, plus the
   // pulse/halo/trail markers drawn along the leg while it travels.
@@ -167,8 +185,8 @@ export const MapContainer: React.FC<MapContainerProps> = ({
       placesServiceRef.current = PlacesService.getInstance();
       placesServiceRef.current.initialize(map);
 
-      // Fit map to show all stops
-      if (tripData?.stops && tripData.stops.length > 0) {
+      // Fit map to show all stops. Not over the full journal, whose view is on its way.
+      if (mode === 'trip-page' && tripData?.stops && tripData.stops.length > 0) {
         const bounds = new window.google.maps.LatLngBounds();
         for (const point of tripPoints(tripData.stops)) {
           bounds.extend(point);
@@ -176,7 +194,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         map.fitBounds(bounds);
       }
     },
-    [tripData?.stops]
+    [mode, tripData?.stops]
   );
 
   const onUnmount = useCallback(() => {
@@ -296,14 +314,15 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   // Every path publishes the landing; a cancelled hop never reaches onDone, so only the
   // active hop can, and going A -> B -> A before B lands still waits for A's own landing.
   const animateStopHop = useCallback(
-    (from: LatLng | null, to: LatLng, stopId: string) => {
+    (from: LatLng | null, to: LatLng, stopId: string, storyView?: Camera | null) => {
+      const view = storyView ?? { center: to, zoom: PLACE_ZOOM_LEVEL };
       if (!mapInstance) {
         setLandedStopId(stopId);
         return;
       }
 
       if (prefersReducedMotion) {
-        applyCamera(to, PLACE_ZOOM_LEVEL);
+        applyCamera(view.center, view.zoom);
         setLandedStopId(stopId);
         return;
       }
@@ -319,13 +338,17 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         startTravelViz(mapInstance, from);
       }
 
+      // An arc on top of a wide change of zoom would overshoot it.
+      const isZooming = Boolean(storyView) && Math.abs(view.zoom - fromZoom) > 1;
+
       travelCancelRef.current = flyCamera({
+        arcDepth: isZooming ? 0 : undefined,
         from: fromCam,
-        to,
+        to: view.center,
         fromZoom,
-        toZoom: PLACE_ZOOM_LEVEL,
+        toZoom: view.zoom,
         onFrame: (center, zoom, e) => {
-          applyCamera(center, zoom);
+          applyCamera(isZooming ? glideCenter(fromCam, view.center, fromZoom, view.zoom, zoom, e) : center, zoom);
           const viz = travelVizRef.current;
           if (from && viz) {
             const point: LatLng = {
@@ -347,61 +370,77 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         },
       });
     },
-    [mapInstance, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
+    [mapInstance, prefersReducedMotion, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
   );
 
-  // The end of the full journal: the camera steps back from the last place read to the whole
-  // trip. Once the trip is over, the pulse then travels the route one time from start to finish.
-  const showWholeTrip = useCallback(
-    (route: LatLng[]) => {
+  // Moves to a view while what is on screen glides to its spot in it. Ends a flight on the way,
+  // and publishes the landing that flight now never reaches.
+  const glideTo = useCallback(
+    ({ center: to, zoom: toZoom }: Camera, onDone?: () => void, duration?: number) => {
       if (!mapInstance) return;
       clearTravelViz();
-      // This can cut a hop short, and only a finished hop publishes its landing.
       setLandedStopId(currentBaseId);
-      const { clientWidth, clientHeight } = mapInstance.getDiv();
-      const { center: to, zoom: toZoom } = overviewCamera(tripPoints(tripData.stops), clientWidth, clientHeight);
       if (prefersReducedMotion) {
         applyCamera(to, toZoom);
         return;
       }
       const startCenter = mapInstance.getCenter();
       const from = startCenter ? { lat: startCenter.lat(), lng: startCenter.lng() } : to;
+      const fromZoom = mapInstance.getZoom() ?? toZoom;
       travelCancelRef.current = flyCamera({
         arcDepth: 0,
-        duration: PULL_BACK_MS,
+        duration,
         from,
         to,
-        fromZoom: mapInstance.getZoom() ?? PLACE_ZOOM_LEVEL,
+        fromZoom,
         toZoom,
-        onFrame: (_, zoom, e) => applyCamera(pullBackCenter(from, to, zoom, toZoom, e), zoom),
+        onFrame: (_, zoom, e) => applyCamera(glideCenter(from, to, fromZoom, toZoom, zoom, e), zoom),
         onDone: () => {
           travelCancelRef.current = null;
-          if (route.length < 2) return;
-          startTravelViz(mapInstance, route[0]);
-          // It runs along the drawn route, so it is a shade deeper to show.
-          travelVizRef.current?.trail.setOptions({ strokeColor: RETRACE_COLOR, strokeWeight: 5 });
-          // The camera stays where it is; only the clock of the flight is used.
-          travelCancelRef.current = flyCamera({
-            duration: RETRACE_MS,
-            from: to,
-            to,
-            fromZoom: toZoom,
-            toZoom,
-            onFrame: (_, __, e) => {
-              const viz = travelVizRef.current;
-              const walked = pathUpTo(route, e);
-              const point = walked[walked.length - 1];
-              viz?.dot.setPosition(point);
-              viz?.halo.setPosition(point);
-              viz?.trail.setPath(walked);
-            },
-            onDone: fadeOutTravelViz,
-          });
+          onDone?.();
         },
       });
     },
-    [mapInstance, currentBaseId, tripData.stops, prefersReducedMotion, applyCamera, clearTravelViz, fadeOutTravelViz, startTravelViz]
+    [mapInstance, currentBaseId, prefersReducedMotion, applyCamera, clearTravelViz]
   );
+
+  // The view of a mode, for the size the map has now. Null when the mode has none of its own.
+  const modeView = (): Camera | null => {
+    const points = mode === 'whole-trip' ? tripPoints(tripData.stops) : storyEvents.flatMap((event) => eventPlace(event) ?? []);
+    if (!mapInstance || points.length === 0) return null;
+    const { clientWidth, clientHeight } = mapInstance.getDiv();
+    if (mode === 'whole-trip') return overviewCamera(points, clientWidth, clientHeight);
+    return overviewCamera(points, clientWidth, clientHeight, {
+      labelPx: Math.min(STORY_LABEL_PX, clientWidth * 0.4),
+      maxZoom: points.length > 1 ? STORY_MAX_ZOOM : PLACE_ZOOM_LEVEL,
+    });
+  };
+
+  // The end of the full journal: the camera steps back from the last place read to the whole
+  // trip. Once the trip is over, the pulse then travels the route one time from start to finish.
+  const retrace = (route: LatLng[], view: Camera) => {
+    if (!mapInstance || route.length < 2) return;
+    startTravelViz(mapInstance, route[0]);
+    // It runs along the drawn route, so it is a shade deeper to show.
+    travelVizRef.current?.trail.setOptions({ strokeColor: RETRACE_COLOR, strokeWeight: 5 });
+    // The camera stays where it is; only the clock of the flight is used.
+    travelCancelRef.current = flyCamera({
+      duration: RETRACE_MS,
+      from: view.center,
+      to: view.center,
+      fromZoom: view.zoom,
+      toZoom: view.zoom,
+      onFrame: (_, __, e) => {
+        const viz = travelVizRef.current;
+        const walked = pathUpTo(route, e);
+        const point = walked[walked.length - 1];
+        viz?.dot.setPosition(point);
+        viz?.halo.setPosition(point);
+        viz?.trail.setPath(walked);
+      },
+      onDone: fadeOutTravelViz,
+    });
+  };
 
   // MapMarker reports the hovered marker's viewport rect (mouse only). The card is
   // position: fixed, so the rect's bottom centre is exactly what it needs.
@@ -496,22 +535,33 @@ export const MapContainer: React.FC<MapContainerProps> = ({
     fetchRoute();
   }, [isMapLoaded, tripData?.stops]);
 
-  // Before the hop effect on purpose: leaving the overview forgets the stop, so that effect
-  // flies back to it, or to the place selected in it.
+  // The camera effects run in this order in a commit, and each marks what it dealt with for the
+  // ones below, so one change is one camera move: mode, hop, story, selection, entry.
   useEffect(() => {
-    if (!isMapLoaded || isWholeTrip === wasWholeTripRef.current) return;
-    wasWholeTripRef.current = isWholeTrip;
-    if (!isWholeTrip) {
-      previousCurrentBaseRef.current = null;
+    const previous = previousModeRef.current;
+    if (!isMapLoaded || mode === previous) return;
+    previousModeRef.current = mode;
+    if (mode !== 'whole-trip') {
+      // Out of a wider view: forget the stop, so the hop below flies back to it or to what is selected in it.
+      if (previous !== 'trip-page') {
+        previousCurrentBaseRef.current = null;
+      }
       return;
     }
+    const view = modeView();
+    if (!view) return;
     const isOver = tripData.stops.every((stop) => getStopTimeStatus(stop, today) === 'past');
     const route = directionsResponse?.routes[0]?.overview_path ?? routeFallback;
-    showWholeTrip(isOver ? route.map((point) => ({ lat: point.lat(), lng: point.lng() })) : []);
-  }, [isWholeTrip, isMapLoaded, tripData.stops, today, directionsResponse, routeFallback, showWholeTrip]);
+    const path = isOver ? route.map((point) => ({ lat: point.lat(), lng: point.lng() })) : [];
+    glideTo(view, () => retrace(path, view), PULL_BACK_MS);
+  }, [mode, isMapLoaded, tripData.stops, today, directionsResponse, routeFallback, glideTo]);
 
   // The only caller of animateStopHop: switching stops reads as a journey rather than a jump.
   useEffect(() => {
+    if (mode === 'whole-trip') {
+      previousCurrentBaseRef.current = currentBaseId;
+      return;
+    }
     if (currentBaseId && currentBaseId !== previousCurrentBaseRef.current && isMapLoaded) {
       // Fly from the stop we came from to the one just selected.
       const previousStop = tripData?.stops?.find((stop) => stop.stop_id === previousCurrentBaseRef.current);
@@ -530,14 +580,32 @@ export const MapContainer: React.FC<MapContainerProps> = ({
         const target = picked?.location ?? entryPosition ?? (currentStop.accommodation?.location || currentStop.location);
         const origin = previousStop ? previousStop.accommodation?.location || previousStop.location : null;
         setLandedStopId(null);
-        animateStopHop(origin ? { lat: origin.lat, lng: origin.lng } : null, { lat: target.lat, lng: target.lng }, currentBaseId);
+        followedKeysRef.current = storyKeys;
+        animateStopHop(
+          origin ? { lat: origin.lat, lng: origin.lng } : null,
+          { lat: target.lat, lng: target.lng },
+          currentBaseId,
+          mode === 'story' ? modeView() : null
+        );
       }
 
       previousCurrentBaseRef.current = currentBaseId;
     }
-  }, [currentBaseId, isMapLoaded, isWholeTrip, tripData?.stops, animateStopHop]);
+  }, [currentBaseId, isMapLoaded, mode, tripData?.stops, animateStopHop]);
+
+  // One follow in the full journal is one new list, and one move. An edit changes the events, not the list.
+  useEffect(() => {
+    if (!isMapLoaded || mode !== 'story' || storyKeys === followedKeysRef.current) return;
+    followedKeysRef.current = storyKeys;
+    const view = modeView();
+    if (view) glideTo(view);
+  }, [storyKeys, mode, isMapLoaded, glideTo]);
 
   useEffect(() => {
+    if (mode !== 'trip-page') {
+      previousSelectedActivityRef.current = selectedActivityId;
+      return;
+    }
     // Center and zoom when activity selection changes
     if (selectedActivityId && selectedActivityId !== previousSelectedActivityRef.current && isMapLoaded) {
       // Find the current base from tripData
@@ -557,18 +625,42 @@ export const MapContainer: React.FC<MapContainerProps> = ({
     } else if (!selectedActivityId) {
       previousSelectedActivityRef.current = null;
     }
-  }, [selectedActivityId, isMapLoaded, currentBaseId, tripData?.stops, centerAndZoomOnLocation]);
+  }, [selectedActivityId, isMapLoaded, mode, currentBaseId, tripData?.stops, centerAndZoomOnLocation]);
 
   // Pan to the selected journal entry once per selection, as for an activity.
   const entryId = entryPosition ? state.selectedJournalEntry : null;
   useEffect(() => {
-    if (!entryId) {
-      pannedEntryRef.current = null;
+    if (!entryId || mode !== 'trip-page') {
+      pannedEntryRef.current = entryId;
     } else if (entryLat !== undefined && entryLng !== undefined && isMapLoaded && entryId !== pannedEntryRef.current) {
       centerAndZoomOnLocation(entryLat, entryLng);
       pannedEntryRef.current = entryId;
     }
-  }, [entryId, entryLat, entryLng, isMapLoaded, centerAndZoomOnLocation]);
+  }, [entryId, entryLat, entryLng, isMapLoaded, mode, centerAndZoomOnLocation]);
+
+  // A new size cuts the view short, so it is fitted again at once. That ends a flight or a retrace where it stands.
+  const refitRef = useRef(() => {});
+  refitRef.current = () => {
+    const view = mode === 'trip-page' ? null : modeView();
+    if (!view) return;
+    clearTravelViz();
+    setLandedStopId(currentBaseId);
+    applyCamera(view.center, view.zoom);
+  };
+  useEffect(() => {
+    if (!mapInstance) return;
+    const div = mapInstance.getDiv();
+    let size = `${div.clientWidth}x${div.clientHeight}`;
+    // Observed here because Google fires no event for it. The first call only reports the size it starts with.
+    const observer = new ResizeObserver(() => {
+      const next = `${div.clientWidth}x${div.clientHeight}`;
+      if (next === size) return;
+      size = next;
+      refitRef.current();
+    });
+    observer.observe(div);
+    return () => observer.disconnect();
+  }, [mapInstance]);
 
   // A boolean, so React skips the re-render on the fractional-zoom frames of a hop.
   useEffect(() => {
@@ -738,9 +830,27 @@ export const MapContainer: React.FC<MapContainerProps> = ({
   const currentBase = tripData?.stops?.find((stop) => stop.stop_id === currentBaseId);
 
   // Enriched first, so the marker, its title and the hover card all use the inferred type.
-  const placedActivities = (currentBase?.activities ?? []).filter(hasLocation).map(enrichActivityWithType).filter(hasLocation);
-  const placedWaypoints = (currentBase?.scenic_waypoints ?? []).filter(hasLocation);
-  const nextActivityId = partitionByVisit(placedActivities, placedWaypoints).planned[0]?.activity_id;
+  // The neighbours of the event being read can be in another stop.
+  const isInStory = (key: string) => mode === 'story' && (storyKeys?.includes(key) ?? false);
+  const visitsElsewhere = (itemKind: 'activity' | 'waypoint') =>
+    mode === 'story'
+      ? storyEvents.flatMap((event) =>
+          event.kind === 'visit' && event.itemKind === itemKind && event.stopId !== currentBaseId ? [event.item] : []
+        )
+      : [];
+  const placedActivities = [...(currentBase?.activities ?? []), ...(visitsElsewhere('activity') as Activity[])]
+    .filter(hasLocation)
+    .map(enrichActivityWithType)
+    .filter(hasLocation);
+  const placedWaypoints = [...(currentBase?.scenic_waypoints ?? []), ...(visitsElsewhere('waypoint') as ScenicWaypoint[])].filter(
+    hasLocation
+  );
+  // The selected entry, and in the full journal its neighbours. None in the overview.
+  const storyEntries = mode === 'story' ? storyEvents.flatMap((event) => (event.kind === 'entry' ? [event.entry] : [])) : [];
+  const isEntryShown = selectedEntry && entryPosition && !isWholeTrip && !storyEntries.includes(selectedEntry);
+  const entryPins = isEntryShown ? [...storyEntries, selectedEntry] : storyEntries;
+  // "Next" is the plan's. Beside the journal it would name another place than the next one on the page.
+  const nextActivityId = mode === 'story' ? undefined : partitionByVisit(placedActivities, placedWaypoints).planned[0]?.activity_id;
   // In the overview a selected pin would cover its own stop.
   const shownSelectionId = isWholeTrip ? null : selectedActivityId;
   const showPlaces = Boolean(currentBase) && landedStopId === currentBaseId;
@@ -847,7 +957,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
               const isSelected = activity.activity_id === shownSelectionId;
               const isNext = activity.activity_id === nextActivityId;
               const { color, Glyph } = getActivityMarker(activity.activity_type);
-              const asDot = isZoomedOut && !isSelected;
+              const asDot = isZoomedOut && !isSelected && !isInStory(`activity:${activity.activity_id}`);
               let zIndex = 20;
               if (isSelected) zIndex = 40;
               else if (isDone) zIndex = 15;
@@ -887,7 +997,7 @@ export const MapContainer: React.FC<MapContainerProps> = ({
               const { lat, lng } = waypoint.location;
               const isDone = Boolean(activityStatus[waypoint.activity_id] || waypoint.status?.done);
               const isSelected = waypoint.activity_id === shownSelectionId;
-              const asDot = isZoomedOut && !isSelected;
+              const asDot = isZoomedOut && !isSelected && !isInStory(`waypoint:${waypoint.activity_id}`);
               let zIndex = 20;
               if (isSelected) zIndex = 40;
               else if (isDone) zIndex = 15;
@@ -918,18 +1028,24 @@ export const MapContainer: React.FC<MapContainerProps> = ({
               );
             })}
 
-          {/* The selected journal entry: one marker, above the selected activity */}
-          {selectedEntry && entryPosition && !isWholeTrip && (
-            <MapMarker
-              centred
-              key={`journal-entry-${selectedEntry.entry_id}`}
-              position={entryPosition}
-              title={`${selectedEntry.title}, journal entry`}
-              zIndex={40}
-            >
-              <JournalFace name={selectedEntry.title} />
-            </MapMarker>
-          )}
+          {/* The selected journal entry sits above the selected activity */}
+          {entryPins.map((entry) => {
+            const { lat, lng } = entry.place ?? {};
+            if (lat === undefined || lng === undefined) return null;
+            const isSelected = entry === selectedEntry;
+            return (
+              <MapMarker
+                centred
+                key={`journal-entry-${entry.entry_id}`}
+                onClick={mode === 'story' ? () => onActivitySelect(entry.entry_id) : undefined}
+                position={{ lat, lng }}
+                title={`${entry.title}, journal entry`}
+                zIndex={isSelected ? 40 : 20}
+              >
+                <JournalFace isSelected={isSelected} name={entry.title} />
+              </MapMarker>
+            );
+          })}
 
           {/* POI search results: a quiet disc that never competes with the trip's own markers */}
           {state.poiSearch.results.map((poi) => (

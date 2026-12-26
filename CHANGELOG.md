@@ -4,9 +4,27 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-26
+
 ### Added
 
+- **Set the width of the map.** In the full journal the text now takes 60% of the window and the map 40%. Drag the line between them, or select it and use the arrow keys, to give the map from 25% to 60%. Your browser remembers the width. The text or photo you are reading stays in place while the width changes.
+- **See where you came from and where you go next.** The map now zooms so that the place before, the place you are reading about and the place after are all in view. On a day you changed city, it zooms out to show both. Click the marker of an entry beside yours to read it.
 - **The journal has an ending.** At the bottom of the full journal, the map pulls back from the last place to the whole trip. When the trip is over, a pulse travels the route once from start to finish. A trip still under way says "so far" and retraces nothing. A link takes you back to the first day. With reduced motion on, the map goes straight to the whole trip.
+
+### Changed
+
+- The "Next" tag on the map is hidden in the full journal. It marks the next place in your plan, which is not the next one you are about to read.
+- "Back to map" returns to the last place at the map's usual zoom.
+
+### Fixed
+
+- If you scrolled right after a click in the full journal, the map could stay on the event you clicked. Now it follows you.
+- When you turn on reduced motion while the app is open, flights between stops stop at once. Before, they went on until you reloaded.
+
+### Upgrade notes
+
+- No database change. The offline cache key stays `phase5-v1`, so ticks waiting to sync survive the update.
 
 ## [4.1.0] - 2026-12-24
 

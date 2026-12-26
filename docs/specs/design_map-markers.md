@@ -42,7 +42,8 @@ Driver calls (reviewable):
 | Activity | 30px circle + short tail, family color, white 16px glyph | 38x39, tip at bottom centre (default anchor) | hover: lift 2px, deeper shadow · selected: 1.15x, sky-600 outline, name pill · done: muted fill, gray-800 glyph, emerald check, lower z · next: "Next" tab |
 | Scenic waypoint | 18px rounded diamond, violet, white 12px mountains glyph | 26x26, centred (`anchorTop: '-50%'`) | selected: sky ring · done: muted, gray-800 glyph, check |
 | POI search result | 26px white circle, slate-300 border, 14px glyph in alpine-teal-deep | 26x26, centred | no selected state · collision `OPTIONAL_AND_HIDES_LOWER_PRIORITY` |
-| Dot (zoomed out, below zoom 11) | activity: 11px circle; waypoint: 9px diamond; item's color, white 2px border | 11x11 / 9x9, centred | done: hollow (white fill, 2px border in the item's color). A selected item never becomes a dot |
+| Journal entry | 30px teal hexagon, white note-and-pencil glyph | 44x44, centred | selected: sky-600 outline and name pill. Without them it is a neighbour of the event being read in the full journal |
+| Dot (zoomed out, below zoom 11) | activity: 11px circle; waypoint: 9px diamond; item's color, white 2px border | 11x11 / 9x9, centred | done: hollow (white fill, 2px border in the item's color). A selected item never becomes a dot. Neither do the events before and after it in the full journal |
 
 The travel pulse dot, halo and trail of the stop hop stay legacy `google.maps.Marker`/`Polyline` (they still work with a Map ID).
 
@@ -793,3 +794,5 @@ Also: T1's acceptance no longer cites nonexistent TimelineStrip tests, T2's `rg`
 Implementation review (driver, after T2):
 - A selected face mounted from an overview dot waited out its entrance stagger (up to 450ms). `.mk.mk-enter.is-selected` now has no delay.
 - The browser gate found the route re-fit described under **Route** above. The bug predates this work, but the dot tier made it hide the done motion. Fixed with `preserveViewport`, plus a test that fails without it.
+
+Full journal (4.2.0): `JournalFace` gains `isSelected`, and `MapContainer` keeps the previous, current and next event as full markers at any zoom. See [design_full-journal.md](design_full-journal.md#the-three-places).
