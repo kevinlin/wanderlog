@@ -401,8 +401,6 @@ Forms, on `ItemModalShell` with no native `min`/`max` (the Phase 4 reason applie
 
 Base and auth are the same as the [todos contract](design_trip-todos.md#hermes-api-contract-stable): every request sends `apikey: $SUPABASE_ANON_KEY` and `Authorization: Bearer $TOKEN`, using a session token for Hermes's own account. Sign in at the start of each run.
 
-**Known deviation (2026-12-26).** Hermes's photo upload script sends files to Storage with the service-role key, which skips RLS. Its table reads and writes use the session token. The contract stays as written: the `journal_insert` policy already lets a signed-in account upload to the bucket, so the script should send `$TOKEN` and drop the key.
-
 ### What Hermes does with an input
 
 1. Work out the trip and the day, in the trip's timezone. Capture only into a trip that has stops. A trip with no stops shows no journal in the app.
@@ -688,4 +686,4 @@ Applied in M4:
 - 2026-12-04: Spec review round 2 (deep_reasoner, at the round cap, every finding accepted): Hermes resends uncertain inserts and never deletes its own uploads, plus upload and `remarks` replay rules; the sweep pages its inventory, ages whole folders, re-checks rows before deleting, and runs `--apply` only between captures; exact path check, fixed `id`/`trip_id`/paths, and no stop or item moving across trips; dates bounded to 1900-2999; field-level tidy rollback and no mid-scope refetch; offline admission stated; trip detail persisted in `error` state with data; signed URLs refetch on every reconnect; export reuse checks a SHA-256 and the source; hosted Auth gate covers project-wide signup and anonymous sign-ins; no PR before the hosted migration; a retained playable fixture.
 - 2026-12-05: 4.0.1 restyled the panel tabs as underline tabs on a light band and added To do as a third tab. The Journal count became a pill with the same accessible name. Journal and To do always use the full-height desktop panel, so a long list scrolls inside it. The search and download footer shows on Plan only.
 - 2026-12-26: 4.2.0 draws the neighbours of the entry being read in the full journal. The Journal tab still shows one entry marker.
-- 2026-12-26: The Hermes contract no longer names the password grant, and records that Hermes's photo upload uses the service-role key.
+- 2026-12-26: The Hermes contract no longer names the password grant. Hermes's photo upload sends Storage requests with its session token, under the bucket's `authenticated` policies, like its table calls.

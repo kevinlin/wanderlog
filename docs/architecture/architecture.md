@@ -14,7 +14,7 @@ Who uses Wanderlog and what it talks to. The audience is a small family sharing 
 
 ![Wanderlog — System Context](assets/01-system-context.svg)
 
-**Trust boundaries.** The browser holds the Supabase URL + anon key and the Google Maps browser key (both public, restricted by RLS and referrer). The Anthropic key and Google Geocoding key never reach the client; they live in Vercel function env only. The browser, the agent function and Hermes read and write tables under the caller's JWT, and the anon role gets no table grants. Every table has one policy, `authenticated_all`, that gives a signed-in account full access. RLS therefore keeps out anyone without a session, and it does not limit what a member can do. The service-role key skips RLS. In this repo only the migration script uses it. Hermes's photo upload script also uses it today, which is a [known deviation](../specs/design_timeline-rail.md#hermes-capture-contract-stable) from its contract.
+**Trust boundaries.** The browser holds the Supabase URL + anon key and the Google Maps browser key (both public, restricted by RLS and referrer). The Anthropic key and Google Geocoding key never reach the client; they live in Vercel function env only. The browser, the agent function and Hermes read and write tables under the caller's JWT, and the anon role gets no table grants. Every table has one policy, `authenticated_all`, that gives a signed-in account full access. RLS therefore keeps out anyone without a session, and it does not limit what a member can do. The service-role key skips RLS. In this repo only the migration script uses it.
 
 ---
 
@@ -24,7 +24,7 @@ Three runtime tiers: the browser, Vercel (static hosting plus one function), and
 
 ![Wanderlog — Runtime & Deployment Topology](assets/02-runtime-deployment.svg)
 
-**Connection paths.** Browser → Supabase directly (`supabase-js` over the anon key + user JWT). Browser → `/api/agent` with a bearer JWT for agent runs. The function → Supabase under that same JWT (RLS-scoped), → Anthropic, → Google Geocoding. Weather and the interactive map talk browser-to-provider directly; neither needs the backend. Hermes and the trip-end scripts (`pnpm export:journal`, `pnpm sweep:journal`) also call Supabase directly. The scripts sign in with a member's password. Hermes signs in to its own account by magic link and uses that JWT for tables.
+**Connection paths.** Browser → Supabase directly (`supabase-js` over the anon key + user JWT). Browser → `/api/agent` with a bearer JWT for agent runs. The function → Supabase under that same JWT (RLS-scoped), → Anthropic, → Google Geocoding. Weather and the interactive map talk browser-to-provider directly; neither needs the backend. Hermes and the trip-end scripts (`pnpm export:journal`, `pnpm sweep:journal`) also call Supabase directly. The scripts sign in with a member's password. Hermes signs in to its own account by magic link and uses that JWT for tables and Storage.
 
 ---
 
