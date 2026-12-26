@@ -1,0 +1,1109 @@
+<svg
+  aria-labelledby="t d"
+  font-family="'National Park','Avenir Next','Segoe UI',sans-serif"
+  height="1350"
+  role="img"
+  viewBox="0 0 2080 1350"
+  width="2080"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <title id="t">One trip, start to finish: the Wanderlog user journey</title>
+  <desc id="d">
+    Eight steps in three stages. Before the trip: gather ideas, shape the plan. During the trip: get a to-do nudge from Hermes, change the
+    plan by chat, tick activities so they move to the journal, send photos, rides and payments each evening. After the trip: Claude Code
+    adds photos from the library and builds the trip film. Four layers under the landscape show which part of Wanderlog each step touches:
+    journal, plan, stops and to do.
+  </desc>
+  <style>
+  @font-face {
+    font-family: "National Park";
+    font-weight: 200 800;
+    src: url(data:font/woff2;base64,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)
+      format("woff2");
+  }
+  </style>
+  <defs>
+    <linearGradient id="sky" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#FFDDBB" />
+      <stop offset=".16" stop-color="#FFE9CF" />
+      <stop offset=".34" stop-color="#BFE6F2" />
+      <stop offset=".5" stop-color="#A2D7EE" />
+      <stop offset=".6" stop-color="#E3E3DA" />
+      <stop offset=".675" stop-color="#FFC597" />
+      <stop offset=".725" stop-color="#E08A7C" />
+      <stop offset=".775" stop-color="#7D4C82" />
+      <stop offset=".87" stop-color="#3A3473" />
+      <stop offset="1" stop-color="#151C45" />
+    </linearGradient>
+    <linearGradient id="far" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#E9B99A" />
+      <stop offset=".36" stop-color="#8FC3CC" />
+      <stop offset=".6" stop-color="#6FB1C4" />
+      <stop offset=".76" stop-color="#B65F66" />
+      <stop offset="1" stop-color="#252A5C" />
+    </linearGradient>
+    <linearGradient id="mid" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#C6A184" />
+      <stop offset=".34" stop-color="#5FA79B" />
+      <stop offset=".6" stop-color="#4C9A92" />
+      <stop offset=".77" stop-color="#7E4459" />
+      <stop offset="1" stop-color="#1B2250" />
+    </linearGradient>
+    <linearGradient id="land" x1="0" x2="1" y1="0" y2="0">
+      <stop offset="0" stop-color="#9CC08A" />
+      <stop offset=".4" stop-color="#7DBE8D" />
+      <stop offset=".66" stop-color="#6FAE85" />
+      <stop offset=".84" stop-color="#3E6E73" />
+      <stop offset="1" stop-color="#2A4C62" />
+    </linearGradient>
+    <linearGradient id="beam" x1="1" x2="0" y1="0" y2="0">
+      <stop offset="0" stop-color="#FFF3C4" stop-opacity=".9" />
+      <stop offset="1" stop-color="#FFF3C4" stop-opacity="0" />
+    </linearGradient>
+    <marker id="aw" markerHeight="5" markerWidth="5" orient="auto" refX="6" refY="5" viewBox="0 0 10 10">
+      <path d="M0 0L10 5L0 10Z" fill="#fff" />
+    </marker>
+    <filter height="190%" id="sh" width="160%" x="-30%" y="-30%">
+      <feDropShadow dx="0" dy="8" flood-color="#0F2E33" flood-opacity=".16" stdDeviation="12" />
+    </filter>
+    <marker id="ar" markerHeight="5" markerWidth="5" orient="auto-start-reverse" refX="8" refY="5" viewBox="0 0 10 10">
+      <path d="M0 0L10 5L0 10Z" fill="#0F2E33" />
+    </marker>
+  </defs>
+  <rect fill="url(#sky)" height="1350" rx="0" width="2080" x="0" y="0" />
+  <circle cx="118" cy="600" fill="#FFF4DC" opacity=".45" r="150" />
+  <circle cx="118" cy="600" fill="#FFC46B" r="96" />
+  <circle cx="1665" cy="331" fill="#FFFFFF" opacity="0.7" r="1.6" />
+  <circle cx="1890" cy="413" fill="#FFFFFF" opacity="0.95" r="2.2" />
+  <circle cx="1933" cy="281" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1717" cy="502" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="1833" cy="394" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="2041" cy="277" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="1886" cy="562" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1896" cy="376" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1844" cy="429" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1808" cy="559" fill="#FFFFFF" opacity="0.7" r="1.6" />
+  <circle cx="1716" cy="158" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="2049" cy="423" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="1983" cy="258" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1913" cy="51" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1684" cy="240" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="1899" cy="310" fill="#FFFFFF" opacity="0.7" r="1.6" />
+  <circle cx="1846" cy="447" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="1863" cy="582" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="1873" cy="328" fill="#FFFFFF" opacity="0.5" r="2.2" />
+  <circle cx="1987" cy="526" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1863" cy="235" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1790" cy="624" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1917" cy="536" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="1963" cy="312" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1839" cy="479" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="2067" cy="29" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="1923" cy="232" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1866" cy="598" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1874" cy="536" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="2026" cy="428" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1996" cy="563" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="1902" cy="499" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1906" cy="88" fill="#FFFFFF" opacity="0.95" r="2.2" />
+  <circle cx="1722" cy="39" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="1652" cy="573" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="2059" cy="393" fill="#FFFFFF" opacity="0.7" r="1.6" />
+  <circle cx="1859" cy="519" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="2037" cy="573" fill="#FFFFFF" opacity="0.5" r="1.6" />
+  <circle cx="1819" cy="258" fill="#FFFFFF" opacity="0.5" r="2.2" />
+  <circle cx="1824" cy="146" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="2044" cy="416" fill="#FFFFFF" opacity="0.5" r="1.6" />
+  <circle cx="2056" cy="150" fill="#FFFFFF" opacity="0.7" r="1.6" />
+  <circle cx="1710" cy="431" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="2067" cy="266" fill="#FFFFFF" opacity="0.7" r="1.6" />
+  <circle cx="1837" cy="454" fill="#FFFFFF" opacity="0.95" r="2.2" />
+  <circle cx="1767" cy="615" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1965" cy="527" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1760" cy="514" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="2043" cy="410" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="2011" cy="297" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1687" cy="113" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1910" cy="346" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <circle cx="1986" cy="637" fill="#FFFFFF" opacity="0.95" r="1.2" />
+  <circle cx="1857" cy="626" fill="#FFFFFF" opacity="0.7" r="1.2" />
+  <circle cx="1853" cy="536" fill="#FFFFFF" opacity="0.7" r="2.2" />
+  <circle cx="1936" cy="629" fill="#FFFFFF" opacity="0.95" r="2.2" />
+  <circle cx="1913" cy="266" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1897" cy="447" fill="#FFFFFF" opacity="0.5" r="1.2" />
+  <circle cx="1756" cy="14" fill="#FFFFFF" opacity="0.95" r="1.6" />
+  <path d="M1990 60A44 44 0 1 0 2034 116A36 36 0 0 1 1990 60Z" fill="#FFEFC2" />
+  <g opacity="0.75" transform="translate(1000 76) scale(1.1)">
+    <path d="M-60 20A22 22 0 0 1 -52 -22A34 34 0 0 1 10 -36A28 28 0 0 1 56 -14A18 18 0 0 1 60 20Z" fill="#FFFFFF" />
+  </g>
+  <g opacity="0.6" transform="translate(1235 120) scale(0.7)">
+    <path d="M-60 20A22 22 0 0 1 -52 -22A34 34 0 0 1 10 -36A28 28 0 0 1 56 -14A18 18 0 0 1 60 20Z" fill="#FFFFFF" />
+  </g>
+  <g opacity="0.6" transform="translate(760 60) scale(0.6)">
+    <path d="M-60 20A22 22 0 0 1 -52 -22A34 34 0 0 1 10 -36A28 28 0 0 1 56 -14A18 18 0 0 1 60 20Z" fill="#FFFFFF" />
+  </g>
+  <text fill="#0F2E33" font-size="58" font-weight="800" letter-spacing="-1" text-anchor="start" x="56" y="92">
+    One trip, start to finish
+  </text>
+  <text fill="#4A4A45" font-size="22" font-weight="500" text-anchor="start" x="58" y="133">
+    A sample lake holiday. Below ground: the four parts of Wanderlog each step touches.
+  </text>
+  <path
+    d="M-20 740L65 589L159 700L273 630L341 684L427 615L569 709L699 595L814 730L929 561L1035 691L1153 630L1277 701L1366 633L1499 709L1620 560L1741 679L1837 567L1937 678L2071 627L2147 726L2100 1000L-20 1000Z"
+    fill="url(#far)"
+  />
+  <path
+    d="M-20 790L56 680L142 784L192 697L256 753L344 683L424 760L481 693L539 749L591 671L644 759L712 695L809 789L861 665L938 786L1043 663L1098 771L1155 700L1238 783L1326 715L1385 753L1456 694L1539 768L1609 717L1699 746L1803 680L1872 773L1959 679L2015 779L2084 689L2178 767L2100 1000L-20 1000Z"
+    fill="url(#mid)"
+  />
+  <path
+    d="M-40.0 850.0C5.0 846.0 146.7 833.3 230.0 826.0C313.3 818.7 383.3 804.0 460.0 806.0C536.7 808.0 613.3 837.0 690.0 838.0C766.7 839.0 843.3 820.0 920.0 812.0C996.7 804.0 1073.3 790.0 1150.0 790.0C1226.7 790.0 1303.3 803.7 1380.0 812.0C1456.7 820.3 1533.3 838.3 1610.0 840.0C1686.7 841.7 1755.0 828.7 1840.0 822.0C1925.0 815.3 2073.3 803.7 2120.0 800.0L2120 1000L-40 1000Z"
+    fill="url(#land)"
+  />
+  <path
+    d="M-40.0 880.0C19.8 880.0 220.8 880.0 319.0 880.0C417.2 880.0 472.3 880.0 549.0 880.0C625.7 880.0 702.3 880.0 779.0 880.0C855.7 880.0 932.3 880.0 1009.0 880.0C1085.7 880.0 1162.3 880.0 1239.0 880.0C1315.7 880.0 1392.3 880.0 1469.0 880.0C1545.7 880.0 1622.3 880.0 1699.0 880.0C1775.7 880.0 1858.8 880.0 1929.0 880.0C1999.2 880.0 2088.2 880.0 2120.0 880.0L2120 1350L-40 1350Z"
+    fill="#D1452F"
+  />
+  <path
+    d="M-40.0 880.0C19.8 880.0 220.8 880.0 319.0 880.0C417.2 880.0 472.3 880.0 549.0 880.0C625.7 880.0 702.3 880.0 779.0 880.0C855.7 880.0 932.3 880.0 1009.0 880.0C1085.7 880.0 1162.3 880.0 1239.0 880.0C1315.7 880.0 1392.3 880.0 1469.0 880.0C1545.7 880.0 1622.3 880.0 1699.0 880.0C1775.7 880.0 1858.8 880.0 1929.0 880.0C1999.2 880.0 2088.2 880.0 2120.0 880.0"
+    fill="none"
+    opacity=".35"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2.5"
+  />
+  <path
+    d="M-40.0 957.2C19.8 958.5 220.8 966.1 319.0 965.2C417.2 964.3 472.3 951.9 549.0 952.0C625.7 952.1 702.3 963.2 779.0 965.8C855.7 968.4 932.3 957.9 1009.0 967.6C1085.7 977.4 1162.3 1005.3 1239.0 1024.3C1315.7 1043.3 1392.3 1065.0 1469.0 1081.8C1545.7 1098.5 1622.3 1115.1 1699.0 1124.8C1775.7 1134.6 1858.8 1136.3 1929.0 1140.2C1999.2 1144.1 2088.2 1146.9 2120.0 1148.2L2120 1350L-40 1350Z"
+    fill="#117A68"
+  />
+  <path
+    d="M-40.0 957.2C19.8 958.5 220.8 966.1 319.0 965.2C417.2 964.3 472.3 951.9 549.0 952.0C625.7 952.1 702.3 963.2 779.0 965.8C855.7 968.4 932.3 957.9 1009.0 967.6C1085.7 977.4 1162.3 1005.3 1239.0 1024.3C1315.7 1043.3 1392.3 1065.0 1469.0 1081.8C1545.7 1098.5 1622.3 1115.1 1699.0 1124.8C1775.7 1134.6 1858.8 1136.3 1929.0 1140.2C1999.2 1144.1 2088.2 1146.9 2120.0 1148.2"
+    fill="none"
+    opacity=".35"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2.5"
+  />
+  <path
+    d="M-40.0 1124.5C19.8 1125.9 220.8 1134.8 319.0 1132.5C417.2 1130.3 472.3 1113.8 549.0 1111.0C625.7 1108.2 702.3 1110.8 779.0 1115.5C855.7 1120.2 932.3 1128.7 1009.0 1139.2C1085.7 1149.7 1162.3 1169.5 1239.0 1178.6C1315.7 1187.8 1392.3 1187.4 1469.0 1194.0C1545.7 1200.6 1622.3 1213.7 1699.0 1218.4C1775.7 1223.1 1858.8 1220.1 1929.0 1222.1C1999.2 1224.0 2088.2 1228.7 2120.0 1230.1L2120 1350L-40 1350Z"
+    fill="#2D64C8"
+  />
+  <path
+    d="M-40.0 1124.5C19.8 1125.9 220.8 1134.8 319.0 1132.5C417.2 1130.3 472.3 1113.8 549.0 1111.0C625.7 1108.2 702.3 1110.8 779.0 1115.5C855.7 1120.2 932.3 1128.7 1009.0 1139.2C1085.7 1149.7 1162.3 1169.5 1239.0 1178.6C1315.7 1187.8 1392.3 1187.4 1469.0 1194.0C1545.7 1200.6 1622.3 1213.7 1699.0 1218.4C1775.7 1223.1 1858.8 1220.1 1929.0 1222.1C1999.2 1224.0 2088.2 1228.7 2120.0 1230.1"
+    fill="none"
+    opacity=".35"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2.5"
+  />
+  <path
+    d="M-40.0 1269.7C19.8 1271.1 220.8 1285.0 319.0 1277.7C417.2 1270.5 472.3 1236.9 549.0 1226.2C625.7 1215.5 702.3 1210.2 779.0 1213.7C855.7 1217.2 932.3 1237.2 1009.0 1247.3C1085.7 1257.4 1162.3 1269.3 1239.0 1274.5C1315.7 1279.6 1392.3 1275.5 1469.0 1278.2C1545.7 1280.9 1622.3 1289.3 1699.0 1290.9C1775.7 1292.4 1858.8 1286.8 1929.0 1287.5C1999.2 1288.3 2088.2 1294.2 2120.0 1295.5L2120 1350L-40 1350Z"
+    fill="#F6BC45"
+  />
+  <path
+    d="M-40.0 1269.7C19.8 1271.1 220.8 1285.0 319.0 1277.7C417.2 1270.5 472.3 1236.9 549.0 1226.2C625.7 1215.5 702.3 1210.2 779.0 1213.7C855.7 1217.2 932.3 1237.2 1009.0 1247.3C1085.7 1257.4 1162.3 1269.3 1239.0 1274.5C1315.7 1279.6 1392.3 1275.5 1469.0 1278.2C1545.7 1280.9 1622.3 1289.3 1699.0 1290.9C1775.7 1292.4 1858.8 1286.8 1929.0 1287.5C1999.2 1288.3 2088.2 1294.2 2120.0 1295.5"
+    fill="none"
+    opacity=".35"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="2.5"
+  />
+  <ellipse cx="1296" cy="1232" fill="#fff" opacity=".1" rx="4.4" ry="2.5" />
+  <ellipse cx="1539" cy="1315" fill="#fff" opacity=".1" rx="2.1" ry="1.9" />
+  <ellipse cx="1962" cy="1190" fill="#fff" opacity=".1" rx="4.7" ry="1.4" />
+  <ellipse cx="976" cy="1006" fill="#fff" opacity=".1" rx="3.6" ry="2.0" />
+  <ellipse cx="27" cy="993" fill="#fff" opacity=".1" rx="2.8" ry="2.5" />
+  <ellipse cx="1593" cy="967" fill="#fff" opacity=".1" rx="4.4" ry="1.4" />
+  <ellipse cx="1284" cy="952" fill="#fff" opacity=".1" rx="2.0" ry="2.4" />
+  <ellipse cx="436" cy="992" fill="#fff" opacity=".1" rx="4.9" ry="2.4" />
+  <ellipse cx="602" cy="1332" fill="#fff" opacity=".1" rx="3.6" ry="2.1" />
+  <ellipse cx="426" cy="1323" fill="#fff" opacity=".1" rx="4.1" ry="2.6" />
+  <ellipse cx="1859" cy="1030" fill="#fff" opacity=".1" rx="3.1" ry="1.4" />
+  <ellipse cx="303" cy="924" fill="#fff" opacity=".1" rx="2.9" ry="2.0" />
+  <ellipse cx="7" cy="1203" fill="#fff" opacity=".1" rx="3.0" ry="1.6" />
+  <ellipse cx="1703" cy="1113" fill="#fff" opacity=".1" rx="2.9" ry="1.9" />
+  <ellipse cx="1466" cy="920" fill="#fff" opacity=".1" rx="4.9" ry="1.2" />
+  <ellipse cx="1560" cy="1279" fill="#fff" opacity=".1" rx="2.1" ry="2.3" />
+  <ellipse cx="762" cy="1158" fill="#fff" opacity=".1" rx="2.0" ry="1.3" />
+  <ellipse cx="376" cy="1330" fill="#fff" opacity=".1" rx="2.6" ry="2.3" />
+  <ellipse cx="1934" cy="1324" fill="#fff" opacity=".1" rx="3.0" ry="1.7" />
+  <ellipse cx="1091" cy="1248" fill="#fff" opacity=".1" rx="2.3" ry="2.2" />
+  <ellipse cx="1658" cy="1286" fill="#fff" opacity=".1" rx="2.1" ry="2.5" />
+  <ellipse cx="190" cy="1049" fill="#fff" opacity=".1" rx="3.8" ry="2.5" />
+  <ellipse cx="707" cy="1315" fill="#fff" opacity=".1" rx="3.6" ry="1.6" />
+  <ellipse cx="659" cy="975" fill="#fff" opacity=".1" rx="2.2" ry="1.4" />
+  <ellipse cx="1433" cy="1349" fill="#fff" opacity=".1" rx="2.5" ry="1.3" />
+  <ellipse cx="2052" cy="1137" fill="#fff" opacity=".1" rx="3.2" ry="1.5" />
+  <ellipse cx="1235" cy="1271" fill="#fff" opacity=".1" rx="3.4" ry="1.8" />
+  <ellipse cx="116" cy="1312" fill="#fff" opacity=".1" rx="2.1" ry="1.9" />
+  <ellipse cx="1744" cy="954" fill="#fff" opacity=".1" rx="4.2" ry="2.5" />
+  <ellipse cx="1311" cy="1253" fill="#fff" opacity=".1" rx="2.3" ry="1.8" />
+  <ellipse cx="310" cy="1279" fill="#fff" opacity=".1" rx="2.9" ry="1.8" />
+  <ellipse cx="2079" cy="1283" fill="#fff" opacity=".1" rx="4.9" ry="1.8" />
+  <ellipse cx="1015" cy="1227" fill="#fff" opacity=".1" rx="3.4" ry="1.6" />
+  <ellipse cx="840" cy="961" fill="#fff" opacity=".1" rx="3.1" ry="2.6" />
+  <ellipse cx="1996" cy="1180" fill="#fff" opacity=".1" rx="3.5" ry="1.7" />
+  <ellipse cx="185" cy="1018" fill="#fff" opacity=".1" rx="4.3" ry="2.4" />
+  <ellipse cx="752" cy="1252" fill="#fff" opacity=".1" rx="4.3" ry="2.2" />
+  <ellipse cx="1381" cy="1240" fill="#fff" opacity=".1" rx="3.1" ry="2.2" />
+  <ellipse cx="584" cy="1115" fill="#fff" opacity=".1" rx="4.3" ry="2.2" />
+  <ellipse cx="611" cy="1325" fill="#fff" opacity=".1" rx="3.9" ry="2.0" />
+  <ellipse cx="24" cy="1143" fill="#fff" opacity=".1" rx="2.8" ry="2.1" />
+  <ellipse cx="963" cy="1266" fill="#fff" opacity=".1" rx="3.9" ry="2.3" />
+  <ellipse cx="724" cy="1188" fill="#fff" opacity=".1" rx="4.2" ry="2.4" />
+  <ellipse cx="728" cy="1278" fill="#fff" opacity=".1" rx="4.6" ry="2.2" />
+  <ellipse cx="2030" cy="1330" fill="#fff" opacity=".1" rx="3.6" ry="1.9" />
+  <ellipse cx="346" cy="1275" fill="#fff" opacity=".1" rx="4.8" ry="1.9" />
+  <ellipse cx="1438" cy="1222" fill="#fff" opacity=".1" rx="4.2" ry="1.4" />
+  <ellipse cx="1623" cy="1159" fill="#fff" opacity=".1" rx="4.0" ry="1.8" />
+  <ellipse cx="1297" cy="1247" fill="#fff" opacity=".1" rx="3.9" ry="2.2" />
+  <ellipse cx="57" cy="967" fill="#fff" opacity=".1" rx="3.3" ry="2.1" />
+  <ellipse cx="456" cy="1207" fill="#fff" opacity=".1" rx="3.9" ry="1.3" />
+  <ellipse cx="981" cy="997" fill="#fff" opacity=".1" rx="2.2" ry="1.4" />
+  <ellipse cx="660" cy="977" fill="#fff" opacity=".1" rx="2.6" ry="1.2" />
+  <ellipse cx="968" cy="1067" fill="#fff" opacity=".1" rx="3.8" ry="2.0" />
+  <ellipse cx="495" cy="1306" fill="#fff" opacity=".1" rx="2.0" ry="1.8" />
+  <ellipse cx="579" cy="1081" fill="#fff" opacity=".1" rx="2.3" ry="2.4" />
+  <ellipse cx="778" cy="910" fill="#fff" opacity=".1" rx="3.8" ry="1.3" />
+  <ellipse cx="1134" cy="1049" fill="#fff" opacity=".1" rx="3.7" ry="2.5" />
+  <ellipse cx="1703" cy="1085" fill="#fff" opacity=".1" rx="4.4" ry="2.1" />
+  <ellipse cx="768" cy="959" fill="#fff" opacity=".1" rx="3.8" ry="2.0" />
+  <ellipse cx="1991" cy="1335" fill="#fff" opacity=".1" rx="3.8" ry="1.7" />
+  <ellipse cx="1858" cy="894" fill="#fff" opacity=".1" rx="2.3" ry="2.0" />
+  <ellipse cx="1280" cy="958" fill="#fff" opacity=".1" rx="3.9" ry="2.4" />
+  <ellipse cx="782" cy="1091" fill="#fff" opacity=".1" rx="2.7" ry="1.6" />
+  <ellipse cx="2023" cy="1067" fill="#fff" opacity=".1" rx="4.9" ry="2.5" />
+  <ellipse cx="1239" cy="1012" fill="#fff" opacity=".1" rx="4.9" ry="1.9" />
+  <ellipse cx="864" cy="1040" fill="#fff" opacity=".1" rx="5.0" ry="1.9" />
+  <ellipse cx="596" cy="1111" fill="#fff" opacity=".1" rx="2.4" ry="2.1" />
+  <ellipse cx="922" cy="1028" fill="#fff" opacity=".1" rx="4.3" ry="2.4" />
+  <ellipse cx="27" cy="1137" fill="#fff" opacity=".1" rx="2.8" ry="2.5" />
+  <ellipse cx="1626" cy="1006" fill="#fff" opacity=".1" rx="2.8" ry="1.4" />
+  <ellipse cx="2057" cy="1028" fill="#fff" opacity=".1" rx="3.8" ry="1.9" />
+  <ellipse cx="1341" cy="1169" fill="#fff" opacity=".1" rx="4.2" ry="1.4" />
+  <ellipse cx="1582" cy="1031" fill="#fff" opacity=".1" rx="3.6" ry="1.7" />
+  <ellipse cx="617" cy="1136" fill="#fff" opacity=".1" rx="3.4" ry="1.7" />
+  <ellipse cx="1550" cy="1163" fill="#fff" opacity=".1" rx="2.1" ry="1.6" />
+  <ellipse cx="948" cy="1312" fill="#fff" opacity=".1" rx="4.7" ry="2.0" />
+  <ellipse cx="30" cy="1249" fill="#fff" opacity=".1" rx="3.3" ry="2.0" />
+  <ellipse cx="1473" cy="1182" fill="#fff" opacity=".1" rx="3.4" ry="2.5" />
+  <ellipse cx="802" cy="1073" fill="#fff" opacity=".1" rx="4.6" ry="1.5" />
+  <ellipse cx="617" cy="1272" fill="#fff" opacity=".1" rx="2.2" ry="2.4" />
+  <ellipse cx="1445" cy="1091" fill="#fff" opacity=".1" rx="2.9" ry="2.3" />
+  <ellipse cx="1894" cy="959" fill="#fff" opacity=".1" rx="3.4" ry="2.0" />
+  <ellipse cx="1035" cy="1045" fill="#fff" opacity=".1" rx="2.5" ry="2.0" />
+  <ellipse cx="1689" cy="925" fill="#fff" opacity=".1" rx="2.7" ry="2.3" />
+  <ellipse cx="1647" cy="1197" fill="#fff" opacity=".1" rx="2.1" ry="2.2" />
+  <ellipse cx="2036" cy="1349" fill="#fff" opacity=".1" rx="4.1" ry="1.3" />
+  <ellipse cx="1751" cy="994" fill="#fff" opacity=".1" rx="3.9" ry="2.5" />
+  <ellipse cx="1482" cy="955" fill="#fff" opacity=".1" rx="2.9" ry="2.5" />
+  <ellipse cx="311" cy="1172" fill="#fff" opacity=".1" rx="3.2" ry="1.4" />
+  <ellipse cx="1295" cy="914" fill="#fff" opacity=".1" rx="2.3" ry="1.7" />
+  <ellipse cx="150" cy="920" fill="#fff" opacity=".1" rx="3.7" ry="2.2" />
+  <ellipse cx="1827" cy="955" fill="#fff" opacity=".1" rx="3.3" ry="1.6" />
+  <ellipse cx="1248" cy="1117" fill="#fff" opacity=".1" rx="4.8" ry="1.7" />
+  <ellipse cx="116" cy="1212" fill="#fff" opacity=".1" rx="2.5" ry="2.1" />
+  <ellipse cx="1052" cy="1309" fill="#fff" opacity=".1" rx="3.7" ry="2.1" />
+  <ellipse cx="548" cy="1146" fill="#fff" opacity=".1" rx="2.8" ry="2.3" />
+  <ellipse cx="1075" cy="955" fill="#fff" opacity=".1" rx="2.7" ry="1.7" />
+  <ellipse cx="1532" cy="976" fill="#fff" opacity=".1" rx="4.1" ry="2.1" />
+  <ellipse cx="177" cy="1199" fill="#fff" opacity=".1" rx="2.3" ry="1.4" />
+  <ellipse cx="1235" cy="1003" fill="#fff" opacity=".1" rx="4.6" ry="1.9" />
+  <ellipse cx="672" cy="1257" fill="#fff" opacity=".1" rx="2.1" ry="2.2" />
+  <ellipse cx="112" cy="963" fill="#fff" opacity=".1" rx="4.9" ry="2.2" />
+  <ellipse cx="464" cy="947" fill="#fff" opacity=".1" rx="4.9" ry="2.1" />
+  <ellipse cx="1707" cy="958" fill="#fff" opacity=".1" rx="3.9" ry="1.7" />
+  <ellipse cx="489" cy="1046" fill="#fff" opacity=".1" rx="3.8" ry="1.7" />
+  <ellipse cx="802" cy="956" fill="#fff" opacity=".1" rx="4.5" ry="2.1" />
+  <ellipse cx="1673" cy="1092" fill="#fff" opacity=".1" rx="4.6" ry="1.9" />
+  <ellipse cx="1233" cy="1155" fill="#fff" opacity=".1" rx="4.2" ry="1.8" />
+  <ellipse cx="202" cy="909" fill="#fff" opacity=".1" rx="2.6" ry="1.3" />
+  <ellipse cx="1850" cy="1113" fill="#fff" opacity=".1" rx="4.3" ry="1.2" />
+  <ellipse cx="978" cy="1300" fill="#fff" opacity=".1" rx="3.9" ry="1.8" />
+  <ellipse cx="968" cy="939" fill="#fff" opacity=".1" rx="2.5" ry="1.4" />
+  <ellipse cx="779" cy="1070" fill="#fff" opacity=".1" rx="4.6" ry="1.4" />
+  <ellipse cx="528" cy="1021" fill="#fff" opacity=".1" rx="2.5" ry="1.6" />
+  <ellipse cx="489" cy="1114" fill="#fff" opacity=".1" rx="2.1" ry="2.5" />
+  <ellipse cx="767" cy="1322" fill="#fff" opacity=".1" rx="4.1" ry="2.1" />
+  <ellipse cx="981" cy="1325" fill="#fff" opacity=".1" rx="2.4" ry="2.1" />
+  <ellipse cx="605" cy="1202" fill="#fff" opacity=".1" rx="4.2" ry="1.4" />
+  <ellipse cx="418" cy="905" fill="#fff" opacity=".1" rx="2.7" ry="1.3" />
+  <ellipse cx="834" cy="1338" fill="#fff" opacity=".1" rx="3.1" ry="1.6" />
+  <ellipse cx="974" cy="1023" fill="#fff" opacity=".1" rx="4.2" ry="2.2" />
+  <ellipse cx="340" cy="1004" fill="#fff" opacity=".1" rx="4.0" ry="2.5" />
+  <ellipse cx="1343" cy="1090" fill="#fff" opacity=".1" rx="4.9" ry="1.2" />
+  <ellipse cx="127" cy="1249" fill="#fff" opacity=".1" rx="3.2" ry="1.3" />
+  <ellipse cx="1141" cy="1345" fill="#fff" opacity=".1" rx="3.6" ry="1.7" />
+  <ellipse cx="195" cy="926" fill="#fff" opacity=".1" rx="4.7" ry="1.9" />
+  <ellipse cx="1946" cy="919" fill="#fff" opacity=".1" rx="2.7" ry="1.3" />
+  <ellipse cx="826" cy="921" fill="#fff" opacity=".1" rx="2.8" ry="1.8" />
+  <ellipse cx="636" cy="917" fill="#fff" opacity=".1" rx="2.1" ry="2.6" />
+  <ellipse cx="373" cy="1126" fill="#fff" opacity=".1" rx="3.2" ry="1.9" />
+  <ellipse cx="175" cy="1037" fill="#fff" opacity=".1" rx="2.3" ry="2.0" />
+  <ellipse cx="1916" cy="1167" fill="#fff" opacity=".1" rx="4.6" ry="1.5" />
+  <ellipse cx="36" cy="1140" fill="#fff" opacity=".1" rx="3.5" ry="2.0" />
+  <ellipse cx="783" cy="1179" fill="#fff" opacity=".1" rx="4.2" ry="2.5" />
+  <ellipse cx="640" cy="1099" fill="#fff" opacity=".1" rx="4.5" ry="1.5" />
+  <ellipse cx="241" cy="1036" fill="#fff" opacity=".1" rx="2.3" ry="2.3" />
+  <ellipse cx="1704" cy="1037" fill="#fff" opacity=".1" rx="2.4" ry="1.3" />
+  <ellipse cx="509" cy="932" fill="#fff" opacity=".1" rx="3.3" ry="2.0" />
+  <ellipse cx="510" cy="922" fill="#fff" opacity=".1" rx="4.1" ry="1.3" />
+  <ellipse cx="416" cy="1024" fill="#fff" opacity=".1" rx="3.1" ry="1.3" />
+  <ellipse cx="875" cy="1037" fill="#fff" opacity=".1" rx="4.3" ry="2.0" />
+  <ellipse cx="1864" cy="1192" fill="#fff" opacity=".1" rx="4.3" ry="2.0" />
+  <ellipse cx="920" cy="1266" fill="#fff" opacity=".1" rx="4.0" ry="2.5" />
+  <ellipse cx="1514" cy="1214" fill="#fff" opacity=".1" rx="2.8" ry="2.3" />
+  <ellipse cx="795" cy="953" fill="#fff" opacity=".1" rx="2.2" ry="1.4" />
+  <ellipse cx="546" cy="1202" fill="#fff" opacity=".1" rx="2.9" ry="1.3" />
+  <ellipse cx="1589" cy="1148" fill="#fff" opacity=".1" rx="2.1" ry="1.3" />
+  <ellipse cx="271" cy="1057" fill="#fff" opacity=".1" rx="4.6" ry="2.5" />
+  <ellipse cx="1273" cy="999" fill="#fff" opacity=".1" rx="3.3" ry="1.7" />
+  <path
+    d="M-40.0 880.0C19.8 880.0 220.8 880.0 319.0 880.0C417.2 880.0 472.3 880.0 549.0 880.0C625.7 880.0 702.3 880.0 779.0 880.0C855.7 880.0 932.3 880.0 1009.0 880.0C1085.7 880.0 1162.3 880.0 1239.0 880.0C1315.7 880.0 1392.3 880.0 1469.0 880.0C1545.7 880.0 1622.3 880.0 1699.0 880.0C1775.7 880.0 1858.8 880.0 1929.0 880.0C1999.2 880.0 2088.2 880.0 2120.0 880.0"
+    fill="none"
+    stroke="#6E5238"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="12"
+  />
+  <path
+    d="M-40.0 850.0C5.0 846.0 146.7 833.3 230.0 826.0C313.3 818.7 383.3 804.0 460.0 806.0C536.7 808.0 613.3 837.0 690.0 838.0C766.7 839.0 843.3 820.0 920.0 812.0C996.7 804.0 1073.3 790.0 1150.0 790.0C1226.7 790.0 1303.3 803.7 1380.0 812.0C1456.7 820.3 1533.3 838.3 1610.0 840.0C1686.7 841.7 1755.0 828.7 1840.0 822.0C1925.0 815.3 2073.3 803.7 2120.0 800.0L2120 880L-40 880Z"
+    fill="url(#land)"
+  />
+  <text fill="#FFFFFF" font-size="26" font-weight="800" text-anchor="start" x="28" y="913.6020942408377">Journal</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="start" x="28" y="934.6020942408377">
+    <tspan dy="0" x="28">What really</tspan>
+    <tspan dy="18.4" x="28">happened</tspan>
+  </text>
+  <text fill="#FFFFFF" font-size="26" font-weight="800" text-anchor="start" x="28" y="1032.8691099476441">Plan</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="start" x="28" y="1053.8691099476441">
+    <tspan dy="0" x="28">Activities and</tspan>
+    <tspan dy="18.4" x="28">scenic stops</tspan>
+  </text>
+  <text fill="#FFFFFF" font-size="26" font-weight="800" text-anchor="start" x="28" y="1197.125654450262">Stops</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="start" x="28" y="1219.125654450262">Where you stay</text>
+  <text fill="#0F2E33" font-size="26" font-weight="800" text-anchor="start" x="28" y="1307.8586387434557">To do</text>
+  <text fill="#0F2E33" font-size="16" font-weight="500" text-anchor="start" x="28" y="1329.8586387434557">Things to book</text>
+  <g transform="translate(250 870) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(268 872) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(520 855) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1010 849) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1026 847) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1190 836) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1420 858) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1C6B57" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1C6B57" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1640 883) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1F4A55" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1F4A55" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1655 882) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1F4A55" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1F4A55" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <g transform="translate(1880 868) scale(1.25)">
+    <rect fill="#6B4A32" height="6" rx="0" width="3" x="-1.5" y="-5" />
+    <polygon fill="#1F4A55" points="-9,-4 9,-4 0,-22" />
+    <polygon fill="#1F4A55" points="-7,-13 7,-13 0,-29" />
+  </g>
+  <ellipse cx="1238" cy="852" fill="#5FB3D4" rx="104" ry="15" />
+  <ellipse cx="1250" cy="849" fill="#A9DDF0" rx="62" ry="6" />
+  <g transform="translate(1262 844) scale(1)">
+    <path d="M-16 0H16L10 8H-10Z" fill="#FFFFFF" />
+    <polygon fill="#D1452F" points="-1,-3 -1,-28 13,-3" />
+    <polygon fill="#FFFFFF" points="-4,-3 -4,-21 -13,-3" />
+  </g>
+  <path
+    d="M230.0 826.0C268.3 822.7 383.3 804.0 460.0 806.0C536.7 808.0 613.3 837.0 690.0 838.0C766.7 839.0 843.3 820.0 920.0 812.0C996.7 804.0 1073.3 790.0 1150.0 790.0C1226.7 790.0 1303.3 803.7 1380.0 812.0C1456.7 820.3 1533.3 838.3 1610.0 840.0C1686.7 841.7 1755.0 828.7 1840.0 822.0C1925.0 815.3 2073.3 803.7 2120.0 800.0"
+    fill="none"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="9"
+  />
+  <path
+    d="M230.0 826.0C268.3 822.7 383.3 804.0 460.0 806.0C536.7 808.0 613.3 837.0 690.0 838.0C766.7 839.0 843.3 820.0 920.0 812.0C996.7 804.0 1073.3 790.0 1150.0 790.0C1226.7 790.0 1303.3 803.7 1380.0 812.0C1456.7 820.3 1533.3 838.3 1610.0 840.0C1686.7 841.7 1755.0 828.7 1840.0 822.0C1925.0 815.3 2073.3 803.7 2120.0 800.0"
+    fill="none"
+    stroke="#0F2E33"
+    stroke-dasharray="1 9"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <path
+    d="M230 826V1195"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="230" cy="1195" fill="#FFFFFF" r="10" />
+  <circle cx="230" cy="1195" fill="#2D64C8" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="250" y="1191">
+    <tspan dy="0" x="250">Lakeside town,</tspan>
+    <tspan dy="21.1" x="250">3 nights</tspan>
+  </text>
+  <circle cx="230" cy="1039" fill="#FFFFFF" r="10" />
+  <circle cx="230" cy="1039" fill="#117A68" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="250" y="1034">
+    <tspan dy="0" x="250">Cruise? Hot pools?</tspan>
+    <tspan dy="21.1" x="250">Gondola?</tspan>
+  </text>
+  <path
+    d="M460 806V1284"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="460" cy="1284" fill="#FFFFFF" r="10" />
+  <circle cx="460" cy="1284" fill="#F6BC45" r="5" />
+  <text fill="#0F2E33" font-size="18" font-weight="600" text-anchor="start" x="480" y="1280">
+    <tspan dy="0" x="480">Book cruise,</tspan>
+    <tspan dy="21.1" x="480">opens 1 March</tspan>
+  </text>
+  <circle cx="460" cy="1167" fill="#FFFFFF" r="10" />
+  <circle cx="460" cy="1167" fill="#2D64C8" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="480" y="1162">
+    <tspan dy="0" x="480">Add a night in</tspan>
+    <tspan dy="21.1" x="480">the mountains</tspan>
+  </text>
+  <circle cx="460" cy="1030" fill="#FFFFFF" r="10" />
+  <circle cx="460" cy="1030" fill="#117A68" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="480" y="1025">
+    <tspan dy="0" x="480">Cruise, gondola,</tspan>
+    <tspan dy="21.1" x="480">two viewpoints</tspan>
+  </text>
+  <path
+    d="M690 838V1274"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="690" cy="1274" fill="#FFFFFF" r="10" />
+  <circle cx="690" cy="1274" fill="#F6BC45" r="5" />
+  <text fill="#0F2E33" font-size="18" font-weight="600" text-anchor="start" x="710" y="1269">
+    <tspan dy="0" x="710">Book cruise:</tspan>
+    <tspan dy="21.1" x="710">ready today</tspan>
+  </text>
+  <path
+    d="M920 812V1191"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="920" cy="1191" fill="#FFFFFF" r="10" />
+  <circle cx="920" cy="1191" fill="#2D64C8" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="940" y="1187">
+    <tspan dy="0" x="940">Stay one more</tspan>
+    <tspan dy="21.1" x="940">night</tspan>
+  </text>
+  <circle cx="920" cy="1051" fill="#FFFFFF" r="10" />
+  <circle cx="920" cy="1051" fill="#117A68" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="940" y="1047">
+    <tspan dy="0" x="940">Rain moves the</tspan>
+    <tspan dy="21.1" x="940">cruise to Friday</tspan>
+  </text>
+  <path
+    d="M1150 790V1091"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="1150" cy="1091" fill="#FFFFFF" r="10" />
+  <circle cx="1150" cy="1091" fill="#117A68" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="1170" y="1097">Cruise: ticked</text>
+  <circle cx="1150" cy="944" fill="#FFFFFF" r="10" />
+  <circle cx="1150" cy="944" fill="#D1452F" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="1170" y="940">
+    <tspan dy="0" x="1170">Cruise, 10:40,</tspan>
+    <tspan dy="21.1" x="1170">two hours</tspan>
+  </text>
+  <path
+    d="M1380 812V977"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="1380" cy="977" fill="#FFFFFF" r="10" />
+  <circle cx="1380" cy="977" fill="#D1452F" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="1400" y="962">
+    <tspan dy="0" x="1400">Photos, rides and</tspan>
+    <tspan dy="21.1" x="1400">payments matched</tspan>
+    <tspan dy="21.1" x="1400">to each moment</tspan>
+  </text>
+  <path
+    d="M1610 840V994"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="1610" cy="994" fill="#FFFFFF" r="10" />
+  <circle cx="1610" cy="994" fill="#D1452F" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="1630" y="990">
+    <tspan dy="0" x="1630">Best photos join</tspan>
+    <tspan dy="21.1" x="1630">the right day</tspan>
+  </text>
+  <path
+    d="M1840 822V1006"
+    fill="none"
+    opacity=".95"
+    stroke="#FFFFFF"
+    stroke-dasharray="1 8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <circle cx="1840" cy="1006" fill="#FFFFFF" r="10" />
+  <circle cx="1840" cy="1006" fill="#D1452F" r="5" />
+  <text fill="#FFFFFF" font-size="18" font-weight="600" text-anchor="start" x="1860" y="1002">
+    <tspan dy="0" x="1860">The whole trip, ready</tspan>
+    <tspan dy="21.1" x="1860">to read and to film</tspan>
+  </text>
+  <path
+    d="M1136 1091C1110 1091 1110 944 1135 944"
+    fill="none"
+    marker-end="url(#aw)"
+    stroke="#FFFFFF"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    stroke-width="3"
+  />
+  <text fill="#0F2E33" font-size="31" font-weight="800" text-anchor="start" x="215" y="204">Before the trip</text>
+  <text fill="#4A4A45" font-size="19" font-weight="500" text-anchor="start" x="445" y="204">Ideas become a plan</text>
+  <rect fill="#0F2E33" height="5" rx="2.5" width="442" x="213" y="218" />
+  <text fill="#0F2E33" font-size="31" font-weight="800" text-anchor="start" x="675" y="204">During the trip</text>
+  <text fill="#0F2E33" font-size="19" font-weight="500" text-anchor="start" x="909" y="204">The plan bends, the journal fills</text>
+  <rect fill="#0F2E33" height="5" rx="2.5" width="902" x="673" y="218" />
+  <text fill="#FFFFFF" font-size="31" font-weight="800" text-anchor="start" x="1595" y="204">After the trip</text>
+  <text fill="#FFFFFF" font-size="19" font-weight="500" text-anchor="start" x="1807" y="204">Keep the best of it</text>
+  <rect fill="#FFFFFF" height="5" rx="2.5" width="442" x="1593" y="218" />
+  <path d="M230 638V782" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="213.0" y="244" />
+  <clipPath id="k0"><path d="M213.0 430V264a20 20 0 0 1 20 -20H405.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k0)">
+    <rect fill="#CDE8D5" height="186" rx="0" width="212" x="213.0" y="244" />
+    <g transform="translate(213.0 244) scale(1)">
+      <path d="M0 110C40 80 70 130 120 110S190 90 212 120V186H0Z" fill="#8CCBE3" />
+      <path d="M0 40C50 60 90 10 212 40" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" />
+      <path d="M60 0C70 60 40 90 90 186" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" />
+      <g transform="translate(48 84) scale(1)">
+        <path
+          d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+          fill="#7C3AED"
+          stroke="#FFFFFF"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+        <circle cx="0" cy="-27" fill="#FFFFFF" r="5" />
+      </g>
+      <g transform="translate(178 104) scale(1)">
+        <path
+          d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+          fill="#117A68"
+          stroke="#FFFFFF"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+        <circle cx="0" cy="-27" fill="#FFFFFF" r="5" />
+      </g>
+      <g transform="translate(112 132) scale(1)">
+        <path
+          d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+          fill="#DB2777"
+          stroke="#FFFFFF"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+        <circle cx="0" cy="-27" fill="#FFFFFF" r="5" />
+      </g>
+      <path d="M196 33.75L207 45.75L182 45.75Z" fill="#FFFFFF" />
+      <rect fill="#FFFFFF" height="31.8" rx="12" width="134" x="66" y="14" />
+      <text fill="#0F2E33" font-size="15" font-weight="500" text-anchor="start" x="77" y="34">Lakes in March?</text>
+      <path d="M18 161.75L7 173.75L32 173.75Z" fill="#117A68" />
+      <rect fill="#117A68" height="31.8" rx="12" width="136" x="14" y="142" />
+      <text fill="#FFFFFF" font-size="15" font-weight="500" text-anchor="start" x="25" y="162">Try these three.</text>
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="227.0" y="464">Gather ideas</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="227.0" y="496">
+    <tspan dy="0" x="227.0">Ask an agent,</tspan>
+    <tspan dy="23.5" x="227.0">compare places and</tspan>
+    <tspan dy="23.5" x="227.0">start a rough list.</tspan>
+  </text>
+  <path d="M227.0 598H411.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="227.0" y="626">Any AI chat</text>
+  <g transform="translate(230 830) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">1</text>
+  </g>
+  <path d="M460 638V762" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="443.0" y="244" />
+  <clipPath id="k1"><path d="M443.0 430V264a20 20 0 0 1 20 -20H635.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k1)">
+    <rect fill="#BFE0DD" height="186" rx="0" width="212" x="443.0" y="244" />
+    <g transform="translate(443.0 244) scale(1)">
+      <rect fill="#FFFFFF" height="136" rx="10" width="184" x="14" y="18" />
+      <clipPath id="w2"><rect height="136" rx="10" width="184" x="14" y="18" /></clipPath>
+      <g clip-path="url(#w2)">
+        <rect fill="#CDE8D5" height="136" rx="0" width="120" x="14" y="18" />
+        <path d="M14 120C50 96 80 140 134 112V154H14Z" fill="#8CCBE3" />
+        <path
+          d="M36 104C52 82 76 110 108 78"
+          fill="none"
+          stroke="#0F2E33"
+          stroke-dasharray="1 6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2.6"
+        />
+      </g>
+      <rect fill="#2D64C8" height="13" rx="4" width="32" x="20" y="24" />
+      <rect fill="#0F8A5F" height="13" rx="4" width="32" x="56" y="24" />
+      <rect fill="#7C3AED" height="13" rx="4" width="32" x="92" y="24" />
+      <g transform="translate(36 104) scale(0.8)">
+        <path
+          d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+          fill="#2D64C8"
+          stroke="#FFFFFF"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+        <circle cx="0" cy="-27" fill="#FFFFFF" r="5" />
+      </g>
+      <g transform="translate(108 78) scale(0.8)">
+        <path
+          d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+          fill="#7C3AED"
+          stroke="#FFFFFF"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="2"
+        />
+        <circle cx="0" cy="-27" fill="#FFFFFF" r="5" />
+      </g>
+      <rect fill="#F1F6F5" height="24" rx="6" width="52" x="140" y="28" />
+      <circle cx="150" cy="40" fill="#0E7490" r="5" />
+      <rect fill="#C5D3D2" height="6" rx="3" width="26" x="159" y="37" />
+      <rect fill="#F1F6F5" height="24" rx="6" width="52" x="140" y="58" />
+      <circle cx="150" cy="70" fill="#5B8C5A" r="5" />
+      <rect fill="#C5D3D2" height="6" rx="3" width="20" x="159" y="67" />
+      <rect fill="#F1F6F5" height="24" rx="6" width="52" x="140" y="88" />
+      <circle cx="150" cy="100" fill="#DB2777" r="5" />
+      <rect fill="#C5D3D2" height="6" rx="3" width="28" x="159" y="97" />
+      <path d="M196 153.75L207 165.75L182 165.75Z" fill="#117A68" />
+      <rect fill="#117A68" height="31.8" rx="12" width="170" x="30" y="134" />
+      <text fill="#FFFFFF" font-size="15" font-weight="500" text-anchor="start" x="41" y="154">Add a mountain night</text>
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="457.0" y="464">Shape the plan</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="457.0" y="496">
+    <tspan dy="0" x="457.0">Edit on the map, or</tspan>
+    <tspan dy="23.5" x="457.0">ask the agent in</tspan>
+    <tspan dy="23.5" x="457.0">plain words.</tspan>
+  </text>
+  <path d="M457.0 598H641.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="457.0" y="626">Web app or agent chat</text>
+  <g transform="translate(460 810) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">2</text>
+  </g>
+  <path d="M690 638V794" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="673.0" y="244" />
+  <clipPath id="k2"><path d="M673.0 430V264a20 20 0 0 1 20 -20H865.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k2)">
+    <rect fill="#5FB0D6" height="186" rx="0" width="212" x="673.0" y="244" />
+    <g transform="translate(673.0 244) scale(1)">
+      <g transform="translate(106 56) scale(1.05)">
+        <path d="M0 -34C-18 -34 -24 -20 -24 -6V10L-32 22H32L24 10V-6C24 -20 18 -34 0 -34Z" fill="#F6BC45" />
+        <circle cx="0" cy="28" fill="#DB9C24" r="7" />
+        <circle cx="0" cy="-37" fill="#F6BC45" r="5" />
+        <path
+          d="M-40 -20C-46 -10 -46 0 -42 10M40 -20C46 -10 46 0 42 10"
+          fill="none"
+          stroke="#fff"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          stroke-width="4"
+        />
+      </g>
+      <path d="M20 147.0L9 159.0L34 159.0Z" fill="#FFFFFF" />
+      <rect fill="#FFFFFF" height="53.0" rx="12" width="180" x="16" y="106" />
+      <text fill="#0F2E33" font-size="16" font-weight="500" text-anchor="start" x="27" y="127">
+        <tspan dy="0" x="27">Cruise tickets open</tspan>
+        <tspan dy="20.0" x="27">today. Time to book.</tspan>
+      </text>
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="687.0" y="464">Get a nudge</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="687.0" y="496">
+    <tspan dy="0" x="687.0">Hermes messages</tspan>
+    <tspan dy="23.5" x="687.0">you on the day a</tspan>
+    <tspan dy="23.5" x="687.0">to-do needs you.</tspan>
+  </text>
+  <path d="M687.0 598H871.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="687.0" y="626">Hermes on WhatsApp</text>
+  <g transform="translate(690 842) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">3</text>
+  </g>
+  <path d="M920 638V768" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="903.0" y="244" />
+  <clipPath id="k3"><path d="M903.0 430V264a20 20 0 0 1 20 -20H1095.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k3)">
+    <rect fill="#8FB3C0" height="186" rx="0" width="212" x="903.0" y="244" />
+    <g transform="translate(903.0 244) scale(1)">
+      <g transform="translate(106 48) scale(0.95)">
+        <path d="M-60 20A22 22 0 0 1 -52 -22A34 34 0 0 1 10 -36A28 28 0 0 1 56 -14A18 18 0 0 1 60 20Z" fill="#5E7F8C" />
+      </g>
+      <path d="M62 76l-5 12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" />
+      <path d="M80 82l-5 12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" />
+      <path d="M98 76l-5 12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" />
+      <path d="M116 82l-5 12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" />
+      <path d="M134 76l-5 12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" />
+      <path d="M152 82l-5 12" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.5" />
+      <path d="M196 117.75L207 129.75L182 129.75Z" fill="#FFFFFF" />
+      <rect fill="#FFFFFF" height="31.8" rx="12" width="178" x="22" y="98" />
+      <text fill="#0F2E33" font-size="15" font-weight="500" text-anchor="start" x="33" y="118">Pouring! Move cruise?</text>
+      <path d="M18 159.75L7 171.75L32 171.75Z" fill="#117A68" />
+      <rect fill="#117A68" height="31.8" rx="12" width="138" x="14" y="140" />
+      <text fill="#FFFFFF" font-size="15" font-weight="500" text-anchor="start" x="25" y="160">Moved to Friday.</text>
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="917.0" y="464">Change course</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="917.0" y="496">
+    <tspan dy="0" x="917.0">Rain, closures, tired</tspan>
+    <tspan dy="23.5" x="917.0">legs: tell Hermes and</tspan>
+    <tspan dy="23.5" x="917.0">it updates the plan.</tspan>
+  </text>
+  <path d="M917.0 598H1101.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="917.0" y="626">Hermes on WhatsApp</text>
+  <g transform="translate(920 816) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">4</text>
+  </g>
+  <path d="M1150 638V746" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="1133.0" y="244" />
+  <clipPath id="k4"><path d="M1133.0 430V264a20 20 0 0 1 20 -20H1325.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k4)">
+    <rect fill="#49A392" height="186" rx="0" width="212" x="1133.0" y="244" />
+    <g transform="translate(1133.0 244) scale(1)">
+      <rect fill="#FFFFFF" height="34" rx="10" width="180" x="16" y="22" />
+      <rect fill="#E4EFED" height="24" rx="8" width="54" x="21" y="27" />
+      <text fill="#0F2E33" font-size="15" font-weight="600" text-anchor="middle" x="48" y="44">Plan</text>
+      <rect fill="#D1452F" height="24" rx="8" width="68" x="80" y="27" />
+      <text fill="#FFFFFF" font-size="15" font-weight="700" text-anchor="middle" x="114" y="44">Journal</text>
+      <rect fill="#FFFFFF" height="58" rx="12" width="180" x="16" y="104" />
+      <circle cx="42" cy="133" fill="#117A68" r="15" />
+      <g transform="translate(42 133) scale(1.15)">
+        <path d="M-6 0L-2 5L7 -5" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+      </g>
+      <text fill="#0F2E33" font-size="18" font-weight="700" text-anchor="start" x="66" y="129">Lake cruise</text>
+      <text fill="#47636A" font-size="15" font-weight="500" text-anchor="start" x="66" y="149">10:40</text>
+      <path
+        d="M42 110C44 78 84 90 110 60"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-dasharray="1 8"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="3.5"
+      />
+      <circle cx="112" cy="60" fill="#FFFFFF" r="0" />
+      <rect fill="#F6BC45" height="7" rx="1.500" transform="rotate(25 24 86)" width="7" x="24" y="86" />
+      <rect fill="#FFFFFF" height="7" rx="1.500" transform="rotate(25 64 66)" width="7" x="64" y="66" />
+      <rect fill="#F6BC45" height="7" rx="1.500" transform="rotate(25 146 78)" width="7" x="146" y="78" />
+      <rect fill="#D1452F" height="7" rx="1.500" transform="rotate(25 170 92)" width="7" x="170" y="92" />
+      <rect fill="#FFFFFF" height="7" rx="1.500" transform="rotate(25 186 72)" width="7" x="186" y="72" />
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="1147.0" y="464">Tick it off</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="1147.0" y="496">
+    <tspan dy="0" x="1147.0">Tap when it happens.</tspan>
+    <tspan dy="23.5" x="1147.0">It leaves the plan</tspan>
+    <tspan dy="23.5" x="1147.0">and lands in the</tspan>
+    <tspan dy="23.5" x="1147.0">journal.</tspan>
+  </text>
+  <path d="M1147.0 598H1331.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="1147.0" y="626">Web app on a phone</text>
+  <g transform="translate(1150 794) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">5</text>
+  </g>
+  <path d="M1380 638V768" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="1363.0" y="244" />
+  <clipPath id="k5"><path d="M1363.0 430V264a20 20 0 0 1 20 -20H1555.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k5)">
+    <rect fill="#C2605E" height="186" rx="0" width="212" x="1363.0" y="244" />
+    <g transform="translate(1363.0 244) scale(1)">
+      <g transform="translate(178 28) scale(0.9)"><path d="M10 -14A15 15 0 1 0 14 12A12 12 0 0 1 10 -14Z" fill="#FFEFC2" /></g>
+      <g transform="translate(54 62) rotate(-9) scale(1)">
+        <rect fill="#FFFFFF" height="68" rx="5" width="64" x="-32" y="-30" />
+        <rect fill="#9CD2EE" height="45" rx="3" width="54" x="-27" y="-25" />
+        <polygon fill="#33705F" points="-27,20 -10,-6 3,10 13,0 27,20" />
+      </g>
+      <g transform="translate(120 66) scale(0.95)">
+        <path d="M-28 -44H28V42L19 35L9 42L0 35L-9 42L-19 35L-28 42Z" fill="#FFFFFF" />
+        <rect fill="#D1452F" height="6" rx="3" width="36" x="-18" y="-30" />
+        <rect fill="#C5D3D2" height="6" rx="3" width="26" x="-18" y="-16" />
+        <rect fill="#C5D3D2" height="6" rx="3" width="30" x="-18" y="-4" />
+        <text fill="#0F2E33" font-size="17" font-weight="800" text-anchor="middle" x="0" y="24">$ 24</text>
+      </g>
+      <g transform="translate(166 92) scale(0.72)">
+        <path d="M-38 10V-2Q-38 -8 -30 -9L-20 -10L-10 -24H14L25 -10L33 -8Q38 -6 38 2V10Z" fill="#2D64C8" />
+        <polygon fill="#D8ECF5" points="-13,-11 -6,-19 1,-19 1,-11" />
+        <polygon fill="#D8ECF5" points="5,-11 5,-19 12,-19 18,-11" />
+        <circle cx="-21" cy="11" fill="#0F2E33" r="8" />
+        <circle cx="21" cy="11" fill="#0F2E33" r="8" />
+        <circle cx="-21" cy="11" fill="#FFFFFF" r="3" />
+        <circle cx="21" cy="11" fill="#FFFFFF" r="3" />
+      </g>
+      <path d="M26 146H186" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="4" />
+      <circle cx="54" cy="146" fill="#FFFFFF" r="10" />
+      <circle cx="54" cy="146" fill="#D1452F" r="6" />
+      <circle cx="120" cy="146" fill="#FFFFFF" r="10" />
+      <circle cx="120" cy="146" fill="#D1452F" r="6" />
+      <circle cx="166" cy="146" fill="#FFFFFF" r="10" />
+      <circle cx="166" cy="146" fill="#D1452F" r="6" />
+      <path
+        d="M54 108V130M120 112V130M166 108V130"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-dasharray="1 7"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="3"
+      />
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="1377.0" y="464">Send the day</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="1377.0" y="496">
+    <tspan dy="0" x="1377.0">Send photos, rides</tspan>
+    <tspan dy="23.5" x="1377.0">and payments.</tspan>
+    <tspan dy="23.5" x="1377.0">Hermes checks them</tspan>
+    <tspan dy="23.5" x="1377.0">against the journal.</tspan>
+  </text>
+  <path d="M1377.0 598H1561.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="1377.0" y="626">Hermes on WhatsApp</text>
+  <g transform="translate(1380 816) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">6</text>
+  </g>
+  <path d="M1610 638V796" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="1593.0" y="244" />
+  <clipPath id="k6"><path d="M1593.0 430V264a20 20 0 0 1 20 -20H1785.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k6)">
+    <rect fill="#7E73B8" height="186" rx="0" width="212" x="1593.0" y="244" />
+    <g transform="translate(1593.0 244) scale(1)">
+      <rect fill="#0F2E33" height="140" rx="11" width="180" x="16" y="18" />
+      <circle cx="29" cy="30" fill="#D1452F" r="3.5" />
+      <circle cx="41" cy="30" fill="#F6BC45" r="3.5" />
+      <circle cx="53" cy="30" fill="#57B894" r="3.5" />
+      <rect fill="#9CD2EE" height="34" rx="4" width="48" x="27" y="43" />
+      <polygon fill="#33705F" points="27,77 43,56 54,69 62,61 75,77" />
+      <rect fill="none" height="34" rx="4" stroke="#fff" stroke-width="3" width="48" x="27" y="43" />
+      <circle cx="68" cy="50" fill="#117A68" r="8" />
+      <g transform="translate(68 50) scale(0.55)">
+        <path d="M-6 0L-2 5L7 -5" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+      </g>
+      <rect fill="#F9C79B" height="34" rx="4" width="48" x="81" y="43" />
+      <polygon fill="#D1452F" points="81,77 97,56 108,69 116,61 129,77" />
+      <rect fill="#C9E3B4" height="34" rx="4" width="48" x="135" y="43" />
+      <polygon fill="#1C6B57" points="135,77 151,56 162,69 170,61 183,77" />
+      <rect fill="none" height="34" rx="4" stroke="#fff" stroke-width="3" width="48" x="135" y="43" />
+      <circle cx="176" cy="50" fill="#117A68" r="8" />
+      <g transform="translate(176 50) scale(0.55)">
+        <path d="M-6 0L-2 5L7 -5" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+      </g>
+      <rect fill="#F2B6A6" height="34" rx="4" width="48" x="27" y="83" />
+      <polygon fill="#7A3B5E" points="27,117 43,96 54,109 62,101 75,117" />
+      <rect fill="#8CCBE3" height="34" rx="4" width="48" x="81" y="83" />
+      <polygon fill="#2D64C8" points="81,117 97,96 108,109 116,101 129,117" />
+      <rect fill="none" height="34" rx="4" stroke="#fff" stroke-width="3" width="48" x="81" y="83" />
+      <circle cx="122" cy="90" fill="#117A68" r="8" />
+      <g transform="translate(122 90) scale(0.55)">
+        <path d="M-6 0L-2 5L7 -5" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+      </g>
+      <rect fill="#FBD88C" height="34" rx="4" width="48" x="135" y="83" />
+      <polygon fill="#8A5A00" points="135,117 151,96 162,109 170,101 183,117" />
+      <path d="M29 134l6 5l-6 5" fill="none" stroke="#F6BC45" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" />
+      <text fill="#FFFFFF" font-size="15" font-weight="500" text-anchor="start" x="44" y="145">add to the journal</text>
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="1607.0" y="464">Add photos</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="1607.0" y="496">
+    <tspan dy="0" x="1607.0">Claude Code exports</tspan>
+    <tspan dy="23.5" x="1607.0">from your photo</tspan>
+    <tspan dy="23.5" x="1607.0">library into the</tspan>
+    <tspan dy="23.5" x="1607.0">journal.</tspan>
+  </text>
+  <path d="M1607.0 598H1791.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="1607.0" y="626">Claude Code</text>
+  <g transform="translate(1610 844) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">7</text>
+  </g>
+  <path d="M1840 638V778" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round" stroke-width="3" />
+  <rect fill="#FFFFFF" filter="url(#sh)" height="400" rx="20" width="212" x="1823.0" y="244" />
+  <clipPath id="k7"><path d="M1823.0 430V264a20 20 0 0 1 20 -20H2015.0a20 20 0 0 1 20 20V430Z" /></clipPath>
+  <g clip-path="url(#k7)">
+    <rect fill="#262C5E" height="186" rx="0" width="212" x="1823.0" y="244" />
+    <g transform="translate(1823.0 244) scale(1)">
+      <polygon fill="url(#beam)" opacity=".5" points="172,144 172,156 24,116 166,116" />
+      <rect fill="#FFFFFF" height="96" rx="8" width="150" x="20" y="20" />
+      <rect fill="#F9B58A" height="84" rx="4" width="138" x="26" y="26" />
+      <circle cx="124" cy="50" fill="#FFE9B0" r="12" />
+      <polygon fill="#7A3B5E" points="26,110 62,58 88,88 112,66 164,110" />
+      <rect fill="#5FB3D4" height="12" rx="0" width="138" x="26" y="98" />
+      <circle cx="95" cy="68" fill="#FFFFFF" r="19" />
+      <polygon fill="#D1452F" points="89,58 89,78 106,68" />
+      <circle cx="30" cy="162" fill="#2D64C8" r="11" />
+      <path d="M18 190a12 14 0 0 1 24 0Z" fill="#2D64C8" />
+      <circle cx="60" cy="162" fill="#117A68" r="11" />
+      <path d="M48 190a12 14 0 0 1 24 0Z" fill="#117A68" />
+      <circle cx="90" cy="162" fill="#7C3AED" r="11" />
+      <path d="M78 190a12 14 0 0 1 24 0Z" fill="#7C3AED" />
+      <circle cx="120" cy="162" fill="#D1452F" r="11" />
+      <path d="M108 190a12 14 0 0 1 24 0Z" fill="#D1452F" />
+      <circle cx="150" cy="162" fill="#F6BC45" r="11" />
+      <path d="M138 190a12 14 0 0 1 24 0Z" fill="#F6BC45" />
+      <g transform="translate(190 150) scale(0.9)">
+        <rect fill="#C5D3D2" height="24" rx="5" width="34" x="-18" y="-12" />
+        <circle cx="-20" cy="0" fill="#FFF3C4" r="7" />
+        <circle cx="-6" cy="-18" fill="#C5D3D2" r="8" />
+        <circle cx="12" cy="-18" fill="#C5D3D2" r="8" />
+      </g>
+    </g>
+  </g>
+  <text fill="#0F2E33" font-size="23" font-weight="800" text-anchor="start" x="1837.0" y="464">Make the film</text>
+  <text fill="#24444A" font-size="18.5" font-weight="400" text-anchor="start" x="1837.0" y="496">
+    <tspan dy="0" x="1837.0">Claude Code turns</tspan>
+    <tspan dy="23.5" x="1837.0">the highlights into</tspan>
+    <tspan dy="23.5" x="1837.0">films to watch</tspan>
+    <tspan dy="23.5" x="1837.0">together.</tspan>
+  </text>
+  <path d="M1837.0 598H2021.0" fill="none" stroke="#DDE7E6" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" />
+  <text fill="#2b7070" font-size="16" font-weight="700" text-anchor="start" x="1837.0" y="626">Claude Code</text>
+  <g transform="translate(1840 826) scale(1.35)">
+    <path
+      d="M0 0C-5 -10 -14 -16 -14 -27A14 14 0 0 1 14 -27C14 -16 5 -10 0 0Z"
+      fill="#0F2E33"
+      stroke="#FFFFFF"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+      stroke-width="2"
+    />
+    <text fill="#FFFFFF" font-size="18" font-weight="800" text-anchor="middle" x="0" y="-20.5">8</text>
+  </g>
+</svg>
