@@ -22,7 +22,7 @@ Settled during brainstorming and sized everything below. Changing any of them re
 | Write guard | Creates/updates execute immediately; item deletes only on explicit user request; no trip deletion tool at all | Family scale needs low ceremony. A two-phase plan/approve flow adds temp-id plumbing for chained writes and was rejected. |
 | Conversation | One-shot per prompt; no history stored anywhere | Cheapest v1. Follow-up turns and persistent chat are out of scope. |
 | Auth | Supabase JWT required; all DB access through the caller's token so RLS applies | The agent can never do more than the signed-in family member. The service-role key stays out of the endpoint. |
-| Programmatic access | The endpoint is a documented API; external agents authenticate as a family member | The owner's personal assistant (Hermes) calls the same endpoint with a JWT from Supabase Auth's password grant. |
+| Programmatic access | The endpoint is a documented API; external agents authenticate as a family member | The owner's personal assistant (Hermes) can call the same endpoint with a JWT from its own Supabase account. |
 | Safety | Tool whitelist + RLS + loop caps + input length cap; no moderation-model pre-flight | The endpoint is reachable only by authenticated family members. The whitelist bounds what any prompt can do. |
 
 ## Requirements
@@ -100,7 +100,7 @@ Settled during brainstorming and sized everything below. Changing any of them re
 **User Story:** As the app owner, I want to call the agent endpoint from my personal assistant agent (Hermes) after authenticating as a family member, so that trips can be created and edited without opening the app.
 
 **Acceptance Criteria:**
-1. WHEN an external client authenticates via Supabase Auth (email/password grant) with a provisioned family-member account, THEN the resulting JWT SHALL grant the same agent access as the web UI; a dedicated account for the external agent SHALL be provisioned manually like any family member.
+1. WHEN an external client authenticates via Supabase Auth (password grant or magic link) with a provisioned family-member account, THEN the resulting JWT SHALL grant the same agent access as the web UI; a dedicated account for the external agent SHALL be provisioned manually like any family member.
 2. WHEN a client sends `Accept: application/json`, THEN the endpoint SHALL respond with a single buffered JSON result (summary, changes, errors, optional answer) instead of a stream.
 3. WHEN the request/response contract is defined, THEN it SHALL be documented in the design doc as a stable integration contract: request body, every stream event type, the buffered shape, and error status codes.
 4. WHEN invalid input is submitted (missing prompt, over-length prompt, unknown trip id), THEN the endpoint SHALL return 400 with a machine-readable error, before any model call.
@@ -137,3 +137,4 @@ Each milestone is independently shippable and verifiable. Risk-ordered: the read
 
 - 2026-07-04: Initial draft (brainstormed and approved). Supersedes Phase 2's "Server-side code: None" scope decision.
 - 2026-07-26: Tool surface extended by [requirements_visit-records.md](requirements_visit-records.md): `update_activity` and `update_waypoint` gain `visited_at` and `visit_duration_minutes` plus a guard refusing visit fields on an item that is not done; `update_trip_metadata` gains `timezone`; the system prompt gains the current trip-local date-time plus the trip's date range so relative times resolve.
+- 2026-12-26: Programmatic access and Req 7.1 accept a magic-link sign-in as well as the password grant. Hermes signs in to its own account by magic link.

@@ -4,7 +4,7 @@ Interactive map-based travel journal. React 19 + TypeScript SPA on the front, Su
 
 For the decision history behind each layer, see the phase specs: [Phase 1 design](../specs/design_travel-journal-map.md) (map, timeline, activities), [Phase 2 design](../specs/design_supabase-auth-editing.md) (Supabase, TanStack Query, auth, offline), and [Phase 3 design](../specs/design_ai-trip-agent.md) (the agent endpoint). The [spec index](../specs/index.md) is the full map.
 
-All five diagrams share one light-theme palette ([light-theme-palette.md](light-theme-palette.md)) so a colour means the same thing in every view: cyan = client / user-facing, green = service or pipeline step, blue = state and cache, violet = persisted data, orange = AI and server-side function, amber = decision, rose = guard or denied role, grey = external. A dashed outline is always a boundary — trust, runtime tier, or module group. Sources are hand-written SVG in [`assets/`](assets/), with a @2x PNG export beside each one.
+All six diagrams share one light-theme palette ([light-theme-palette.md](light-theme-palette.md)) so a colour means the same thing in every view: cyan = client / user-facing, green = service or pipeline step, blue = state and cache, violet = persisted data, orange = AI and server-side function, amber = decision, rose = guard or denied role, grey = external. A dashed outline is always a boundary — trust, runtime tier, or module group. Sources are hand-written SVG in [`assets/`](assets/), with a @2x PNG export beside each one.
 
 ---
 
@@ -14,7 +14,7 @@ Who uses Wanderlog and what it talks to. The audience is a small family sharing 
 
 ![Wanderlog — System Context](assets/01-system-context.svg)
 
-**Trust boundaries.** The browser holds the Supabase URL + anon key and the Google Maps browser key (both public, restricted by RLS and referrer). The Anthropic key and Google Geocoding key never reach the client; they live in Vercel function env only. Every Postgres read/write runs under the caller's JWT, so RLS is the real gate — the anon role gets no table grants.
+**Trust boundaries.** The browser holds the Supabase URL + anon key and the Google Maps browser key (both public, restricted by RLS and referrer). The Anthropic key and Google Geocoding key never reach the client; they live in Vercel function env only. The browser, the agent function and Hermes read and write tables under the caller's JWT, and the anon role gets no table grants. Every table has one policy, `authenticated_all`, that gives a signed-in account full access. RLS therefore keeps out anyone without a session, and it does not limit what a member can do. The service-role key skips RLS. In this repo only the migration script uses it. Hermes's photo upload script also uses it today, which is a [known deviation](../specs/design_timeline-rail.md#hermes-capture-contract-stable) from its contract.
 
 ---
 
@@ -24,7 +24,7 @@ Three runtime tiers: the browser, Vercel (static hosting plus one function), and
 
 ![Wanderlog — Runtime & Deployment Topology](assets/02-runtime-deployment.svg)
 
-**Connection paths.** Browser → Supabase directly (`supabase-js` over the anon key + user JWT). Browser → `/api/agent` with a bearer JWT for agent runs. The function → Supabase under that same JWT (RLS-scoped), → Anthropic, → Google Geocoding. Weather and the interactive map talk browser-to-provider directly; neither needs the backend. Hermes and the trip-end scripts (`pnpm export:journal`, `pnpm sweep:journal`) also call Supabase directly, each under a member's JWT, so RLS gates them like the browser.
+**Connection paths.** Browser → Supabase directly (`supabase-js` over the anon key + user JWT). Browser → `/api/agent` with a bearer JWT for agent runs. The function → Supabase under that same JWT (RLS-scoped), → Anthropic, → Google Geocoding. Weather and the interactive map talk browser-to-provider directly; neither needs the backend. Hermes and the trip-end scripts (`pnpm export:journal`, `pnpm sweep:journal`) also call Supabase directly. The scripts sign in with a member's password. Hermes signs in to its own account by magic link and uses that JWT for tables.
 
 ---
 
@@ -40,7 +40,7 @@ Provider order at the root (`main.tsx`): `PersistQueryClientProvider` → `AuthP
 
 **Two views of one trip.** `/trips/:tripId/journal?` is a single route, so `TripPage` and its map stay mounted between the trip page and the full journal. `JournalStory` measures which event is being read and dispatches the same `SELECT_BASE`, `SELECT_ACTIVITY` and `SELECT_JOURNAL_ENTRY` actions as the panel, and `MapContainer` follows. It also hands over the keys of the placed events before, at and after the reader, and while it does, the camera fits those three and nothing else moves it. See [design_full-journal.md](../specs/design_full-journal.md).
 
-**Write path.** component → mutation hook → optimistic cache patch → `supabaseService` → Supabase → invalidate on settle. The pattern itself lives in one place: `useTripCacheMutation` cancels in-flight reads, snapshots the cache, patches a clone, rolls back with a retry toast on error, and invalidates on settle. `useTripMutations` and `useTripLibraryMutations` are compositions of it, and new writes should be too.
+**Write path.** component → mutation hook → optimistic cache patch → `supabaseService` → Supabase → invalidate on settle. The pattern itself lives in one place: `useTripCacheMutation` cancels in-flight reads, snapshots the cache, patches a clone, rolls back with a retry toast on error, and invalidates on settle. `useTripMutations`, `useTodoMutations` and `useJournalMutations` are compositions of it, and new writes to a trip should be too. Library writes (`useTripLibraryMutations`: create, import, delete, metadata) only invalidate on success. Visit writes (`src/lib/visitMutation.ts`) carry their own optimistic patch at module scope, so a paused one can resume after a restart.
 
 **Boundary rule.** `src/config/supabase.ts` owns the browser client (one lazily-created singleton); `supabaseService` is the only data-access entry point components and hooks may call. The write internals it delegates to — `tripWrites`, `tripBundleInsert`, `entityRows` — take an injected client and import `supabase-js` for types only, because the agent function reuses them (see §5).
 
@@ -50,9 +50,11 @@ Provider order at the root (`main.tsx`): `PersistQueryClientProvider` → `AuthP
 
 One trip is a tree: a **trip** has ordered **stops**; each stop has at most one **accommodation** and many **activities** and **scenic_waypoints**. Deletes cascade down the tree. A single nested select (`TRIP_SELECT`) pulls the whole tree in one round trip; the library list uses a lighter `TRIP_SUMMARY_SELECT`.
 
-A trip also owns **todos** (Phase 5): booking tasks with an optional `opens_on`/`due_on` window in the trip's timezone and optional links to a stop or activity, which fall back to null when the stop or activity is deleted. The browser reads them through two browser-only selects, `TRIP_DETAIL_SELECT` and `TRIP_LIBRARY_SELECT`, which extend the shared ones, so the agent's selects and context are unchanged. The `active_todos` view (`security_invoker`) applies the same "actionable today" rule as `src/utils/todoUtils.ts`. It is the read surface for Hermes, which reads and writes todos over Supabase REST under its own account rather than through the agent endpoint.
+A trip also owns **todos** (Phase 5): booking tasks with an optional `opens_on`/`due_on` window in the trip's timezone and optional links to a stop or activity, which fall back to null when the stop or activity is deleted. The browser reads them through two browser-only selects, `TRIP_DETAIL_SELECT` and `TRIP_LIBRARY_SELECT`, which extend the shared ones, so the agent's selects and context are unchanged. The `active_todos` view (`security_invoker`) applies the same "actionable today" rule as `src/utils/todoUtils.ts`. It is the reminder feed for Hermes.
 
 A trip also owns a **journal** (Phase 6): `journal_entries` for off-plan moments and `journal_media` for photos and videos. The files live in the private `journal` Storage bucket at canonical paths (`<trip>/<media>/original.<ext>`, `display.jpg`, `preview.mp4`). A same-trip trigger guards every link, and media falls back to a day photo when its parent goes. The browser reads both tables with a keyset-paged `fetchJournalRows` and merges them into `TripData` in `fetchTripById`, so tidy writes stay on `useTripCacheMutation`. Display copies load through one-hour signed URLs that are never persisted. Hermes uploads files over Storage (TUS for large originals) and writes rows over REST. `scripts/export-journal.ts` and `scripts/sweep-journal-files.ts` reuse the same read and rail modules.
+
+**Hermes edits the whole tree.** It reads and writes trips, stops, accommodations, activities, scenic waypoints, todos and the journal over Supabase REST under its own account. It can also call the agent endpoint, but makes most changes directly. The table and column names are therefore an interface: check the [todos](../specs/design_trip-todos.md#hermes-api-contract-stable) and [journal](../specs/design_timeline-rail.md#hermes-capture-contract-stable) contracts before a schema change.
 
 Done-status is a canonical `is_done` column shared by all users — there is no per-user modification concept. `updated_at` is maintained by a `moddatetime` trigger (last-write-wins).
 
@@ -74,7 +76,9 @@ Responses stream as NDJSON by default (one JSON event per line: `progress`, `cha
 
 ![Wanderlog — Agent Endpoint Tool-Use Loop](assets/05-agent-architecture.svg)
 
-**Loop control.** Each iteration calls Claude; if the response asks for tools, the handler runs them, emits a `change` event per mutation, feeds `tool_result` blocks back, and loops. It stops on a normal finish, on `max_tokens` (truncated tool calls are unsafe to run), or at the 16-iteration cap. The `create_trip` tool reuses the same bundle-insert pipeline as file import, so agent-created and imported trips are structurally identical.
+**Model.** The endpoint, model name and key come from `ANTHROPIC_BASE_URL`, `ANTHROPIC_MODEL` and `ANTHROPIC_API_KEY`, so any Anthropic-compatible endpoint works. `.env.local.example` points at DeepSeek.
+
+**Loop control.** Each iteration calls the model; if the response asks for tools, the handler runs them, emits a `change` event per mutation, feeds `tool_result` blocks back, and loops. It stops on a normal finish, on `max_tokens` (truncated tool calls are unsafe to run), or at the 16-iteration cap. The `create_trip` tool reuses the same bundle-insert pipeline as file import, so agent-created and imported trips are structurally identical.
 
 The flowchart below traces one request end to end — the validation gate and its early returns, the context prefetch, the loop with its three exits, and the two response transports.
 
@@ -120,7 +124,8 @@ Colour values and boundary dash patterns come from [light-theme-palette.md](ligh
 | Data access entry point | [src/services/supabaseService.ts](../../src/services/supabaseService.ts), [src/config/supabase.ts](../../src/config/supabase.ts) |
 | Row ↔ domain mapping + selects | [src/services/supabaseMappers.ts](../../src/services/supabaseMappers.ts) |
 | Shared write layer (browser + function) | [src/services/tripWrites.ts](../../src/services/tripWrites.ts), [src/services/entityRows.ts](../../src/services/entityRows.ts), [src/services/tripBundleInsert.ts](../../src/services/tripBundleInsert.ts) |
-| Optimistic mutation pattern | [src/hooks/useTripCacheMutation.ts](../../src/hooks/useTripCacheMutation.ts), [src/hooks/useTripMutations.ts](../../src/hooks/useTripMutations.ts), [src/hooks/useTripLibraryMutations.ts](../../src/hooks/useTripLibraryMutations.ts) |
+| Optimistic mutation pattern | [src/hooks/useTripCacheMutation.ts](../../src/hooks/useTripCacheMutation.ts), [src/hooks/useTripMutations.ts](../../src/hooks/useTripMutations.ts), [src/hooks/useTodoMutations.ts](../../src/hooks/useTodoMutations.ts), [src/hooks/useJournalMutations.ts](../../src/hooks/useJournalMutations.ts) |
+| Other writes | [src/hooks/useTripLibraryMutations.ts](../../src/hooks/useTripLibraryMutations.ts), [src/lib/visitMutation.ts](../../src/lib/visitMutation.ts) |
 | Trip import / file schemas | [src/services/tripImportService.ts](../../src/services/tripImportService.ts), [src/schemas/](../../src/schemas/) |
 | UI state / Auth | [src/contexts/AppStateContext.tsx](../../src/contexts/AppStateContext.tsx), [src/contexts/AuthContext.tsx](../../src/contexts/AuthContext.tsx) |
 | DB schema + RLS | [supabase/migrations/](../../supabase/migrations/) |

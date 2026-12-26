@@ -102,7 +102,7 @@ These were settled during brainstorming, and changing any of them reopens the sp
 
 **User Story:** As the app owner, I want Hermes to turn what I tell it, forward to it, and share with it into the journal.
 
-1. Hermes authenticates with its existing account through the password grant, as for todos.
+1. Hermes authenticates with its own account, as for todos.
 2. Hermes uploads originals, display copies and previews over the Storage REST API. Files larger than 6 MB go through resumable upload.
 3. Hermes creates entries and media rows over REST, singly or in bulk. An invalid row is rejected with a 4xx and the database's message.
 4. Hermes ticks activities and waypoints and sets their visit fields over REST.
@@ -157,3 +157,4 @@ These were settled during brainstorming, and changing any of them reopens the sp
 ## Changelog
 
 - 2026-12-05: Req 4.1 notes the To do tab that 4.0.1 added beside Plan and Journal.
+- 2026-12-26: Req 6.1 no longer names the password grant. Hermes signs in by magic link.

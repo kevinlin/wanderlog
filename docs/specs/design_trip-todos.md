@@ -213,12 +213,12 @@ Every motion added respects `prefers-reduced-motion`. Every touch target is at l
 
 Base: `$SUPABASE_URL/rest/v1`. Every request sends `apikey: $SUPABASE_ANON_KEY` and `Authorization: Bearer $TOKEN`. `$APP_URL` is the production app origin.
 
-**Auth.** Same account and flow as the agent contract:
+**Auth.** `$TOKEN` is a session token for a provisioned member account, the same as in the [agent contract](design_ai-trip-agent.md#api-contract-stable---hermes-integration-doc). Hermes gets its token by magic link. A client that holds a password can use the password grant:
 
 ```bash
 TOKEN=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $SUPABASE_ANON_KEY" -H "Content-Type: application/json" \
-  -d '{"email":"hermes@wanderlog.local","password":"'"$HERMES_PASSWORD"'"}' | jq -r .access_token)
+  -d '{"email":"'"$MEMBER_EMAIL"'","password":"'"$MEMBER_PASSWORD"'"}' | jq -r .access_token)
 ```
 
 The token lasts an hour, so sign in at the start of each run.
@@ -337,3 +337,4 @@ Source items from the plan, as an example Hermes batch (2026 trip, Asia/Shanghai
 - 2026-10-17: Invariant audit after M2: a todo write queued in its scope counts as paused and was persisted with no way to resume it. Added `shouldPersistMutation` so only revivable (visit) mutations are saved.
 - 2026-10-17: Revised after spec review round 1 (deep_reasoner). Added offline fail-fast with `networkMode: 'always'` (a paused mutation would persist without a way to revive it), `useTripToday` for midnight, and a per-trip mutation scope. Narrowed the library count to settle-time freshness. Changed the title check to `title ~ '\S'` (`btrim` misses tabs and newlines). Moved the library projection into the mappers. Bumped the buster. Covered the no-stops view, focus and Escape handling, and the `DoneCheckbox` disabled state. Wrote the release order (migration before any deploy) and relative-date gate fixtures. Made the curl examples complete.
 - 2026-12-05: 4.0.1 moved the list into a To do tab in the activities panel. `TodoList` was extracted from `TodoPanel` and is shared by the tab and the no-stops sheet. Its overlays portal out of the blurred hosts, and it stays mounted while hidden so a draft survives a tab switch. The corner button remains only on a trip with no stops. Requirement 3 amended to match.
+- 2026-12-26: The Hermes contract names magic-link sign-in. The password-grant example stays for clients that hold a password.
