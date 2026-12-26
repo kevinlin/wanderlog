@@ -490,20 +490,14 @@
     stroke-width="3"
   />
   <rect fill="#0F2E33" height="54" rx="14" width="98" x="303.0" y="473.0" />
-  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="352" y="495.0">
-    <tspan dy="0" x="352">plans and</tspan>
-    <tspan dy="20.8" x="352">ticks</tspan>
-  </text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="352" y="495.0">plans and</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="352" y="515.8">ticks</text>
   <rect fill="#0F2E33" height="54" rx="14" width="104" x="310.0" y="663.0" />
-  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="362" y="685.0">
-    <tspan dy="0" x="362">chats on</tspan>
-    <tspan dy="20.8" x="362">WhatsApp</tspan>
-  </text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="362" y="685.0">chats on</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="362" y="705.8">WhatsApp</text>
   <rect fill="#0F2E33" height="54" rx="14" width="112" x="296.0" y="861.0" />
-  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="352" y="883.0">
-    <tspan dy="0" x="352">asks, once</tspan>
-    <tspan dy="20.8" x="352">back home</tspan>
-  </text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="352" y="883.0">asks, once</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="352" y="903.8">back home</text>
   <rect fill="#0F2E33" height="33" rx="14" width="64" x="934.0" y="323.5" />
   <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="966" y="345.5">asks</text>
   <rect fill="#0F2E33" height="33" rx="14" width="124" x="1438.0" y="503.5" />
@@ -511,16 +505,12 @@
   <rect fill="#0F2E33" height="33" rx="14" width="144" x="938.0" y="483.5" />
   <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="1010" y="505.5">reads and saves</text>
   <rect fill="#0F2E33" height="75" rx="14" width="104" x="901.0" y="652.5" />
-  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="953" y="674.5">
-    <tspan dy="0" x="953">reads and</tspan>
-    <tspan dy="20.8" x="953">edits every</tspan>
-    <tspan dy="20.8" x="953">layer</tspan>
-  </text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="953" y="674.5">reads and</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="953" y="695.3">edits every</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="953" y="716.1">layer</text>
   <rect fill="#0F2E33" height="54" rx="14" width="114" x="901.0" y="953.0" />
-  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="958" y="975.0">
-    <tspan dy="0" x="958">photos in,</tspan>
-    <tspan dy="20.8" x="958">journal out</tspan>
-  </text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="958" y="975.0">photos in,</text>
+  <text fill="#FFFFFF" font-size="16" font-weight="500" text-anchor="middle" x="958" y="995.8">journal out</text>
   <g transform="translate(158 690) scale(1)">
     <circle cx="0" cy="0" fill="#FFFFFF" filter="url(#sh)" r="94" />
     <circle cx="0" cy="0" fill="#FBD88C" r="86" />
@@ -548,10 +538,8 @@
     </g>
   </g>
   <text fill="#0F2E33" font-size="27" font-weight="800" text-anchor="middle" x="158" y="818">Traveller</text>
-  <text fill="#47636A" font-size="17" font-weight="400" text-anchor="middle" x="158" y="844">
-    <tspan dy="0" x="158">Plans it, lives it,</tspan>
-    <tspan dy="22.1" x="158">remembers it</tspan>
-  </text>
+  <text fill="#47636A" font-size="17" font-weight="400" text-anchor="middle" x="158" y="844.0">Plans it, lives it,</text>
+  <text fill="#47636A" font-size="17" font-weight="400" text-anchor="middle" x="158" y="866.1">remembers it</text>
   <rect fill="#FFFFFF" filter="url(#sh)" height="240" rx="24" width="400" x="480" y="235" />
   <clipPath id="c480235"><rect height="240" rx="24" width="400" x="480" y="235" /></clipPath>
   <g clip-path="url(#c480235)">
