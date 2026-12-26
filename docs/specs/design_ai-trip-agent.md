@@ -33,6 +33,7 @@ graph TB
     end
     M -- "POST /api/agent (stream)" --> A
     H -- "POST /api/agent (Accept: application/json)" --> A
+    H -- "REST with its own JWT (most writes)" --> SB
     A --> L
     L <--> T
     T --> SB[(Supabase Postgres - RLS as caller)]
@@ -89,7 +90,9 @@ Request:
 
 Headers: `Authorization: Bearer <supabase access token>` (required). `Accept: application/x-ndjson` (default) or `application/json` (buffered).
 
-External clients obtain the token from Supabase Auth's password grant (`POST <supabase-url>/auth/v1/token?grant_type=password` with a provisioned family-member account); refresh per supabase defaults. Hermes gets its own manually provisioned account so its actions are attributable.
+External clients obtain the token from Supabase Auth with a provisioned family-member account, through the password grant (`POST <supabase-url>/auth/v1/token?grant_type=password`) or a magic link; refresh per supabase defaults. Hermes has its own manually provisioned account and signs in by magic link, so it never handles a password.
+
+Hermes makes most of its changes over Supabase REST with the same token, not through this endpoint. That covers trips, stops, accommodations, activities, scenic waypoints, todos and the journal tables. The `authenticated_all` policy on each table gives every signed-in account full read and write, so RLS keeps out anyone without a session and does not narrow what a member can do.
 
 NDJSON stream - one event per line:
 
@@ -166,3 +169,4 @@ Risk-ordered; each independently shippable. Detailed plans written just-in-time 
 - 2026-07-04: M3 shipped - contract verified as the stable Hermes integration surface. Contract cross-check added the 405 (non-POST) status code, previously implemented but undocumented.
 - 2026-07-26: Tool catalog and system prompt amended by [requirements_visit-records.md](requirements_visit-records.md): the item update tools accept `visited_at` and `visit_duration_minutes` and refuse visit fields on an item that is not done, `update_trip_metadata` accepts `timezone`, the prompt carries the current trip-local date-time and trip date range, and the check-off stamp rule moves into a shared module used by both the browser toggle and the tool executor.
 - 2026-12-05: Agent UI amended for 4.0.1. The agent opens from "Ask the agent" in the profile menu on the library and trip pages, and `AgentButton` is gone. The menu gained a keyboard path, and `AgentModal` takes focus and closes on Escape. Tracked in the [plan_ai-trip-agent.md changelog](plan_ai-trip-agent.md#changelog).
+- 2026-12-26: Corrected to match how Hermes works: magic-link sign-in, most writes over Supabase REST and not through the endpoint, and what RLS does and does not limit.

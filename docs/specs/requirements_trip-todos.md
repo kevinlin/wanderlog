@@ -80,7 +80,7 @@ Settled during brainstorming. Changing any of them reopens the spec.
 
 **User Story:** As the app owner, I want my personal agent to read, create, and update todos directly, so that it can remind me on WhatsApp and turn a pasted booking list into todos.
 
-1. Hermes authenticates with its existing Supabase account through the password grant, as for the agent endpoint.
+1. Hermes authenticates with its own Supabase account, as for the agent endpoint. It signs in by magic link.
 2. One read returns all active todos across trips, computed by the database with the rule in Requirement 2, with each todo's trip name and an overdue flag.
 3. Hermes can create todos singly or in bulk, and update any todo field including done, through Supabase REST. Invalid input comes back as a 4xx with the database's message.
 4. Hermes can read each trip's stops (ids, names, dates) and their activities (ids, names) to link todos to them. Activities carry no date of their own, so the stop's range is the date context.
@@ -109,3 +109,4 @@ Settled during brainstorming. Changing any of them reopens the spec.
 ## Changelog
 
 - 2026-12-05: Amended for 4.0.1. The list moved from a corner button into a To do tab in the activities panel. The button stays only on a trip with no stops (Scope Decisions, Req 3.1, 3.2, 4.1 and 4.4). On a phone the count shows once a stop is tapped and the panel opens, which is the owner's call.
+- 2026-12-26: Req 6.1 names Hermes's magic-link sign-in in place of the password grant.

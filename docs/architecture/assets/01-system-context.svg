@@ -135,7 +135,7 @@
     <rect class="llm" x="1155" y="456" width="190" height="86" rx="8"/>
     <text class="n" x="1250" y="482">Hermes</text>
     <text class="s" x="1250" y="500">family assistant: chat, email</text>
-    <text class="s" x="1250" y="518">records moments, todos, photos</text>
+    <text class="s" x="1250" y="518">reads and edits whole trips</text>
   </g>
 
   <!-- externals and trip end -->
