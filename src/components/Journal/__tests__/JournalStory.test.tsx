@@ -78,9 +78,10 @@ const storyTrip = (): TripData =>
 
 const handle = createRef<JournalStoryHandle>();
 const onEndChange = vi.fn();
+const onFollow = vi.fn();
 const ui = (trip: TripData, path: string) => (
   <MemoryRouter initialEntries={[path]}>
-    <JournalStory onEndChange={onEndChange} ref={handle} trip={trip} tripId="t1" />
+    <JournalStory onEndChange={onEndChange} onFollow={onFollow} ref={handle} trip={trip} tripId="t1" />
   </MemoryRouter>
 );
 const renderStory = (trip = storyTrip(), path = '/trips/t1/journal') => {
@@ -108,6 +109,7 @@ beforeEach(() => {
   scrollIntoView.mockClear();
   app.dispatch.mockClear();
   onEndChange.mockClear();
+  onFollow.mockClear();
   app.state = { currentBase: 's1', selectedActivity: null, selectedJournalEntry: null };
   online.value = true;
   today.value = '2026-12-24';
@@ -482,6 +484,98 @@ describe('JournalStory and the map', () => {
     rerender(ui(storyTrip(), '/trips/t1/journal'));
     expect(document.getElementById('2026-12-10')).toBeNull();
     expect(document.getElementById('2026-12-11')).toBe(day);
+  });
+
+  it('hands the map the placed events before, at and after the one being read', () => {
+    renderStory();
+    settle();
+    expect(onFollow.mock.calls).toEqual([[['activity:a1', 'activity:a2']]]);
+    cross('activity:a2');
+    settle();
+    expect(onFollow).toHaveBeenLastCalledWith(['activity:a1', 'activity:a2', 'entry:e1']);
+    cross('loose:2026-12-15');
+    settle();
+    expect(onFollow).toHaveBeenLastCalledWith(['entry:e1']);
+    expect(onFollow).toHaveBeenCalledTimes(3);
+  });
+
+  it('lets go of the map for a marker with nothing in the journal, and on leaving', () => {
+    const { unmount } = renderSettled();
+    act(() => {
+      handle.current?.showItem('a3');
+    });
+    expect(onFollow).toHaveBeenLastCalledWith(null);
+    onFollow.mockClear();
+    unmount();
+    expect(onFollow.mock.calls).toEqual([[null]]);
+  });
+
+  it('follows once more when an edit changes a neighbour, and not when it changes nothing on the map', () => {
+    const trip = storyTrip();
+    const { rerender } = renderSettled(trip);
+    cross('activity:a2');
+    settle();
+    onFollow.mockClear();
+    const renamed = structuredClone(trip);
+    renamed.journal_entries = renamed.journal_entries?.map((e) => ({ ...e, note: 'Edited' }));
+    rerender(ui(renamed, '/trips/t1/journal'));
+    settle(1000);
+    expect(onFollow).not.toHaveBeenCalled();
+
+    rerender(ui({ ...trip, journal_entries: trip.journal_entries?.filter((e) => e.entry_id !== 'e1') }, '/trips/t1/journal'));
+    settle(1000);
+    expect(onFollow.mock.calls).toEqual([[['activity:a1', 'activity:a2']]]);
+  });
+
+  it('shows the event of an entry marker', () => {
+    renderSettled();
+    act(() => {
+      handle.current?.showItem('e1');
+    });
+    expect(calls()).toEqual([
+      ['SELECT_BASE', 's2'],
+      ['SELECT_JOURNAL_ENTRY', 'e1'],
+    ]);
+  });
+
+  it('keeps the point being read on the reading line when the width changes, and the reading with it', () => {
+    let resize = () => {};
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resize = callback;
+        }
+        observe() {}
+        disconnect() {}
+      }
+    );
+    const scrollBy = vi.fn(() => window.dispatchEvent(new Event('scroll')));
+    vi.stubGlobal('scrollBy', scrollBy);
+    vi.stubGlobal('innerHeight', 1000);
+    let width = 900;
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockImplementation(() => width);
+    renderSettled();
+    // The line is at 350px: 400px into a row 800px high, which is half of it.
+    const box = { bottom: 750, height: 800, top: -50 };
+    vi.mocked(Element.prototype.getBoundingClientRect).mockImplementation(function (this: Element) {
+      return (this.getAttribute('data-story-key') === 'activity:a2' ? box : { bottom: 0, height: 10, top: -10 }) as DOMRect;
+    });
+    act(() => {
+      window.dispatchEvent(new Event('scroll'));
+    });
+    settle();
+    onFollow.mockClear();
+
+    act(() => resize());
+    expect(scrollBy).not.toHaveBeenCalled();
+    width = 700;
+    Object.assign(box, { bottom: 300, height: 600, top: -300 });
+    act(() => resize());
+    // Half of 600 is 300px in, and the line is 650px in.
+    expect(scrollBy).toHaveBeenCalledWith(0, -350);
+    settle(1000);
+    expect(onFollow).not.toHaveBeenCalled();
   });
 
   it('leaves the title of an event with no place as plain text', () => {

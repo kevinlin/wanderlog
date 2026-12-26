@@ -61,15 +61,20 @@ const worldYToLat = (y: number): number => (Math.atan(Math.exp((0.5 - y) * 2 * M
 
 // The camera that shows every point. fitBounds would do it, but only as a cut, and it never says where it will land.
 // shortcut: a trip across the 180th meridian gets the long way round, use LatLngBounds if one is ever planned.
-export const overviewCamera = (points: LatLng[], width: number, height: number): { center: LatLng; zoom: number } => {
+// `labelPx` is room kept free on the right, for the name beside a pin.
+export const overviewCamera = (
+  points: LatLng[],
+  width: number,
+  height: number,
+  { labelPx = 0, maxZoom = OVERVIEW_MAX_ZOOM }: { labelPx?: number; maxZoom?: number } = {}
+): { center: LatLng; zoom: number } => {
   const lngs = points.map((point) => point.lng);
   const ys = points.map((point) => latToWorldY(point.lat));
   const [west, east, top, bottom] = [Math.min(...lngs), Math.max(...lngs), Math.min(...ys), Math.max(...ys)];
   const zoomFor = (px: number, span: number): number => Math.log2(Math.max(px - 2 * OVERVIEW_MARGIN_PX, 1) / (TILE_PX * span));
-  return {
-    center: { lat: worldYToLat((top + bottom) / 2), lng: (west + east) / 2 },
-    zoom: clamp(Math.min(zoomFor(width, (east - west) / 360), zoomFor(height, bottom - top)), 0, OVERVIEW_MAX_ZOOM),
-  };
+  const zoom = clamp(Math.min(zoomFor(width - labelPx, (east - west) / 360), zoomFor(height, bottom - top)), 0, maxZoom);
+  const labelLng = ((labelPx / 2) * 360) / (TILE_PX * 2 ** zoom);
+  return { center: { lat: worldYToLat((top + bottom) / 2), lng: (west + east) / 2 + labelLng }, zoom };
 };
 
 // Pulling back from a place: it glides across the window to its spot on the wider map.
@@ -78,6 +83,10 @@ export const pullBackCenter = (from: LatLng, to: LatLng, zoom: number, toZoom: n
   const share = e * 2 ** (toZoom - zoom);
   return { lat: from.lat + (to.lat - from.lat) * share, lng: from.lng + (to.lng - from.lng) * share };
 };
+
+// The same for either direction: zooming in is the pull-back played backwards.
+export const glideCenter = (from: LatLng, to: LatLng, fromZoom: number, toZoom: number, zoom: number, e: number): LatLng =>
+  toZoom < fromZoom ? pullBackCenter(from, to, zoom, toZoom, e) : pullBackCenter(to, from, zoom, fromZoom, 1 - e);
 
 // The point a share `t` (0..1) of the way along a path, and the path up to it.
 export const pathUpTo = (path: LatLng[], t: number): LatLng[] => {

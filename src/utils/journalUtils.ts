@@ -34,6 +34,23 @@ export const eventKey = (event: RailEvent): string => {
   return `${event.itemKind}:${event.item.activity_id}`;
 };
 
+// Where an event happened. 0 is how an unknown location is stored.
+export const eventPlace = (event: RailEvent): { lat: number; lng: number } | undefined => {
+  const { lat, lng } = (event.kind === 'entry' ? event.entry.place : event.item.location) ?? {};
+  return lat && lng ? { lat, lng } : undefined;
+};
+
+// Up to three placed events around a row of the page, in page order: the nearest before, the row itself, the nearest after.
+export const keysAround = (rows: Iterable<[string, RailEvent | undefined]>, key: string): string[] => {
+  const list = [...rows];
+  const at = list.findIndex(([row]) => row === key);
+  if (at < 0) {
+    return [];
+  }
+  const placed = (part: typeof list) => part.filter(([, event]) => event && eventPlace(event)).map(([row]) => row);
+  return [...placed(list.slice(0, at)).slice(-1), ...placed([list[at]]), ...placed(list.slice(at + 1)).slice(0, 1)];
+};
+
 const compareText = (a: string, b: string): number => {
   if (a === b) {
     return 0;

@@ -54,7 +54,7 @@ export const eventStopId = (stops: TripBase[], event: RailEvent): string | undef
 ### `TripPage`
 
 - `isJournalOpen = Boolean(useMatch('/trips/:tripId/journal'))`.
-- The map's wrapper stays the same element in both views, and only its classes change: `h-screen w-full` on the trip page, `invisible fixed inset-y-0 right-0 h-screen w-full lg:visible lg:w-[36%]` in the full journal. `invisible` takes the covered markers out of the tab order on a small screen.
+- The map's wrapper stays the same element in both views, and only its classes change: `h-screen w-full` on the trip page, `invisible fixed inset-y-0 right-0 h-screen w-full lg:visible lg:w-(--map-width)` in the full journal. `invisible` takes the covered markers out of the tab order on a small screen.
 - In the full journal, `JournalStory` renders in place of `TimelineStrip` and `ActivitiesPanel`. `UserMenu`, the toast and the status indicators stay.
 - Marker clicks go to the story first, through a ref with `showItem(id)` and `showStop(id)`. Each returns false when the story doesn't hold the target, and then the existing code runs. A visited marker is always selected, never toggled off.
 - `ActivitiesPanel` gets `initialTab`: `journal` once the full journal has been open on this page. It passes the selected entry to `JournalTab`, which scrolls to it before today. A selected visit already scrolls into view. The search box starts from `poiSearch.query`, because the results outlive the panel.
@@ -81,7 +81,7 @@ Props: `ref`, `trip`, `tripId`. It reads and dispatches `AppStateContext` direct
 +--------------+--------------------------------------+------------------+
 ```
 
-- **Frame.** `<main>` is white, `relative z-10 min-h-screen lg:mr-[36%]`. From `lg` it is a grid: day list 11rem (13rem from `xl`), then the text. The text column is at most 48rem wide. It ends with `pb-[60vh]`, so the last event can reach the reading line.
+- **Frame.** `<main>` is white, `relative z-10 min-h-screen lg:mr-(--map-width)`. From `lg` it is a grid: day list 11rem (13rem from `xl`), then the text. The text column is at most 48rem wide. It ends with `pb-[60vh]`, so the last event can reach the reading line.
 - **Day list.** `<nav aria-label="Days">`, sticky, own scroll. "Back to map" is its first link and is the only part shown below `lg`. Day links are `<Link replace to={{ hash }}>`, 44px tall. The current one has `aria-current="true"`, ink semibold text and an `alpine-teal/10` fill, and is kept in view by setting the list's own `scrollTop`, because `scrollIntoView` could move the page too.
 - **Headings.** `h1` trip name (Display). `h2` stop name (Display) beside its colour tile, with its dates and the accommodation name. `h3` day (Headline), followed by "Chongqing to Chengdu" when `stopIds` holds more than one. `h4` event title (Title).
 - **Events.** The rail, `VisitNode` and `EntryNode` come from `JournalDaySection`, which now exports the two nodes. There are no cards: the text sits on the white page. Visit times are `emerald-700` and entry times `gray-600`, as in the tab. A title is a button when the event has coordinates. The selected event's node gets a sky ring, and its row `aria-current="true"`.
@@ -106,6 +106,40 @@ An activity and a waypoint are told apart by id alone, as in `AppStateContext`. 
 
 Hash: an effect on `location.key` finds the element whose id is the hash, focuses it without scrolling, then scrolls it into view. Day sections carry `id={date}` (`undated` for the last group), `tabIndex={-1}` and a scroll margin. With no hash it focuses `<main>`. Events and loose blocks have a scroll margin of 34vh, just over the reading line. Near the top of the page the line can still rest on a neighbour, which is why a click holds.
 
+### The split
+
+- `TripPage` holds the reader's `mapShare` (a percentage of the window, from `viewStateStorage`). The limit is `maxShare = min(60, floor(100 - 48000 / width))`, with `width` from `useScreenSize`, and the share in effect is `min(mapShare, maxShare)`. The page root carries it as one CSS variable, `--map-width`. The map wrapper, `<main>`'s right margin, the sync pill and the divider all read that variable, so they can't disagree.
+- `SplitHandle` (`src/components/Layout/SplitHandle.tsx`) is the divider: `role="separator"`, `aria-orientation="vertical"`, focusable, with `aria-valuenow`, `aria-valuemin` and `aria-valuemax`. Props: `label`, `max`, `min`, `onChange(share)`, `value`. It works out the share from the pointer's x and `document.documentElement.clientWidth`, which leaves out a scrollbar. It uses pointer capture, so a drag over the map or past the window's edge keeps working.
+- `getJournalMapShare` and `setJournalMapShare` in `viewStateStorage.ts` follow the file's pattern. A missing, unreadable or out-of-range value (25 to 60) gives 40.
+- `JournalStory` is wrapped in `memo`, so a change of width alone does not render its photos again.
+- **Keeping the place.** A new width moves every row, and browsers switch their own scroll anchoring off when a margin on the way to the row changes (measured in Chrome: the row moved 1,180px). `JournalStory` owns the correction. After each scroll, settle, correction and change of data, it notes how far into the row being read the reading line is, as a share of the row's height. When the line is above the row it notes the distance. A `ResizeObserver` on `<main>` scrolls so that the same point is back on the line. It holds the reading position while it does so, and the settle timer starts again, so its own scroll events can't pick a neighbour or change the address.
+
+### The three places
+
+One follow, one camera move. A follow hands over a new list, and nothing else moves the camera while the journal has it.
+
+- `keysAround(rows, key)` in `journalUtils.ts` takes the rows of the page in order, as `[key, event?]`, and returns the keys of up to three placed events: the nearest before, the row itself, and the nearest after. A row without a place gives its two neighbours, and an unknown key gives none. `eventPlace(event)` returns the coordinates, or undefined when either is missing or 0. It replaces `hasPlace`.
+- `JournalStory` gets `onFollow(keys | null)`. `select` calls it with `keysAround` in the same tick as its dispatches. It calls it with null when a marker or a stop has nothing in the journal, and on unmount: the camera is then the trip page's again. The sign-off doesn't call it.
+- Its `targetOf` now holds the stop, the three keys and their coordinates. A tidy edit that changes any of them starts the settle timer, and the follow that comes from it moves the map once.
+- `TripPage` keeps the keys (never the events: invariant 1) and passes them to `MapContainer` as `storyKeys`. `MapContainer` looks the events up in the trip on each render, so an edited or deleted event never leaves an old marker, and a key that is gone is passed over. `TripPage` passes null and `isWholeTrip={false}` as soon as the address leaves the journal, so both end in one commit.
+- In the full journal a stop marker without a chapter changes the stop at once, without the page-turn, so leaving the story and changing the stop are one commit too.
+
+`MapContainer` has three modes: *whole trip* (`isWholeTrip`), *story* (`storyKeys` is not null) and *trip page*. The effects run in this order in a commit:
+
+| Effect | When | Camera |
+|--------|------|--------|
+| Mode | Into the whole trip | Glide to every stop, then the retrace |
+| Mode | Out of the whole trip, or from story to trip page | Forgets the last stop, so the hop effect below runs |
+| Hop | The stop changed or was forgotten | Story: lands on the view of the three places. Otherwise on the selected place, or the stop, at zoom 14. The pulse travels to the place itself. It marks the list and the selection as dealt with |
+| Story | A new list that the hop did not deal with | Glide to the view of the three places. An empty list moves nothing |
+| Selection, entry | Trip page only | As before. In the other modes they only mark the selection as dealt with |
+
+- Each move ends the one before it and publishes the landing, as `centerAndZoomOnLocation` does. A pin from a place search still moves the camera directly, and the next follow takes it back.
+- **Resizing.** A `ResizeObserver` on the map's own element fits the story or the whole trip again at once, with no animation. Google fires no event for it (tested). It ends a flight or a retrace where it stands. It ignores its first call and calls without a new size.
+- **The view** is `overviewCamera(points, width, height, options)`, which gains `maxZoom` (12 by default, 16 for the story, 14 for one place) and `labelPx`, room kept free on the right for the current name (0 by default; for the story 140, or a quarter of the map if that is less).
+- **`glideCenter(from, to, fromZoom, toZoom, zoom, e)`** in `mapCamera.ts` moves the centre so that what is on screen glides to its new spot. Zooming out is `pullBackCenter(from, to, zoom, toZoom, e)`. Zooming in is the same move played backwards: `pullBackCenter(to, from, zoom, fromZoom, 1 - e)`. `showWholeTrip` and the story share one `glideTo`. A hop keeps its arc unless the zoom changes by more than one level, and then it glides.
+- **Markers.** The viewed stop's places, plus visits in the list from other stops, which wait for the landing like the rest. Entries in the list get a `JournalFace`, which gains `isSelected`, and a click that goes to `showItem`. No marker in the list becomes a dot. The whole-trip view hides the entries and the outline, as before.
+
 ### Shared pieces
 
 - `useMediaSigning(days)` in `src/components/Journal/useMediaSigning.ts` takes over the path collection and the loading flag from `JournalTab`, and returns `MediaSigning`. Both views call it.
@@ -125,7 +159,7 @@ Hash: an effect on `location.key` finds the element whose id is the hash, focuse
 
 | File | Cases |
 |------|-------|
-| `journalUtils.test.ts` | Chapters: a shared day goes to the later stop; a date before the trip, in a gap and after it; a stop inside another gives A, B, A; undated last with no stop. `eventStopId`: linked entry, unlinked entry on a shared day, broken link, visit |
+| `journalUtils.test.ts` | `keysAround`: middle, first, last, past rows with no place, a loose block, an unknown key. `eventPlace`: visit, entry, missing, 0. Chapters: a shared day goes to the later stop; a date before the trip, in a gap and after it; a stop inside another gives A, B, A; undated last with no stop. `eventStopId`: linked entry, unlinked entry on a shared day, broken link, visit |
 | `JournalStory.test.tsx` | Every stop's days in order, each event once; heading levels; note in full; counts; day links and hash focus; reading position marks the day; dispatches follow the table above, and only after stillness; a click beats a waiting follow; a marker's event and a stop's first event; the address follows; a refetch keeps a clicked selection; empty and not-loaded lines; tidy controls present and disabled offline |
 | `MediaStrip` (in `JournalStory.test.tsx`) | Proportions from the stored size, the 4:3 fallback, captions |
 | `JournalTab.test.tsx` | The link targets today, then the first day, then no day; opens at a selected entry |
@@ -133,7 +167,9 @@ Hash: an effect on `location.key` finds the element whose id is the hash, focuse
 | `ProtectedRoute.test.tsx` | Keeps the day through sign-in |
 | `useSignedMediaUrls.test.tsx`, `MediaViewer.test.tsx` | A second refresh once the URLs are old; a failed photo is reported and shown again with a fresh URL |
 | `TripPage.test.tsx` | Both addresses share one map instance; panel and strip are absent in the full journal; a marker click with and without a story target |
-| `MapContainer.test.tsx` | A stop and a place selected together hop once, to the place; the same for an entry; a pick during a hop cancels it and shows the places; reduced motion uses `moveCamera` |
+| `SplitHandle.test.tsx`, `viewStateStorage.test.ts` | Drag, limits, keys and ARIA values; default, round trip, bad and out-of-range values |
+| `mapCamera.test.ts` | `maxZoom`, `labelPx`; `glideCenter` starts and ends on its points in both directions; the origin stays inside the window while it zooms out, and the destination while it zooms in, checked in pixels at steps along the way |
+| `MapContainer.test.tsx` | The story: a new list glides once to the fitted view; a stop and a list together hop once to it; a neighbour in another stop is drawn and is no dot; entry neighbours are drawn, unselected, and clickable; an empty list moves nothing; leaving for the trip page hops once at zoom 14; out of the whole trip hops once to the story's view; a resize fits at once, ends a flight, and does not restart the retrace. A stop and a place selected together hop once, to the place; the same for an entry; a pick during a hop cancels it and shows the places; reduced motion uses `moveCamera` |
 
 Existing tests change only in their harness: whatever renders `JournalTab` now needs a router around it.
 
@@ -143,9 +179,12 @@ Existing tests change only in their harness: whatever renders `JournalTab` now n
 - the map following across stops, a slow scroll inside one tall photo, and a marker click while a follow waits
 - a stop marker, a day jump, a reload, Back from the trip page, and a day link opened signed out
 - the viewer and its focus return, and deleting a photo without new requests for other days
+- the split: 60:40 on a clean device, drag, keys, limits, reload, and a window with a classic scrollbar. After each: the reading line within 8px of the same point, the same day in the address, and the three pins inside the map
+- the three pins at least 56px from the map's edges and the current name not cut off: in one stop, across two stops, at both ends of the trip, and on a loose block
 - page height before and after photos load, offline, reduced motion, keyboard use, and a Lighthouse accessibility audit
 
 ## Changelog
 
 - 2026-12-24: the page gets an ending, with the whole trip on the map.
 - 2026-12-24: first version. Revised after the spec review: stillness timed from the last scroll, clicks hold, markers go to events, the address follows the reader, the way back is defined. Revised after the browser gate and the diff review: the reading position is measured, clicks and day jumps hold, tidy edits are followed, days keep their own keys.
+- 2026-12-26: 60:40 split with a divider, and a map view that holds the previous, current and next place (4.2.0).

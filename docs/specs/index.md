@@ -14,7 +14,7 @@ Generated conventions and lint reports live under [`meta/`](meta/).
 | [requirements_visit-records.md](requirements_visit-records.md) | Visit records: optional time, duration, and note captured on check-off; visited items ordered chronologically; agent check-off support; offline capture. |
 | [requirements_trip-todos.md](requirements_trip-todos.md) | Trip todos: booking tasks with a from/by window, an always-visible active count, one trip-wide list, and Supabase REST access for Hermes, which owns reminder delivery. |
 | [requirements_timeline-rail.md](requirements_timeline-rail.md) | Timeline Rail: a per-stop journal of what actually happened (ticks, Hermes entries, photos and videos) in a Journal tab that replaces Visited, tidy edits in the app, Hermes capture over Supabase REST and Storage, and an export asset pack for an external trip video. |
-| [requirements_full-journal.md](requirements_full-journal.md) | Full journal: the whole trip in a full-window desktop view, with chapters per stop, large photos, a day list, and the live map following the reader. |
+| [requirements_full-journal.md](requirements_full-journal.md) | Full journal: the whole trip in a full-window desktop view, with chapters per stop, large photos, a day list, an adjustable 60:40 split, and the live map holding the previous, current and next place. |
 
 ## Design Specifications
 
@@ -27,7 +27,7 @@ Generated conventions and lint reports live under [`meta/`](meta/).
 | [design_map-markers.md](design_map-markers.md) | Map marker redesign: AdvancedMarkerElement with a Map ID and cloud style, one marker family (stop initials in the timeline color, activity glyphs in seven color families, waypoint diamonds, search discs, overview dots), the landing-gated arrival motion, and the shipping CSS. |
 | [design_trip-todos.md](design_trip-todos.md) | Phase 5 architecture: `todos` table and `active_todos` view, the state rule in TS and SQL, browser-only selects that leave the agent untouched, offline fail-fast writes, the trip-local clock hook, the To do tab (a standalone sheet on a trip with no stops), and the Hermes REST contract. |
 | [design_timeline-rail.md](design_timeline-rail.md) | Phase 6 architecture: `journal_entries` and `journal_media` tables, the private `journal` bucket, a paged journal read merged into the trip cache, the rail assembly rule, the Journal tab, tidy writes with file cleanup, the Hermes capture contract, and the export manifest. |
-| [design_full-journal.md](design_full-journal.md) | Phase 7 architecture: a view of the trip page that keeps the running map, the chapter rule, the reading position that drives the day list and the map, proportional photo rows, and the `MapContainer` change for a stop and a place picked together. |
+| [design_full-journal.md](design_full-journal.md) | Phase 7 architecture: a view of the trip page that keeps the running map, the chapter rule, the reading position that drives the day list and the map, proportional photo rows, the divider, and the three camera modes of `MapContainer`. |
 
 ## Implementation Plans
 
@@ -42,7 +42,7 @@ Generated conventions and lint reports live under [`meta/`](meta/).
 | Map markers | [plan_map-markers.md](plan_map-markers.md) | T0 design and spec review, T1 foundation (deps, palette, categories, trip-local stop status), T2 markers and the MapContainer swap, T3 docs, T4 final check; the Map ID is a release prerequisite. |
 | Phase 5 | [plan_trip-todos.md](plan_trip-todos.md) | Phase 5 plan: T1 migration and local-stack gate, T2 data layer, T3 UI, T4 docs and release, T5 review, browser gate, and the migration-before-deploy release order. |
 | Phase 6 | [plan_timeline-rail.md](plan_timeline-rail.md) | Phase 6 plan: T0 spec review, T1 migration and local-stack gate, T1h hosted migration before the trip, T2 read path and rail rule, T3 tidy writes, T4 Journal tab, T5 entry marker, T6 tidy UI, T7 export, T8 docs, T9 review, browser gate and 4.0.0 release. |
-| Phase 7 | [plan_full-journal.md](plan_full-journal.md) | Phase 7 plan: T0 spec review, T1 rail helpers, T2 map, T3 view, T4 browser gate, T5 diff review, T6 docs and 4.1.0. |
+| Phase 7 | [plan_full-journal.md](plan_full-journal.md) | Phase 7 plan: T0 spec review, T1 rail helpers, T2 map, T3 view, T4 browser gate, T5 diff review, T6 docs and 4.1.0. Then U0-U6 for the split and the three places, 4.2.0. |
 
 ## Meta
 

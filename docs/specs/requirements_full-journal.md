@@ -18,6 +18,8 @@ The owner asked for an autonomous run, so these are the builder's calls. Changin
 | Meaning of "full-screen" | The view fills the browser window. It does not call the browser's Fullscreen API | F11 already does that, and a page keeps the address bar, so a day can be linked. |
 | Scope of the content | The whole trip in one scroll, grouped by stop, then by day | One stop at a time is what the tab already does. |
 | Map behaviour | The map follows the event being read. A click on an event or on a marker also works | A reader's hands are on the scroll wheel, so place has to come without a click. |
+| Width of the map | 40% of the window by default, and the reader can change it (owner, 2026-12-26) | The first release fixed it at 36%. |
+| How far the map zooms | Far enough to show the previous, current and next place together (owner, 2026-12-26) | At a fixed zoom the reader saw one place and could not tell where the day came from or goes next. |
 | Editing | Entries, photos and videos keep their Phase 6 tidy controls. Visits are read-only here | The entry and media controls are self-contained and can be reused as they are. A visit is a plan item, and its controls (untick, reorder, delete) belong with the plan. |
 | Small screens | The link shows from 1024px up. The address still works on a phone, as one column without the map or the day list | The request is for desktop. A link shared in the family chat must still open on a phone. |
 
@@ -68,14 +70,22 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 
 **User Story:** As a reader, I want to see where each thing happened, so that the journal stays tied to places.
 
-1. When the reader stops on an event with a place, the map selects that event's marker and centres on it. If the event belongs to another stop, the map flies there, as it does on the timeline strip.
-2. When the reader stops on something with no place, the map keeps the right stop and selects nothing.
-3. The map starts to move only when the page has been still for 200ms. A click on an event, a marker or a day wins over a move that is still waiting.
+1. When the reader stops on an event with a place, the map selects that event's marker. It zooms in or out until the place before it, the place itself and the place after it are all in view.
+   - "Before" and "after" follow the order of the page. An event with no place is passed over, up to the nearest one that has a place. The first and the last placed event have one neighbour.
+   - A neighbour can be in another stop, and the map then zooms out to show both. When the event itself is in another stop than the last one, the map flies there as it does on the timeline strip.
+   - All three markers are drawn, whichever stop they belong to and whether they are visits or entries, and none of them shrinks to a dot. The current one keeps its outline and name.
+   - The three pins keep at least 56px from the edges of the map, and the current one has room for its name. Two events at one place share a spot, with the current one on top.
+   - Places close together do not zoom in past a street-level view (zoom 16). A trip with one placed event shows it at the usual zoom 14.
+   - A visit or an entry stored at latitude or longitude 0 has no place. That is how an unknown location is stored.
+2. When the reader stops on something with no place, the map selects nothing and shows the places before and after it.
+3. The map moves once for each event it follows, and it starts only when the page has been still for 200ms. A click on an event, a marker or a day wins over a move that is still waiting.
 4. A click on the title of an event that has a place selects it on the map.
-5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first thing in the journal that belongs to that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows only while the entry is selected and is not a button, as in Phase 6.
+5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first thing in the journal that belongs to that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows while the entry is the current, previous or next one, and a click on it works in the same way.
 6. The event selected on the map is marked in the text.
 7. Under reduced motion the map jumps and does not glide.
 8. Below the last day a sign-off says that the trip is over, or that this is the trip so far, and links back to the first day. When the reader stops there, the map shows the whole trip. Once every stop is past, it also retraces the route one time. Scrolling back up, or "Back to map", returns to the last place read.
+
+9. "Back to map" returns to the trip page's own view: the last place read, or its stop, at the usual zoom.
 
 ### 5. Tidy and Offline
 
@@ -87,4 +97,15 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 
 1. WCAG 2.1 AA, checked by a Lighthouse accessibility audit with no failures and by a keyboard pass: every control is reachable, focus is visible, and headings are in order under one `h1`.
 2. Photos load as they come near the window, and their space is reserved: the page is the same height before and after they load.
-3. The release is 4.1.0, recorded in `CHANGELOG.md`.
+3. The release is 4.1.0, recorded in `CHANGELOG.md`. The split and the three-place view are 4.2.0.
+
+### 7. Share the Window
+
+**User Story:** As a reader, I want to decide how much of the window the map takes, so that I can favour the photos or the places.
+
+1. The text side, day list included, takes 60% of the window and the map takes 40%.
+2. A divider between them can be dragged. The map can take from 25% to 60%. The text side always keeps about 480px, so in a narrow window the limit is lower.
+3. The divider is a keyboard control. Left widens the map by 2% and Right narrows it. Home goes to the narrowest map and End to the widest. A screen reader hears its name, its value and the limits that apply in this window.
+4. The width is remembered on the device, for every trip. A narrow window can show less than the remembered width without forgetting it.
+5. While the width changes, the point of the event being read that is on the reading line stays there, to within 8px. The day in the address and the selection do not change. The map keeps its three places in view.
+6. Below 1024px there is no map and no divider.

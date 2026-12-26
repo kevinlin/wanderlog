@@ -1,7 +1,17 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { ScenicWaypoint } from '@/types/map';
 import type { Activity, JournalEntry, JournalMedia, TripBase, TripData } from '@/types/trip';
-import { buildChapters, buildJournalDays, countStopEvents, eventKey, eventStopId, type JournalDay, type RailEvent } from '../journalUtils';
+import {
+  buildChapters,
+  buildJournalDays,
+  countStopEvents,
+  eventKey,
+  eventPlace,
+  eventStopId,
+  type JournalDay,
+  keysAround,
+  type RailEvent,
+} from '../journalUtils';
 
 const activity = (id: string, extra: Partial<Activity> = {}): Activity => ({
   activity_id: id,
@@ -485,5 +495,57 @@ describe('eventStopId', () => {
   it('keeps a visit on its own stop on a shared day', () => {
     const [event] = buildJournalDays(trip(stops), 'trip')[0].events;
     expect(eventStopId(stops, event)).toBe('a');
+  });
+});
+
+describe('keysAround', () => {
+  const visit = (location?: { lat?: number; lng?: number }): RailEvent => ({
+    date: null,
+    item: activity('v', { location }),
+    itemKind: 'activity',
+    kind: 'visit',
+    media: [],
+    stopId: 'a',
+  });
+  const happening = (place?: { lat?: number; lng?: number }): RailEvent => ({
+    date: '2026-12-12',
+    entry: entry('e', '2026-12-12', { place }),
+    kind: 'entry',
+    media: [],
+  });
+  const here = { lat: 29.5, lng: 106.5 };
+
+  it('reads the place of a visit and an entry, and none from half a place or a zero', () => {
+    expect(eventPlace(visit(here))).toEqual(here);
+    expect(eventPlace(happening(here))).toEqual(here);
+    for (const none of [undefined, {}, { lat: 29.5 }, { lat: 0, lng: 0 }]) {
+      expect(eventPlace(visit(none))).toBeUndefined();
+      expect(eventPlace(happening(none))).toBeUndefined();
+    }
+  });
+
+  const rows: [string, RailEvent | undefined][] = [
+    ['a', visit(here)],
+    ['no-place', happening()],
+    ['b', happening(here)],
+    ['loose', undefined],
+    ['c', visit(here)],
+    ['d', visit(here)],
+  ];
+
+  it('gives the nearest placed neighbours, passing over rows with no place', () => {
+    expect(keysAround(rows, 'b')).toEqual(['a', 'b', 'c']);
+    expect(keysAround(rows, 'c')).toEqual(['b', 'c', 'd']);
+  });
+
+  it('gives one neighbour at either end', () => {
+    expect(keysAround(rows, 'a')).toEqual(['a', 'b']);
+    expect(keysAround(rows, 'd')).toEqual(['c', 'd']);
+  });
+
+  it('gives only the neighbours of a row with no place, and nothing for an unknown one', () => {
+    expect(keysAround(rows, 'loose')).toEqual(['b', 'c']);
+    expect(keysAround(rows, 'no-place')).toEqual(['a', 'b']);
+    expect(keysAround(rows, 'gone')).toEqual([]);
   });
 });
