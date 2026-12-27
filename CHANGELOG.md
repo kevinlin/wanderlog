@@ -4,6 +4,11 @@ Notable changes to Wanderlog, newest first. The format follows [Keep a Changelog
 
 ## [Unreleased]
 
+### Added
+
+- **The line beside the journal fills in as you read.** In the full journal on a computer, it turns the teal of the route on the map, down to where you are reading.
+- **A year ago today.** Open the full journal on the anniversary of a day in it, and a link at the top takes you to that day.
+
 ## [4.2.0] - 2026-12-26
 
 ### Added

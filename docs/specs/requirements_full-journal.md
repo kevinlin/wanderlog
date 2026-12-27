@@ -51,7 +51,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 
 1. The view shows every day that has something in it, oldest first, then the "No date" group. Order inside a day follows the Phase 6 rail rule, and each event and media item appears once.
 2. Days are grouped into chapters. A day that two stops share is filed under the one that starts last, where the family slept that night, and its heading names both stops. A date outside every stop follows the Phase 6 nearest-stop rule.
-3. The header shows the trip name, its dates, and the number of moments, photos and videos, leaving out a zero.
+3. The header shows the trip name, its dates, and the number of moments, photos and videos, leaving out a zero. On the date of a journal day in a later year, by the trip's clock, a link under it says how long ago that was and which stop the trip was in, and jumps to the day. A day outside every stop's dates doesn't count.
 4. An event shows its title, time, duration, note in full, place, and, for an entry, its source. A visit and an entry stay distinguishable without colour.
 5. Photos and video posters keep their proportions. Several share a row, and none is taller than 480px. Captions show under them. Items with no stored size use 4:3.
 6. A click on a photo or video opens the Phase 6 viewer.
@@ -81,7 +81,7 @@ The Phase 6 terms apply (entry, visit, event, media, day photo). New terms:
 3. The map moves once for each event it follows, and it starts only when the page has been still for 200ms. A click on an event, a marker or a day wins over a move that is still waiting.
 4. A click on the title of an event that has a place selects it on the map.
 5. A click on the marker of a visited activity or waypoint scrolls to its event and selects it. A click on a stop's marker scrolls to the first thing in the journal that belongs to that stop. Markers with nothing in the journal act as they do on the trip page. An entry's marker shows while the entry is the current, previous or next one, and a click on it works in the same way.
-6. The event selected on the map is marked in the text.
+6. The event selected on the map is marked in the text. With a mouse, on a window at least 1024px wide, the rail above the reading line takes the color of the map's route.
 7. Under reduced motion the map jumps and does not glide.
 8. Below the last day a sign-off says that the trip is over, or that this is the trip so far, and links back to the first day. When the reader stops there, the map shows the whole trip. Once every stop is past, it also retraces the route one time. Scrolling back up, or "Back to map", returns to the last place read.
 

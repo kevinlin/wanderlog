@@ -247,6 +247,33 @@ describe('JournalStory days', () => {
   });
 });
 
+describe('JournalStory anniversary', () => {
+  const link = () => screen.queryByRole('link', { name: /ago today/ });
+
+  it('leads to the day the trip had on this date, a year or more ago', () => {
+    today.value = '2027-12-15';
+    const { unmount } = renderStory();
+    expect(link()).toHaveTextContent('A year ago today, the trip was in Chengdu.');
+    expect(link()).toHaveAttribute('href', '/trips/t1/journal#2026-12-15');
+    unmount();
+    today.value = '2029-12-11';
+    renderStory();
+    expect(link()).toHaveTextContent('3 years ago today, the trip was in Chongqing.');
+  });
+
+  it.each(['2026-12-15', '2027-12-12', '2027-01-15'])('says nothing on %s', (date) => {
+    today.value = date;
+    renderStory();
+    expect(link()).not.toBeInTheDocument();
+  });
+
+  it('does not place the trip anywhere on a day outside its stops', () => {
+    today.value = '2027-12-20';
+    renderStory(tripOf([stop({ date: { from: '2026-12-11', to: '2026-12-14' } })], { entries: [entry('e1', '2026-12-20')], media: [] }));
+    expect(link()).not.toBeInTheDocument();
+  });
+});
+
 describe('JournalStory ending', () => {
   it('signs off once the trip is over, and leads back to the first day', () => {
     renderStory();
