@@ -204,10 +204,25 @@ body {
 
 /* Threshold entrance: the new-trip page (and the empty-trip welcome) rises in
    once, like opening the journal to a fresh page. Resting style is fully
-   visible; the animation only enhances it. */
+   visible; the animation only enhances it. Backwards, not both: a transform held
+   after the entrance would unpin the .story-rail ink from the window. */
 .threshold-enter {
-  animation: activity-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: activity-enter 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
   animation-delay: calc(var(--enter-index, 0) * 70ms);
+}
+
+/* The full journal's rail inks in behind the reader, in the teal of the map's
+   route. The gradient is pinned to the window, so the ink ends on the reading
+   line (READING_LINE in JournalStory.tsx) with no scroll listener. Only beside
+   the map with a mouse: iPadOS doesn't pin backgrounds. */
+@media (min-width: 64rem) and (pointer: fine) {
+  .story-rail::before {
+    background: linear-gradient(
+        var(--color-alpine-teal) 35vh,
+        var(--color-gray-300) 35vh
+      )
+      fixed;
+  }
 }
 
 /* Timeline aim cue: the pointer under the newly selected stop draws up into

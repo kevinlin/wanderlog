@@ -30,7 +30,7 @@ import { useMediaSigning } from './useMediaSigning';
 
 // The map waits until the page has been still this long.
 const SETTLE_MS = 200;
-// The row 35% down the window is the one being read.
+// The row 35% down the window is the one being read. The ink of .story-rail in index.css ends there too.
 const READING_LINE = 0.35;
 // The sign-off below the last day. Reading it shows the whole trip on the map.
 const END_KEY = 'end';
@@ -202,7 +202,7 @@ const StoryDay = ({ day, isSelected, onSelect, trip, tripId }: StoryDayProps) =>
               // The scroll margin puts a row just over that line, so a marker's event is also the one being read.
               <li
                 aria-current={selected || undefined}
-                className={`group relative scroll-mt-[34vh] pt-3 pb-5 pl-10 before:absolute before:top-3 before:-bottom-3 before:left-[11px] before:w-0.5 before:bg-gray-300 last:before:hidden ${
+                className={`story-rail group relative scroll-mt-[34vh] pt-3 pb-5 pl-10 before:absolute before:top-3 before:-bottom-3 before:left-[11px] before:w-0.5 before:bg-gray-300 last:before:hidden ${
                   selected ? '[&>[role=img]]:ring-2 [&>[role=img]]:ring-sky-500 [&>[role=img]]:ring-offset-2' : ''
                 }`}
                 data-story-key={key}
@@ -231,6 +231,30 @@ const StoryDay = ({ day, isSelected, onSelect, trip, tripId }: StoryDayProps) =>
       )}
     </section>
   );
+};
+
+// A record you come back to: on the date of a journal day, in a later year, the page offers that day first.
+const StoryAnniversary = ({ chapters, trip }: { chapters: JournalChapter[]; trip: TripData }) => {
+  const today = useTripToday(trip.timezone);
+  for (const { days, stop } of chapters) {
+    // A day outside every stop is filed under the nearest one, and the trip was not there.
+    const day = days.find(({ date, stopIds }) => date && date < today && date.slice(4) === today.slice(4) && stopIds.length > 0);
+    if (day?.date && stop) {
+      const years = Number(today.slice(0, 4)) - Number(day.date.slice(0, 4));
+      return (
+        <p className="mt-2 text-base text-gray-600">
+          <Link
+            className="inline-flex min-h-[44px] items-center rounded-sm font-medium text-alpine-teal-deep underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-alpine-teal focus-visible:outline-offset-2"
+            replace
+            to={{ hash: dayAnchor(day) }}
+          >
+            {years === 1 ? 'A year' : `${years} years`} ago today, the trip was in {stop.name}.
+          </Link>
+        </p>
+      );
+    }
+  }
+  return null;
 };
 
 const StoryEnd = ({ chapters, trip }: { chapters: JournalChapter[]; trip: TripData }) => {
@@ -572,6 +596,7 @@ export const JournalStory = memo(({ onEndChange, onFollow, ref, trip, tripId }: 
         <header>
           <h1 className="text-balance font-bold text-3xl text-gray-900 leading-tight tracking-tight">{trip.trip_name}</h1>
           <p className="mt-2 text-base text-gray-600 tabular-nums">{summarise(trip, days)}</p>
+          <StoryAnniversary chapters={chapters} trip={trip} />
         </header>
         <div className="mt-6">
           <JournalNotice isEmpty={days.length === 0} trip={trip} />
